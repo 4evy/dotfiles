@@ -29,6 +29,7 @@ let
       (packageRoot + /gnome/metadata.json)
       (packageRoot + /kde/metadata.json)
       (packageRoot + /package.json)
+      (packageRoot + /presets.json)
       (packageRoot + /scripts)
       (packageRoot + /src)
       (packageRoot + /tsconfig.json)

@@ -11,8 +11,42 @@ import { flag } from "@optique/core/primitives";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Schema from "effect/Schema";
+import presets from "../../../presets.json" with { type: "json" };
 
 const text = Schema.String.check(Schema.isMinLength(1));
+const nonnegative = Schema.Number.check(
+  Schema.isInt(),
+  Schema.isGreaterThanOrEqualTo(0),
+);
+const positive = Schema.Number.check(Schema.isInt(), Schema.isGreaterThan(0));
+const anchor = Schema.Literals(["start", "center", "end"]);
+const anchors = Schema.Tuple([anchor, anchor]);
+const grid = Schema.Struct({
+  kind: Schema.Literal("grid"),
+  anchor: anchors,
+  grid: Schema.Tuple([positive, positive]),
+  cell: Schema.Tuple([nonnegative, nonnegative]),
+  span: Schema.optionalKey(Schema.Tuple([positive, positive])),
+}).check(
+  Schema.makeFilter(
+    ({ grid: [columns, rows], cell: [column, row], span }) =>
+      column + (span?.[0] ?? 1) <= columns && row + (span?.[1] ?? 1) <= rows,
+    { expected: "a span within the layout grid" },
+  ),
+);
+const geometry = Schema.Record(
+  text,
+  Schema.Union([
+    Schema.Struct({ kind: Schema.Literal("center"), anchor: anchors }),
+    Schema.Struct({
+      kind: Schema.Literal("inset"),
+      anchor: anchors,
+      basisPoints: nonnegative.check(Schema.isLessThan(5000)),
+    }),
+    grid,
+  ]),
+);
+
 const descriptions = {
   kde: Schema.Struct({ title: text, accelerator: text }),
   gnome: Schema.Struct({ summary: text, accelerator: text }),
@@ -49,6 +83,7 @@ const options = runParser(
 );
 
 const program = Effect.gen(function* () {
+  yield* Schema.decodeUnknownEffect(geometry, { onExcessProperty: "error" })(presets);
   const validated = yield* Schema.decodeUnknownEffect(policy, {
     onExcessProperty: "error",
   })(bindings);

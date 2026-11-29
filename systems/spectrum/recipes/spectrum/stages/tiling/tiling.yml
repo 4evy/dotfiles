@@ -12,6 +12,10 @@ modules:
     dest: /src/tools/tiling/bindings.json
 
   - type: copy@v1
+    src: tools/tiling/presets.json
+    dest: /src/tools/tiling/presets.json
+
+  - type: copy@v1
     src: tools/tiling/scripts
     dest: /src/tools/tiling/scripts
 

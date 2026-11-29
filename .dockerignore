@@ -32,6 +32,7 @@
 !tools/workstation/src/**
 !tools/tiling/package.json
 !tools/tiling/bindings.json
+!tools/tiling/presets.json
 !tools/tiling/scripts/**
 !tools/tiling/tsconfig.json
 !tools/tiling/src/**
