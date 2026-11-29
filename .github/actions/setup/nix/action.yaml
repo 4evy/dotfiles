@@ -1,6 +1,6 @@
 ---
 name: Set Up Nix
-description: Install pinned Determinate Nix and optionally restore local build outputs.
+description: Install Nix and optionally restore local build outputs.
 
 inputs:
   cache-scope:
@@ -16,13 +16,12 @@ outputs:
 runs:
   using: composite
   steps:
-    - name: Install Determinate Nix
-      uses: DeterminateSystems/determinate-nix-action@4b040423529d49b1a19ba918742e0aa9aa95031a # v3.24.3
-      # Prevent installer login from enabling FlakeHub Cache in OIDC-enabled jobs.
-      # Image signing retains OIDC access in its own steps.
-      env:
-        ACTIONS_ID_TOKEN_REQUEST_URL: ""
+    - name: Install Nix
+      uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
       with:
+        # Do not use the image signer's OIDC permissions to log in to FlakeHub
+        determinate: false
+        source-tag: v3.24.3
         extra-conf: >-
           ${{ inputs.cache-scope != '' &&
           format('extra-substituters = file://{0}/nix-build-cache?trusted=true', runner.temp) || '' }}

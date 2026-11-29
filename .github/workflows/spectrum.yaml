@@ -88,7 +88,9 @@ jobs:
         run: |
           bun install --production --frozen-lockfile --ignore-scripts
           base=$(bun systems/spectrum/recipes/spectrum/sources/sources.ts)
-          nix run --inputs-from . nixpkgs-unstable#cosign -- verify \
+          # Bluefin's image signature uses a key; its build provenance is keyless
+          nix run --inputs-from . nixpkgs-unstable#cosign -- verify-attestation \
+            --type=slsaprovenance1 \
             --certificate-oidc-issuer=https://token.actions.githubusercontent.com \
             --certificate-identity-regexp='^https://github[.]com/ublue-os/bluefin/[.]github/workflows/reusable-build[.]yml@refs/heads/(main|gh-readonly-queue/main/.+)$' \
             "$base"
