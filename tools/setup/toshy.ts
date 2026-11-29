@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { run } from "@dotfiles/core/commands";
 import { DotfilesError } from "@dotfiles/core/errors";
+import { writeIfChanged } from "@dotfiles/core/files";
 import { runMain } from "@dotfiles/core/runtime";
 import { object } from "@optique/core/constructs";
 import { runParser } from "@optique/core/facade";
@@ -295,10 +296,13 @@ export const provisionToshy = Effect.fn(function* () {
     filename: config,
     python: join(runtime, "bin/python"),
   });
-  if (restartNeeded) {
-    yield* fs.writeFile(config, encoded);
+  const classPolicyChanged = yield* writeIfChanged(
+    join(configDir, "app-classes.toml"),
+    yield* fs.readFileString(join(root, "packages/toshy/user/app-classes.toml")),
+  );
+  if (restartNeeded) yield* fs.writeFile(config, encoded);
+  if (restartNeeded || classPolicyChanged)
     yield* run(["systemctl", "--user", "restart", toshyConfigService]);
-  }
   yield* run(["systemctl", "--user", "disable", "--now", "toshy-tray.service"], {
     check: false,
     stderr: "ignore",

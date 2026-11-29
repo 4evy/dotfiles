@@ -1,7 +1,10 @@
 #!/usr/bin/env python3.15
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Protocol, cast
+
+import tomllib
 
 if TYPE_CHECKING:
     from xwaykeyz.config_api import C, bind, keymap  # ty: ignore[unresolved-import]
@@ -10,52 +13,14 @@ if TYPE_CHECKING:
         screen_has_focus: bool
 
     cnfg = cast("_NDConfig", None)
+    current_folder_path = ""
 
 
-_nd_filemanager_classes = {
-    "caja",
-    "com.system76.cosmicfiles",
-    "dde-file-manager",
-    "dolphin",
-    "io.elementary.files",
-    "krusader",
-    "nautilus",
-    "nemo",
-    "org.gnome.nautilus",
-    "org.kde.dolphin",
-    "org.kde.krusader",
-    "pcmanfm",
-    "pcmanfm-qt",
-    "peony-qt",
-    "spacefm",
-    "thunar",
-}
-_nd_terminal_classes = {
-    "alacritty",
-    "com.raggesilver.blackbox",
-    "contour",
-    "deepin-terminal",
-    "foot",
-    "footclient",
-    "gnome-terminal",
-    "gnome-terminal-server",
-    "io.elementary.terminal",
-    "kitty",
-    "konsole",
-    "org.gnome.console",
-    "org.gnome.ptyxis",
-    "org.gnome.terminal",
-    "org.kde.konsole",
-    "org.wezfurlong.wezterm",
-    "ptyxis",
-    "qterminal",
-    "st",
-    "terminator",
-    "tilix",
-    "wezterm",
-    "xfce4-terminal",
-    "xterm",
-}
+# Toshy sets current_folder_path from the keymapper's config path
+with (Path(current_folder_path) / "app-classes.toml").open("rb") as _nd_classes_file:
+    _nd_classes = tomllib.load(_nd_classes_file)
+_nd_filemanager_classes = frozenset(_nd_classes["filemanager"])
+_nd_terminal_classes = frozenset(_nd_classes["terminal"])
 
 
 @dataclass

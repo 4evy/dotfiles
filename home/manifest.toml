@@ -408,7 +408,7 @@ name = "toshy.sh"
 command = ["bun", "@REPOSITORY@/tools/setup/toshy.ts"]
 inputs = [
   "tools/setup/toshy.ts",
-  "packages/toshy/user/slices",
+  "packages/toshy/user",
   "home/files/.config/systemd/user/toshy-config.service.d",
   "systems/spectrum/files/system/usr/lib/systemd/user/toshy-kanata-device.path",
   "systems/spectrum/files/system/usr/lib/systemd/user/toshy-kanata-device.service",
