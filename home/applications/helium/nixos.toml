@@ -1,0 +1,25 @@
+log_target = "stderr"
+
+enabled_features = [
+  "ForceEnableWebGpuInterop",
+  "ReduceOpsTaskSplitting",
+  "TouchpadOverscrollHistoryNavigation",
+  "VaapiVideoDecoder",
+  "VaapiVideoEncoder",
+  "BrowsingTopics",
+  "InterestGroupStorage",
+]
+
+disabled_features = [
+  "ExtensionManifestV2Unsupported",
+  "ExtensionManifestV2Disabled",
+]
+
+flags = [
+  "--omnibox-autocomplete-filtering=search",
+  "--set-color-scheme=dark",
+  "--set-color-variant=tonal_spot",
+  "--ignore-gpu-blocklist",
+  "--enable-wayland-ime",
+  "--wayland-text-input-version=3",
+]

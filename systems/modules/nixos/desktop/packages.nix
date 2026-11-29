@@ -13,32 +13,14 @@ let
   inherit (pkgs.eupkgs) helium-browser;
 
   desktopEnabled = config.local.gnome.enable || config.local.kde.enable;
-  chromiumFeatures = [
-    "ForceEnableWebGpuInterop"
-    "ReduceOpsTaskSplitting"
-    "TouchpadOverscrollHistoryNavigation"
-    "VaapiVideoDecoder"
-    "VaapiVideoEncoder"
-    "BrowsingTopics"
-    "InterestGroupStorage"
-  ];
-
-  chromiumDisabledFeatures = [
-    "ExtensionManifestV2Unsupported"
-    "ExtensionManifestV2Disabled"
-  ];
+  launcherPolicy = lib.trivial.importTOML ../../../../home/applications/helium/nixos.toml;
 
   commandLineArgs = [
-    "--enable-logging=stderr"
-    "--enable-features=${lib.strings.concatStringsSep "," chromiumFeatures}"
-    "--disable-features=${lib.strings.concatStringsSep "," chromiumDisabledFeatures}"
-    "--omnibox-autocomplete-filtering=search"
-    "--set-color-scheme=dark"
-    "--set-color-variant=tonal_spot"
-    "--ignore-gpu-blocklist"
-    "--enable-wayland-ime"
-    "--wayland-text-input-version=3"
-  ];
+    "--enable-logging=${launcherPolicy.log_target}"
+    "--enable-features=${lib.strings.concatStringsSep "," launcherPolicy.enabled_features}"
+    "--disable-features=${lib.strings.concatStringsSep "," launcherPolicy.disabled_features}"
+  ]
+  ++ launcherPolicy.flags;
 
   heliumConfigSource = lib.trivial.importTOML ../../../../home/applications/helium/config.toml;
   heliumConfig = lib.attrsets.recursiveUpdate heliumConfigSource {
