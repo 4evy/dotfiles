@@ -5,6 +5,7 @@
   "exports": {
     "./package.json": "./package.json",
     "./commands": "./commands.ts",
+    "./darwin": "./darwin/index.ts",
     "./errors": "./errors.ts",
     "./files": "./files.ts",
     "./http": "./http.ts",

@@ -1,9 +1,9 @@
 import { Database } from "bun:sqlite";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { tccSchemaWorkerArgs } from "@dotfiles/core/darwin";
 import { DotfilesError } from "@dotfiles/core/errors";
 import { validateWrites } from "./store.ts";
-import { initializeDatabase } from "./worker.ts";
 
 const daemon = "/System/Library/PrivateFrameworks/TCC.framework/Support/tccd";
 const workerTimeoutMs = 15_000;
@@ -284,13 +284,7 @@ export function createBaseline(forWrite: boolean): Baseline {
 (allow file-read* (subpath "/System/Library") (subpath "/usr/lib") (subpath "${root}"))
 (allow file-write* (subpath "${output}"))
 (allow sysctl-read)`;
-    const args: Parameters<typeof initializeDatabase> = [profile, bundle, path, ddl];
-    runWorker(root, [
-      process.execPath,
-      "--eval",
-      `await (${initializeDatabase.toString()})(...process.argv.slice(1));`,
-      ...args,
-    ]);
+    runWorker(root, tccSchemaWorkerArgs(profile, bundle, path, ddl));
     using db = new Database(path, { readonly: true, create: false });
     const integrity = db
       .query<{ integrity_check: string }, []>("PRAGMA integrity_check")

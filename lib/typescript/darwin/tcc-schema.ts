@@ -1,17 +1,21 @@
 // Runs in a separate Bun process. Keep this function self-contained for --eval
-export async function initializeDatabase(
+async function initializeDatabase(
   profile: string,
   bundle: string,
   path: string,
   ddl: string,
 ) {
+  if (process.platform !== "darwin" || process.arch !== "arm64")
+    throw new Error("TCC schema worker requires Apple Silicon macOS");
+
   const libobjc = "/usr/lib/libobjc.A.dylib";
   const rtldNow = 0x2;
   const rtldLocal = 0x4;
   const loadFlags = rtldNow | rtldLocal;
   const inlineSandboxProfile = 0n;
   const sandboxDenied = 1;
-  // Private sandbox_check filter values, checked by the denial probes below
+  // On 27.2.1 arm64e, libsystem_sandbox dispatches these private filter IDs
+  // to the Sandbox policy. Require denial, not an allowed or failed probe
   const pathFilter = 1;
   const globalNameFilter = 2;
   const localNameFilter = 3;
@@ -20,9 +24,10 @@ export async function initializeDatabase(
   const { CString, dlopen, linkSymbols } = await import("bun:ffi");
   const c = (text: string) => Buffer.from(`${text}\0`);
   const system = dlopen("/usr/lib/libSystem.B.dylib", {
-    sandbox_init: { args: ["ptr", "u64", "ptr"], returns: "i32" },
-    // Bun FFI uses fixed signatures. Fill the remaining arm64 GP argument
-    // registers so sandbox_check sees its first variadic argument on the stack
+    sandbox_init: { args: ["ptr", "u64", "buffer"], returns: "i32" },
+    sandbox_free_error: { args: ["ptr"], returns: "void" },
+    // On Darwin arm64, sandbox_check reads the variadic filter argument from
+    // the caller's stack. Bun FFI only emits fixed calls, so fill x3–x7
     sandbox_check: {
       args: ["i32", "ptr", "i32", "u64", "u64", "u64", "u64", "u64", "ptr"],
       returns: "i32",
@@ -50,8 +55,19 @@ export async function initializeDatabase(
   }).symbols;
 
   const enterSandbox = () => {
-    if (system.sandbox_init(c(profile), inlineSandboxProfile, null) !== 0)
-      throw new Error("Could not sandbox the TCC schema worker");
+    // sandbox_init forwards the optional error slot to sandbox_init_with_parameters
+    const error = new BigUint64Array(1);
+    if (system.sandbox_init(c(profile), inlineSandboxProfile, error) !== 0) {
+      const detail = error[0] as bigint;
+      if (detail === 0n) throw new Error("Could not sandbox the TCC schema worker");
+      try {
+        throw new Error(
+          `Could not sandbox the TCC schema worker: ${new CString(detail)}`,
+        );
+      } finally {
+        system.sandbox_free_error(detail);
+      }
+    }
     const requireDenied = (name: string, filter: number, operations: string[]) => {
       if (
         operations.some(
@@ -121,8 +137,10 @@ export async function initializeDatabase(
       throw new Error(`Unsupported TCC schema method: ${name}`);
     return selector;
   };
-  // The constructor passes path and SQL as objects to the backing SQL database
-  // Main's create and commit forward to it, where both paths use sqlite3_exec
+  // tccd arm64e, macOS 27.2.1 (26B131). Check the runtime encodings on both
+  // classes because these Objective-C methods have no stable ABI
+  // The initializer installs an SQL backing object and migration callback,
+  // but its return value only establishes that the main object exists
   const construct = checkedSelector(
     "initWithDatabasePath:initialSQL:",
     "@32@0:8@16@24",
@@ -135,7 +153,9 @@ export async function initializeDatabase(
   const commit = checkedSelector("commit", "i16@0:8", sqlite);
   const close = checkedSelector("closeDatabase", "v16@0:8", sqlite);
 
+  // Keep all sends on this thread with the pool and +1 database object live
   const scope = objc.objc_msgSend(objc.objc_msgSend(pool, sel("alloc")), sel("init"));
+  if (!scope) throw new Error("Could not create the TCC worker autorelease pool");
   const ns = (text: string) =>
     send.string(string, sel("stringWithUTF8String:"), c(text));
   try {
@@ -151,8 +171,9 @@ export async function initializeDatabase(
     );
     if (!db) throw new Error("Could not initialize the TCC database object");
     try {
-      // The native create method opens a transaction and executes the bootstrap
-      // SQL. Commit it explicitly before closing the database
+      // The SQL backing object can create or remove files around the given
+      // path. Use only the sandbox's fresh destination, never a live database
+      // On success it leaves BEGIN open. Commit uses sqlite3_exec("COMMIT")
       const status = send.create(db, create, destination, bootstrap);
       if (status !== sqliteOk)
         throw new Error(`tccd database creation failed (${status})`);
@@ -160,10 +181,24 @@ export async function initializeDatabase(
       if (committed !== sqliteOk)
         throw new Error(`tccd database commit failed (${committed})`);
     } finally {
+      // The close block clears the handle only on sqlite3_close_v2 success
+      // This void method exposes no status, so the parent checks the output
       send.dispose(db, close);
       send.dispose(db, sel("release"));
     }
   } finally {
     send.dispose(scope, sel("drain"));
   }
+}
+
+/** Build the command for a disposable process that enters the TCC worker sandbox */
+export function tccSchemaWorkerArgs(
+  ...args: Parameters<typeof initializeDatabase>
+): string[] {
+  return [
+    process.execPath,
+    "--eval",
+    `await (${initializeDatabase.toString()})(...process.argv.slice(1));`,
+    ...args,
+  ];
 }

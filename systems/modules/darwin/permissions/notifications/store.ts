@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { type Pointer, withCoreFoundation } from "./core-foundation.ts";
+import { type Pointer, withCoreFoundation } from "@dotfiles/core/darwin";
 import { type Action, type Input, string, wantedFlags } from "./protocol.ts";
 
 type App = { value: Pointer; identifier: string; flags: bigint; auth: bigint };
@@ -163,6 +163,8 @@ export function run(action: Action, input: Input): void {
       }
       if (updated !== null) {
         prefs.set(updated);
+        // Both calls can return without proving that cfprefsd wrote the plist
+        // The parent checks a fresh client and the file before starting usernoted
         prefs.synchronize();
       }
       console.log(

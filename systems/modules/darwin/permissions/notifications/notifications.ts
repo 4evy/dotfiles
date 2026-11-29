@@ -55,8 +55,9 @@ const waitForExit = Effect.fn(function* (pid: number) {
   }
 });
 
-// macOS 27's daemon codec defines these full-width masks, not UNAuthorizationStatus
-// Use the container-aware preferences API and never rewrite the plist behind cfprefsd
+// The notification plist format is private. The major-version gate limits
+// exposure, but does not establish that every macOS 27 build uses these masks
+// Run CoreFoundation in the target user's GUI bootstrap, not as root
 export const notificationPermissions = Effect.fn(function* (
   identifiers: string[],
   user: string,

@@ -68,7 +68,7 @@ type SystemLibrary = Library<typeof systemSymbols>;
 
 function openCoreFoundation(): CoreFoundation & { close(): void } {
   if (process.platform !== "darwin") {
-    throw new Error("Notification preferences require macOS");
+    throw new Error("Container preferences require macOS");
   }
   // Open the platform libraries only after --help and non-Darwin requests return
   const library = dlopen(framework, {
@@ -112,6 +112,8 @@ function openCoreFoundation(): CoreFoundation & { close(): void } {
     },
     CFPropertyListIsValid: { args: ["ptr", "i64"], returns: "u8" },
     CFErrorGetCode: { args: ["ptr"], returns: "i64" },
+    // These exports get the process preferences client lazily and use
+    // _CFXPreferences domain methods, not the application search list
     // CoreFoundation arm64e, macOS 27.2.1 (26B131)
     // __copyValueForKey: dictionary lookup → CFRetain, or x0 = 0
     // The outer block also starts at NULL and has no error out parameter
@@ -216,7 +218,7 @@ function openCoreFoundation(): CoreFoundation & { close(): void } {
 
     function createNumber(value: bigint): Pointer {
       numberStorage[0] = value;
-      return own(cf.CFNumberCreate(null, sint64, numberStorage), "flags number");
+      return own(cf.CFNumberCreate(null, sint64, numberStorage), "CFNumber");
     }
 
     system = dlopen("/usr/lib/libSystem.B.dylib", systemSymbols);
@@ -241,8 +243,9 @@ function openCoreFoundation(): CoreFoundation & { close(): void } {
       key: string,
       { suite, container }: PreferenceDomain,
     ): ContainerPreference {
-      // CFEqual(host, kCFPreferencesCurrentHost) drives the byHost flag
-      // CFPrefsPlistSource receives the CFString container as containerPath:
+      // The domain methods select by-host storage only for CurrentHost
+      // and pass the CFString as a container root, not as a plist path
+      // CurrentUser is resolved in this process's user and bootstrap context
       if (!isAbsolute(container))
         throw new Error("Preference container must be an absolute path");
       const keyRef = createString(key);
@@ -351,6 +354,10 @@ function openCoreFoundation(): CoreFoundation & { close(): void } {
   }
 }
 
+/**
+ * Use CoreFoundation and the private container preference API synchronously
+ * Owned references and borrowed values are valid only during the callback
+ */
 export function withCoreFoundation(
   run: (foundation: CoreFoundation) => undefined,
 ): void {
