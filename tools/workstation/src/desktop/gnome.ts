@@ -17,18 +17,17 @@ import { ChildProcess } from "effect/process";
 
 const apply = Effect.fn("gnomeAccent.apply")(function* (scheme: string) {
   const palette = scheme.includes("prefer-dark") ? palettes.dark : palettes.light;
-  for (const [version, template] of [
-    [3, gtk3],
-    [4, gtk4],
-  ] as const) {
-    const css = template
-      .replaceAll(`\${legacy}`, gtk3)
-      .replaceAll(/\$\{(\w+)\}/g, (_, role: string) => color(palette, role));
-    yield* writeIfChanged(
-      join(yield* configHome(), `gtk-${version}.0/catppuccin-custom-accent.css`),
-      css,
+  const render = (template: string, legacy?: string) =>
+    template.replaceAll(/\$\{(\w+)\}/g, (_, role: string) =>
+      role === "legacy" && legacy !== undefined ? legacy : color(palette, role),
     );
-  }
+  const legacy = render(gtk3);
+  const config = yield* configHome();
+  yield* writeIfChanged(join(config, "gtk-3.0/catppuccin-custom-accent.css"), legacy);
+  yield* writeIfChanged(
+    join(config, "gtk-4.0/catppuccin-custom-accent.css"),
+    render(gtk4, legacy),
+  );
 });
 
 export const gnomeAccent = Effect.fn("gnomeAccent")(function* (args: string[]) {

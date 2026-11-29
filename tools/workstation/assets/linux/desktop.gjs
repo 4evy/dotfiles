@@ -107,7 +107,7 @@ switch (operation) {
       print(scheme);
     };
     if (
-      interfaceSettings.list_keys().includes("accent-color") &&
+      interfaceSettings.settings_schema.has_key("accent-color") &&
       interfaceSettings.is_writable("accent-color")
     )
       interfaceSettings.set_string("accent-color", "pink");
