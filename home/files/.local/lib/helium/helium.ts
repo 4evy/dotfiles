@@ -12,6 +12,7 @@ import {
   FileSystem,
   HttpClient,
   runMain,
+  Schedule,
   Schema,
   Stream,
 } from "@dotfiles/runtime/runtime";
@@ -145,21 +146,13 @@ const probeUserAgent = Effect.fn(function* (launcher: string) {
           },
         ),
       );
-      const port = yield* Effect.gen(function* () {
-        while (true) {
-          const text = yield* fs
-            .readFileString(join(profile, DEVTOOLS_PORT_FILE))
-            .pipe(
-              Effect.catchReason("PlatformError", "NotFound", () =>
-                Effect.succeed(undefined),
-              ),
-            );
-          const candidate = Number(text?.split("\n", 1)[0]);
-          if (Number.isInteger(candidate) && candidate > 0 && candidate <= MAX_TCP_PORT)
-            return candidate;
-          yield* Effect.sleep(POLL_INTERVAL_MS);
-        }
-      }).pipe(
+      const port = yield* fs.readFileString(join(profile, DEVTOOLS_PORT_FILE)).pipe(
+        Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed("")),
+        Effect.map((text) => Number(text.split("\n", 1)[0])),
+        Effect.repeat({
+          schedule: Schedule.spaced(POLL_INTERVAL_MS),
+          until: (port) => Number.isInteger(port) && port > 0 && port <= MAX_TCP_PORT,
+        }),
         Effect.raceFirst(
           Effect.flatMap(browser.exitCode, (code) =>
             Effect.fail(

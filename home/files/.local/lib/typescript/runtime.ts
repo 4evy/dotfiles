@@ -10,6 +10,7 @@ export {
   Effect,
   FileSystem,
   Option,
+  Schedule,
   Schema,
   Stdio,
   Stream,
