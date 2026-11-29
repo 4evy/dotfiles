@@ -20,8 +20,6 @@ const privateFileMode = 0o600;
 const publicFileMode = 0o644;
 const jsonIndentSpaces = 2;
 const manifestFilename = "manifest.json";
-const ghidraRestartDelaySeconds = 5;
-const privateServiceUmask = "0077";
 
 const ConfigurationSchema = Schema.Record(Schema.String, Schema.Unknown);
 const ExportManifestSchema = Schema.Struct({
@@ -254,10 +252,6 @@ export const prepareAiHome = Effect.fn("prepareAiHome")(function* (
     yield* write(
       ".config/environment.d/60-codex-cli.conf",
       `CODEX_CLI_PATH=${JSON.stringify(nativeCli)}\n`,
-    );
-    yield* write(
-      ".config/systemd/user/ghidra-mcp.service",
-      `[Unit]\nDescription=Ghidra MCP headless backend\n\n[Service]\nExecStart=${JSON.stringify(join(home, ".local/bin/ai"))} ghidra mcp httpd\nUMask=${privateServiceUmask}\nRestart=on-failure\nRestartSec=${ghidraRestartDelaySeconds}\n\n[Install]\nWantedBy=default.target\n`,
     );
   }
   const prepared = yield* Schema.decodeUnknownEffect(PreparedAiManifestSchema)({

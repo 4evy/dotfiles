@@ -199,6 +199,11 @@
     flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
     flake-parts.url = "github:hercules-ci/flake-parts";
 
+    ghidra-nix = {
+      inputs.flake-parts.follows = "flake-parts";
+      url = "github:4evy/ghidra-nix";
+    };
+
     nixcord = {
       inputs = {
         # These frameworks are only used by upstream module checks

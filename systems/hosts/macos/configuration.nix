@@ -1,11 +1,16 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
 }:
 let
   inherit (pkgs) coreutils;
+  inherit (inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.ghidra-suite)
+    aiHost
+    aiOverrides
+    ;
 
   jaq = lib.meta.getExe pkgs.jaq;
   affinity = pkgs.writers.writePython3Bin "affinity-mcp" {
@@ -84,36 +89,45 @@ in
     '';
   };
 
-  # Keep startup independent of Affinity's app-hosted SSE server
-  programs.codex.settings.mcp_servers.affinity = {
-    command = lib.meta.getExe affinity;
-    enabled = true;
-  };
+  programs = {
+    # Keep startup independent of Affinity's app-hosted SSE server
+    codex.settings.mcp_servers.affinity = {
+      command = lib.meta.getExe affinity;
+      enabled = true;
+    };
 
-  programs.ai = {
-    enable = true;
-    user.enable = true;
-    farstep.desktop.enable = true;
-    overrides = {
-      ".codex/config.toml" = lib.trivial.importJSON ../../../home/data/codex/config.json;
-      ".config/opencode/opencode.json" = lib.trivial.importJSON ../../../home/data/opencode/config.json;
-    };
-    omp = {
-      keybindings = lib.trivial.importJSON ../../../home/data/omp/keybindings.json;
-      settings = lib.trivial.importJSON ../../../home/data/omp/config.json;
-      # Affinity serves SSE while the desktop app is open
-      mcp.mcpServers.affinity = {
-        type = "sse";
-        url = "http://localhost:6767/sse";
-        enabled = true;
-        startup = "manual";
-        shutdown = "agent_end";
-      };
-    };
-    chatgpt = {
+    mcp = {
       enable = true;
-      package = null;
-      patchComputerUse = true;
+      # The AI renderer configures OMP; the shared registry also feeds Claude
+      servers.ghidra.command = aiHost.ghidraBridge;
+    };
+
+    ai = {
+      enable = true;
+      host = aiHost;
+      user.enable = true;
+      farstep.desktop.enable = true;
+      overrides = lib.attrsets.recursiveUpdate aiOverrides {
+        ".codex/config.toml" = lib.trivial.importJSON ../../../home/data/codex/config.json;
+        ".config/opencode/opencode.json" = lib.trivial.importJSON ../../../home/data/opencode/config.json;
+      };
+      omp = {
+        keybindings = lib.trivial.importJSON ../../../home/data/omp/keybindings.json;
+        settings = lib.trivial.importJSON ../../../home/data/omp/config.json;
+        # Affinity serves SSE while the desktop app is open
+        mcp.mcpServers.affinity = {
+          type = "sse";
+          url = "http://localhost:6767/sse";
+          enabled = true;
+          startup = "manual";
+          shutdown = "agent_end";
+        };
+      };
+      chatgpt = {
+        enable = true;
+        package = null;
+        patchComputerUse = true;
+      };
     };
   };
 }

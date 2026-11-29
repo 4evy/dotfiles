@@ -65,11 +65,26 @@ const selected = runParser(
 const activateAi = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const home = homedir();
-  yield* fs.makeDirectory(join(home, ".local/state/ghidra-mcp-headless"), {
-    recursive: true,
-    mode: privateDirectoryMode,
-  });
   if (process.platform === "linux" && Bun.which("systemctl")) {
+    // Hjem removes the old unit; retire systemd's cached copy and enable link
+    const unitDirectory = join(home, ".config/systemd/user");
+    const unit = join(unitDirectory, ghidraService);
+    const enabled = join(unitDirectory, "default.target.wants", ghidraService);
+    if (
+      !(yield* fs.exists(unit)) &&
+      (yield* fs.readLink(enabled).pipe(Effect.orElseSucceed(() => ""))) === unit
+    ) {
+      const fragment = yield* run([
+        "systemctl",
+        "--user",
+        "show",
+        "--property=FragmentPath",
+        "--value",
+        ghidraService,
+      ]);
+      if (fragment === unit) yield* run(["systemctl", "--user", "stop", ghidraService]);
+      yield* fs.remove(enabled);
+    }
     yield* run(["systemctl", "--user", "daemon-reload"]);
     const environment = join(home, ".config/environment.d/60-codex-cli.conf");
     if (yield* fs.exists(environment)) {
@@ -86,8 +101,6 @@ const activateAi = Effect.gen(function* () {
         : ["systemctl", "--user", "set-environment", `${codexCliAssignment}${cli}`];
       yield* run(command);
     }
-    yield* run(["systemctl", "--user", "enable", ghidraService]);
-    yield* run(["systemctl", "--user", "restart", ghidraService]);
   }
 });
 

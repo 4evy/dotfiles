@@ -90,17 +90,6 @@ runMain(
         if (name === "farstep_desktop" || name === "farstep_system") {
           args = [join(import.meta.dir, "mcp.ts"), ...server.command];
           command = process.execPath;
-        } else if (name === "ghidra") {
-          // Reuse cxg's service-owned backend, including desktop cold starts
-          args = [
-            "-e",
-            "-c",
-            'source "$HOME/.config/shell/interactive.d/40-host-tools.sh"; ' +
-              '_dotfiles_start_ghidra_mcp_for_cxg; exec "$@"',
-            "antigravity-ghidra",
-            ...server.command,
-          ];
-          command = "bash";
         }
         const timeout = Math.max(
           server.timeout?.catalog ?? 0,

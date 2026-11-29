@@ -233,6 +233,27 @@
         "type": "github"
       }
     },
+    "ghidra-nix": {
+      "inputs": {
+        "flake-parts": [
+          "flake-parts"
+        ],
+        "nixpkgs": "nixpkgs_3"
+      },
+      "locked": {
+        "lastModified": 1795827221,
+        "narHash": "sha256-IZAFsRv4nR+AKCLQ8TEuE82d2l5+kUsaVRKKS9oV7Kw=",
+        "owner": "4evy",
+        "repo": "ghidra-nix",
+        "rev": "453f4dc4650cc1370f1f1626d3b8e990a61c3007",
+        "type": "github"
+      },
+      "original": {
+        "owner": "4evy",
+        "repo": "ghidra-nix",
+        "type": "github"
+      }
+    },
     "git-hooks-nix": {
       "inputs": {
         "flake-compat": [],
@@ -454,6 +475,19 @@
         "url": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst"
       }
     },
+    "nixpkgs_4": {
+      "locked": {
+        "lastModified": 1795234589,
+        "narHash": "sha256-pAEASBc6wof0S58XcSEdZoQ2iFQDkCnZwH+wFLrkd1Q=",
+        "rev": "2786a2a72088ecf32aea5b3ec52099e6a7cff78f",
+        "type": "tarball",
+        "url": "https://releases.nixos.org/nixos/unstable/nixos-26.11pre1125864.2786a2a72088/nixexprs.tar.zst"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst"
+      }
+    },
     "numen": {
       "inputs": {
         "nixpkgs": [
@@ -525,10 +559,11 @@
         "determinate": "determinate",
         "eupkgs": "eupkgs",
         "flake-parts": "flake-parts",
+        "ghidra-nix": "ghidra-nix",
         "git-hooks-nix": "git-hooks-nix",
         "hjem": "hjem",
         "nixcord": "nixcord",
-        "nixpkgs": "nixpkgs_3",
+        "nixpkgs": "nixpkgs_4",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "patches": "patches",
         "raycast": "raycast",

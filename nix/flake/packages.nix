@@ -7,7 +7,7 @@
   _class = "flake";
 
   perSystem =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     let
       inherit (pkgs)
         aiTools
@@ -45,6 +45,7 @@
             [
               (dotfilesPackageUpdaters.flakeInputs [
                 "eupkgs"
+                "ghidra-nix"
                 "source-mitos"
                 "patches"
                 "tweezle"
@@ -68,6 +69,7 @@
                 yt-dlp-script
                 ;
             }
+            ++ [ config.packages.ghidra-suite ]
             ++ lib.lists.optionals isLinux (
               lib.attrsets.attrValues {
                 helium-configured = lib.meta.hiPrio helium-configured;
@@ -77,13 +79,12 @@
         };
         inherit (aiTools)
           ai-tools
-          ai-configs
           ai-javascript
           farstep
           farstep-desktop
           farstep-service
-          ghidra-mcp
           ;
+        ai-configs = inputs.self.lib.aiConfigs (lib.strings.toJSON { inherit system; });
         default = dotfiles-workstation;
         dotfiles-nix-tools = buildEnv {
           name = "dotfiles-nix-tools";
