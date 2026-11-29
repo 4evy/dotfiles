@@ -1,0 +1,421 @@
+version = 1
+
+# A path by itself is installed at the same path relative to HOME
+files = [
+  { source = "Library/Application Support/sh.cider.genten/themes/catppuccin-custom/catppuccin-custom.scss", target = "Library/Application Support/sh.cider.genten/themes/catppuccin-custom/catppuccin-custom-dark.scss", nixGenerated = true, systems = [
+    "darwin",
+  ], variant = "dark" },
+  { source = "Library/Application Support/sh.cider.genten/themes/catppuccin-custom/catppuccin-custom.scss", target = "Library/Application Support/sh.cider.genten/themes/catppuccin-custom/catppuccin-custom-light.scss", nixGenerated = true, systems = [
+    "darwin",
+  ], variant = "light" },
+  { source = "Library/Application Support/sh.cider.genten/themes/catppuccin-custom/theme.yml", systems = [
+    "darwin",
+  ] },
+  { source = "Library/LaunchAgents/com.carriez.RustDesk.plist", systems = [
+    "darwin",
+  ] },
+  { source = "Library/LaunchAgents/dev.4evy.hide-display-audio.plist", systems = [
+    "darwin",
+  ] },
+  ".bash_profile",
+  ".bashenv",
+  ".bashrc",
+  { source = ".cargo/config.toml", systems = [
+    "darwin",
+  ] },
+  { source = ".codex/skills/browser", systems = [
+    "darwin",
+  ] },
+  { source = ".codex/skills/computer", systems = [
+    "darwin",
+  ] },
+  { source = ".codex/themes/catppuccin-custom-dark.tmTheme", nixGenerated = true },
+  { source = ".codex/themes/catppuccin-custom-light.tmTheme", nixGenerated = true },
+  { source = ".config/antigravity/app.json", nixGenerated = true },
+  ".config/antigravity/cli.json",
+  { source = ".config/antigravity/shared/rules", target = ".gemini/AGENTS.md", symlink = true },
+  { source = ".config/antigravity/skills/commit", target = ".gemini/config/skills/commit" },
+  { source = ".config/antigravity/skills/rebase", target = ".gemini/config/skills/rebase" },
+  { source = ".config/antigravity/skills/commit", target = ".gemini/antigravity-cli/skills/commit" },
+  { source = ".config/antigravity/skills/rebase", target = ".gemini/antigravity-cli/skills/rebase" },
+  { source = ".config/atuin/config.toml", nixGenerated = true },
+  { source = ".config/atuin/themes/catppuccin-custom-dark.toml", nixGenerated = true },
+  { source = ".config/atuin/themes/catppuccin-custom-light.toml", nixGenerated = true },
+  { source = ".config/atuin-catppuccin-custom-dark/config.toml", nixGenerated = true },
+  { source = ".config/atuin-catppuccin-custom-light/config.toml", nixGenerated = true },
+  { source = ".config/autostart/1password.desktop", systems = [
+    "linux",
+  ] },
+  { source = ".config/autostart/solaar.desktop", systems = [
+    "linux",
+  ] },
+  ".config/bat/config",
+  { source = ".config/bat/themes/Catppuccin Custom Dark.tmTheme", nixGenerated = true },
+  { source = ".config/bat/themes/Catppuccin Custom Light.tmTheme", nixGenerated = true },
+  { source = ".config/broot/conf.hjson", nixGenerated = true },
+  { source = ".config/broot/skins/catppuccin-custom-dark.hjson", nixGenerated = true },
+  { source = ".config/broot/skins/catppuccin-custom-light.hjson", nixGenerated = true },
+  ".config/btop/btop.conf",
+  { source = ".config/btop/themes/catppuccin_custom_dark.theme", nixGenerated = true },
+  { source = ".config/btop/themes/catppuccin_custom_light.theme", nixGenerated = true },
+  { source = ".config/eza/theme.yml", nixGenerated = true },
+  { source = ".config/eza/theme.yml", target = ".config/eza-catppuccin-custom-dark/theme.yml", nixGenerated = true },
+  { source = ".config/eza/theme.yml", target = ".config/eza-catppuccin-custom-light/theme.yml", nixGenerated = true, variant = "light" },
+  ".config/fastfetch/apple.txt",
+  { source = ".config/fastfetch/config.jsonc.linux", target = ".config/fastfetch/config.jsonc", nixGenerated = true, sourceByOS = { darwin = ".config/fastfetch/config.jsonc.darwin", linux = ".config/fastfetch/config.jsonc.linux" } },
+  ".config/fastfetch/coreos.txt",
+  ".config/fastfetch/emblem.txt",
+  { source = ".config/fontconfig/conf.d/44-noto-color-emoji-bitmap.conf.linux", target = ".config/fontconfig/conf.d/44-noto-color-emoji-bitmap.conf", nixGenerated = true, sourceByOS = { darwin = ".config/fontconfig/conf.d/44-noto-color-emoji-bitmap.conf.darwin", linux = ".config/fontconfig/conf.d/44-noto-color-emoji-bitmap.conf.linux" } },
+  ".config/fontconfig/conf.d/45-interface-fonts.conf",
+  ".config/fontconfig/conf.d/50-code-monospace.conf",
+  { source = ".config/fzf/catppuccin-custom-dark.opts", nixGenerated = true },
+  { source = ".config/fzf/catppuccin-custom-light.opts", nixGenerated = true },
+  ".config/gh/config.yml",
+  { source = ".config/git/catppuccin-custom-delta.gitconfig", nixGenerated = true },
+  { source = ".config/gitui/catppuccin-custom-dark.ron", nixGenerated = true },
+  { source = ".config/gitui/catppuccin-custom-light.ron", nixGenerated = true },
+  { source = ".config/gitui/theme.ron", nixGenerated = true },
+  { source = ".config/glamour/styles/catppuccin-custom-dark.json", nixGenerated = true },
+  { source = ".config/glamour/styles/catppuccin-custom-light.json", nixGenerated = true },
+  { source = ".config/gtk-3.0/gtk.css", systems = [
+    "linux",
+  ] },
+  { source = ".config/gtk-4.0/gtk.css", systems = [
+    "linux",
+  ] },
+  ".config/mitos/config.toml",
+  ".config/mitos/languages.toml",
+  { source = ".config/mitos/themes/catppuccin_custom_dark.toml", nixGenerated = true },
+  { source = ".config/mitos/themes/catppuccin_custom_light.toml", nixGenerated = true },
+  { source = ".config/homebrew/Brewfile.private", private = true, systems = [
+    "darwin",
+  ] },
+  { source = ".config/jj/config.toml", nixGenerated = true },
+  { source = ".config/kanata/macos.kbd", target = ".config/kanata/kanata-macos.kbd", systems = [
+    "linux",
+  ] },
+  { source = ".config/nix/nix.conf", nixGenerated = true },
+  { source = ".config/opencode/themes/catppuccin-custom.json", nixGenerated = true },
+  { source = ".config/raycast/config.json", private = true, systems = [
+    "darwin",
+  ] },
+  { source = ".config/raycast/themes.json", nixGenerated = true, private = true, systems = [
+    "darwin",
+  ] },
+  { source = ".config/rex/init.lua", systems = [
+    "darwin",
+  ] },
+  { source = ".config/rex/scrollback.lua", systems = [
+    "darwin",
+  ] },
+  { source = ".config/rex/themes.ts", systems = [
+    "darwin",
+  ] },
+  ".config/shell/environment.sh",
+  ".config/shell/bashrc.d/10-terminal.bash",
+  ".config/shell/bashrc.d/20-core.bash",
+  ".config/shell/bashrc.d/30-framework.bash",
+  ".config/shell/bashrc.d/40-focus.bash",
+  ".config/shell/bashrc.d/50-integrations.bash",
+  ".config/shell/bashrc.d/70-commands.bash",
+  ".config/shell/bashrc.d/80-navigation.bash",
+  ".config/shell/interactive.d/10-essentials.sh",
+  ".config/shell/interactive.d/20-wrappers.sh",
+  ".config/shell/interactive.d/40-host-tools.sh",
+  ".config/shell/interactive.d/50-repository.sh",
+  ".config/shell/interactive.d/60-navigation.sh",
+  ".config/shell/zshrc.d/10-terminal.zsh",
+  ".config/shell/zshrc.d/20-core.zsh",
+  ".config/shell/zshrc.d/30-framework.zsh",
+  ".config/shell/zshrc.d/40-focus.zsh",
+  ".config/shell/zshrc.d/50-integrations.zsh",
+  ".config/shell/zshrc.d/70-commands.zsh",
+  ".config/shell/zshrc.d/80-navigation.zsh",
+  ".config/shell/interactive.bash",
+  ".config/shell/interactive.common.sh",
+  ".config/shell/interactive.zsh",
+  { source = ".config/shell/init/generate.sh", target = ".config/shell/generate-init.sh" },
+  ".config/shell/zoxide.bash",
+  ".config/shell/zoxide.zsh",
+  ".config/shell/zsh-syntax-highlighting.zsh",
+  ".config/solaar/rules.yaml",
+  { source = ".config/starship.toml", target = ".config/starship-catppuccin-custom-dark.toml", nixGenerated = true, variant = "dark" },
+  { source = ".config/starship.toml", target = ".config/starship-catppuccin-custom-light.toml", nixGenerated = true, variant = "light" },
+  { source = ".config/starship.toml", target = ".config/starship-catppuccin-custom-terminal-dark.toml", nixGenerated = true, variant = "dark" },
+  { source = ".config/starship.toml", target = ".config/starship-catppuccin-custom-terminal-light.toml", nixGenerated = true, variant = "light" },
+  { source = ".config/starship.toml", nixGenerated = true, variant = "dark" },
+  { source = ".config/systemd/user/gnome-catppuccin-custom-accent.service", systems = [
+    "linux",
+  ] },
+  { source = ".config/systemd/user/solaar.service", systems = [
+    "linux",
+  ] },
+  { source = ".config/systemd/user/toshy-kanata-device.path", systems = [
+    "linux",
+  ] },
+  { source = ".config/systemd/user/toshy-kanata-device.service", systems = [
+    "linux",
+  ] },
+  { source = ".config/systemd/user/toshy-config.service.d/60-dotfiles-input-protection.conf", systems = [
+    "linux",
+  ] },
+  { source = ".super.engineering/keymap.json", systems = [
+    "darwin",
+  ] },
+  { source = ".config/super-engineering/settings.json", systems = [
+    "darwin",
+  ] },
+  ".config/super-engineering/omp.yml",
+  { source = ".config/super-engineering/commands/commit.md", systems = [
+    "darwin",
+  ] },
+  { source = ".config/super-engineering/commands/rebase.md", systems = [
+    "darwin",
+  ] },
+  { source = ".config/super-engineering/commands/commit.md", target = ".omp/agent/commands/commit.md" },
+  { source = ".config/super-engineering/commands/rebase.md", target = ".omp/agent/commands/rebase.md" },
+  ".config/theme-run/config.toml",
+  { source = ".config/yazi/flavors/catppuccin-custom-dark.yazi/flavor.toml", nixGenerated = true },
+  { source = ".config/yazi/flavors/catppuccin-custom-dark.yazi/tmtheme.xml", nixGenerated = true },
+  { source = ".config/yazi/flavors/catppuccin-custom-light.yazi/flavor.toml", nixGenerated = true },
+  { source = ".config/yazi/flavors/catppuccin-custom-light.yazi/tmtheme.xml", nixGenerated = true },
+  ".config/yazi/init.lua",
+  { source = ".config/yazi/keymap.toml.linux", target = ".config/yazi/keymap.toml", nixGenerated = true, sourceByOS = { darwin = ".config/yazi/keymap.toml.darwin", linux = ".config/yazi/keymap.toml.linux" } },
+  { source = ".config/yazi/package.toml", mutable = true },
+  ".config/yazi/plugins/system-clipboard.yazi/.luarc.json",
+  ".config/yazi/plugins/system-clipboard.yazi/main.lua",
+  ".config/yazi/theme.toml",
+  { source = ".config/yazi/yazi.toml", nixGenerated = true },
+  ".config/zed/keymap.json",
+  ".config/zed/settings.json",
+  { source = ".config/zed/themes/catppuccin-custom.json", nixGenerated = true },
+  { source = ".gitconfig", nixGenerated = true },
+  ".gitignore_global",
+  { source = ".local/lib/rex/scrollback.zsh", systems = [
+    "darwin",
+  ] },
+  { source = ".local/lib/omp/launch.sh", target = ".local/bin/omp", executable = true, nixGenerated = true, systems = [
+    "darwin",
+  ] },
+  { source = ".local/lib/mitos/mitos.ts", executable = true, mutable = true },
+  { source = ".local/lib/sops/sops.sh", executable = true },
+  { source = ".local/lib/sops/cache.py", executable = true },
+  { source = ".local/lib/just/lsp.ts", executable = true, mutable = true },
+  { source = ".local/lib/helium/helium.ts", executable = true, private = true },
+  { source = ".local/lib/chatgpt/chatgpt.sh", executable = true, private = true, systems = [
+    "linux",
+  ] },
+  { source = ".local/lib/chatgpt/computer/use.sh", target = ".local/lib/chatgpt/computer-use.sh", executable = true, systems = [
+    "linux",
+  ] },
+  { source = ".local/bin/helium-user-agent", symlink = true },
+  { source = ".local/lib/just/launch.sh", target = ".local/bin/dotfiles-just-lsp", executable = true },
+  ".local/lib/bun.lock",
+  { source = ".local/lib/typescript/lsp/lsp.ts", mutable = true },
+  ".local/lib/package.json",
+  { source = ".local/lib/rust/rustc.sh", executable = true, systems = [
+    "darwin",
+  ] },
+  ".local/lib/typescript/compiler.mts",
+  { source = ".local/lib/typescript/runtime.sh", target = ".local/bin/node", executable = true },
+  { source = ".local/lib/typescript/runtime.sh", target = ".local/bin/bun", executable = true },
+  { source = ".local/lib/typescript/runtime.sh", target = ".local/bin/bunx", executable = true },
+  { source = ".local/lib/typescript/tsrs.sh", target = ".local/bin/tsrs", executable = true },
+  { source = ".local/lib/typescript/tsrs.sh", target = ".local/bin/tsc", executable = true },
+  { source = ".local/lib/typescript/tsrs.sh", target = ".local/bin/tsgo", executable = true },
+  { source = ".local/lib/typescript/tsrs.sh", target = ".local/lib/typescript/tsdk/tsgo", executable = true },
+  { source = ".local/lib/typescript/runtime.ts", mutable = true },
+  { source = ".local/lib/typescript/process.ts", mutable = true },
+  { source = ".local/lib/typescript/validation.ts", mutable = true },
+  { source = ".local/lib/external/external.sh", executable = true, private = true },
+  { source = ".local/share/applications/discord.desktop", systems = [
+    "linux",
+  ] },
+  { source = ".local/share/applications/rustdesk.desktop", systems = [
+    "linux",
+  ] },
+  { source = ".local/share/flatpak/overrides/org.gnome.NautilusPreviewer", systems = [
+    "linux",
+  ] },
+  { source = ".config/zed/keymap.json", target = ".var/app/dev.zed.Zed/config/zed/keymap.json", mutable = true, systems = [
+    "linux",
+  ] },
+  { source = ".config/zed/settings.json", target = ".var/app/dev.zed.Zed/config/zed/settings.json", mutable = true, systems = [
+    "linux",
+  ] },
+  { source = ".config/zed/themes/catppuccin-custom.json", target = ".var/app/dev.zed.Zed/config/zed/themes/catppuccin-custom.json", mutable = true, nixGenerated = true, systems = [
+    "linux",
+  ] },
+  { source = ".local/share/nix/chatgpt/flake.lock", private = true, systems = [
+    "linux",
+  ] },
+  { source = ".local/share/nix/chatgpt/flake.nix", private = true, systems = [
+    "linux",
+  ] },
+  { source = ".local/share/nix/chatgpt/package.nix", private = true, systems = [
+    "linux",
+  ] },
+  { source = ".local/share/nix/chatgpt/prepare-bundled-plugins.sh", systems = [
+    "linux",
+  ] },
+  { source = ".local/share/nix/chatgpt/update.nix", systems = [
+    "linux",
+  ] },
+  { source = ".omp/agent/package.json", nixGenerated = true },
+  ".omp/agent/extensions/rex.ts",
+  { source = ".omp/agent/themes/catppuccin-custom-dark.json", nixGenerated = true },
+  { source = ".omp/agent/themes/catppuccin-custom-light.json", nixGenerated = true },
+  ".quiltrc",
+  ".zprofile",
+  ".zshenv",
+  ".zshrc",
+  { source = ".ssh/allowed_signers", private = true },
+  { source = ".ssh/known_hosts.d/codeberg", private = true },
+  { source = ".ssh/known_hosts.d/github", private = true },
+  { source = ".ssh/known_hosts.d/workstations", private = true },
+  { source = ".local/share/bash-completion/homebrew/completions", requireCommand = "brew", symlink = true },
+  { source = ".local/bin/sops-age-key-1password", symlink = true },
+  { source = ".local/bin/update-chatgpt-nix", symlink = true, systems = [
+    "linux",
+  ] },
+]
+
+[[hooks]]
+name = "rex_agents.sh"
+onChange = false
+
+[[hooks]]
+name = "rex_themes.sh"
+# Read Hjem's generated shared palette, not a frozen Rex export
+command = ["bun", "@HOME@/.config/rex/themes.ts"]
+onChange = false
+systems = ["darwin"]
+
+[[hooks]]
+name = "90_external_cli.sh"
+command = ["@HOME@/.local/lib/external/external.sh"]
+onChange = false
+
+[[hooks]]
+name = "antigravity_settings.sh"
+onChange = false
+
+[[hooks]]
+name = "antigravity_mirror.sh"
+command = ["bun", "@REPOSITORY@/home/applications/antigravity/mirror.ts"]
+onChange = false
+
+[[hooks]]
+name = "desktop_integrations.sh"
+command = ["bun", "@REPOSITORY@/tools/setup/desktop.ts"]
+onChange = false
+
+[[hooks]]
+name = "discord_gpu.sh"
+onChange = false
+systems = ["linux"]
+
+[[hooks]]
+name = "helium.sh"
+command = ["bun", "@REPOSITORY@/home/applications/helium/apply.ts"]
+onChange = false
+
+[[hooks]]
+name = "nix_github_auth.sh"
+onChange = false
+systems = ["darwin", "linux"]
+
+[[hooks]]
+name = "private_application_configurer.sh"
+command = ["bun", "@REPOSITORY@/tools/setup/ai/ai.ts", "configure"]
+onChange = false
+systems = ["darwin"]
+
+[[hooks]]
+name = "raycast.sh"
+onChange = false
+systems = ["darwin"]
+
+[[hooks]]
+name = "rustdesk.sh"
+onChange = false
+systems = ["darwin", "linux"]
+
+[[hooks]]
+name = "super_engineering_settings.sh"
+onChange = false
+systems = ["darwin"]
+
+[[hooks]]
+name = "bat_catppuccin_custom.sh"
+inputs = ["home/theme/palette/palette.json"]
+onChange = true
+
+[[hooks]]
+name = "gnome_catppuccin_custom_accent.sh"
+inputs = [
+  "home/theme/palette/palette.json",
+  "tools/workstation/src/desktop/gnome.ts",
+  "tools/workstation/assets/linux/desktop.gjs",
+  "tools/workstation/assets/desktop/gtk/legacy.css.in",
+  "tools/workstation/assets/desktop/gtk/gtk.css.in",
+]
+onChange = true
+systems = ["linux"]
+
+[[hooks]]
+name = "kanata.sh"
+command = ["just", "--justfile", "@REPOSITORY@/Justfile", "darwin"]
+inputs = [
+  "home/files/.config/kanata/macos.kbd",
+  "systems/modules/darwin/codesign.ts",
+  "systems/modules/darwin/keyboard/logitech.ts",
+  "systems/modules/darwin/keyboard/default.nix",
+  "nix/overlays/applications.nix",
+]
+onChange = true
+systems = ["darwin"]
+
+[[hooks]]
+name = "00_typescript_dependencies.sh"
+inputs = [
+  "home/files/.local/lib/package.json",
+  "home/files/.local/lib/bun.lock",
+]
+onChange = true
+systems = ["darwin", "linux"]
+
+[[hooks]]
+name = "omp_theme_dependencies.sh"
+command = ["bun", "install", "--cwd", "@HOME@/.omp/agent", "--ignore-scripts"]
+inputs = ["home/files/.omp/agent/package.json"]
+onChange = true
+systems = ["darwin", "linux"]
+
+[[hooks]]
+name = "terminal_app_catppuccin_custom.sh"
+inputs = [
+  "tools/workstation/src/macos/terminal.ts",
+  "tools/workstation/src/macos/native.ts",
+  "tools/workstation/src/macos/terminal.json",
+]
+onChange = true
+systems = ["darwin"]
+
+[[hooks]]
+name = "toshy.sh"
+command = ["bun", "@REPOSITORY@/tools/setup/toshy.ts"]
+inputs = [
+  "tools/setup/toshy.ts",
+  "packages/toshy/user/slices",
+  "home/files/.config/systemd/user/toshy-config.service.d",
+  "systems/spectrum/files/system/usr/lib/systemd/user/toshy-kanata-device.path",
+  "systems/spectrum/files/system/usr/lib/systemd/user/toshy-kanata-device.service",
+]
+onChange = true
+systems = ["linux"]
+
+[[hooks]]
+name = "yazi_init.sh"
+inputs = ["home/files/.config/yazi/package.toml"]
+onChange = true
