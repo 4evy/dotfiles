@@ -1,6 +1,5 @@
 {
   config,
-  equicord,
   inputs,
   moduleLocation,
   ...
@@ -17,10 +16,7 @@
         inputs.ai.darwinModules.default
         inputs.nixcord.darwinModules.nixcord
       ];
-      _module.args = {
-        inherit inputs;
-        dotfilesEquicordSettings = equicord.settings;
-      };
+      _module.args = { inherit inputs; };
     };
     darwin.configurations.evy = inputs.darwin.lib.darwin.system {
       modules = [

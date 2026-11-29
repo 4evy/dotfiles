@@ -18,7 +18,6 @@ in
   };
 
   config = {
-    _module.args = { inherit equicord; };
     flake = {
       patchStackSources = inputs.patches.stackSources;
       lib = {

@@ -1,11 +1,18 @@
 {
   dotfilesEquicordSettings,
+  inputs,
   lib,
   pkgs,
   ...
 }:
 {
   _class = null;
+
+  _module.args.dotfilesEquicordSettings =
+    (import ../../../home/applications/discord/equicord {
+      inherit inputs;
+      inherit (inputs.nixpkgs) lib;
+    }).settings;
 
   programs.nixcord = {
     enable = true;
@@ -18,6 +25,6 @@
       );
     };
     inherit (dotfilesEquicordSettings) quickCss;
+    config = dotfilesEquicordSettings.nixcordConfig;
   };
-  programs.nixcord.config = dotfilesEquicordSettings.nixcordConfig;
 }

@@ -19,61 +19,19 @@ let
   aiJavaScript = callPackage ../../../packages/ai/javascript.nix {
     inherit (aiPackages) ai-app-modules ai-javascript;
   };
-  packageFiles = {
-    # Use the managed Bun runtime rather than bypassing its upstream override
-    dotfiles-workstation = ../../../tools/workstation/package.nix;
-    dotfiles-typescript-tools = ../../../package.nix;
-    hyper-window-tiling = ../../../tools/tiling/package.nix;
-    rex = ../../../packages/rex/package.nix;
-    super-engineering = ../../../packages/super-engineering/package.nix;
-    theme-run = ../../../tools/theme/run/package.nix;
-    toshy-runtime = ../../../packages/toshy/runtime/package.nix;
-  };
-
-  packageArgs = {
-    toshy-runtime = {
-      # Toshy replaces packageOverrides, so extend its interpreter's package set
-      # before applying upstream's pins without affecting other Python runtimes
-      inherit
-        (unstable.extend (
-          _final: prev:
-          let
-            inherit (prev) pythonPackagesExtensions;
-          in
-          {
-            pythonPackagesExtensions = pythonPackagesExtensions ++ [
-              (
-                _pyFinal: pyPrev:
-                let
-                  inherit (pyPrev) i3ipc;
-                in
-                {
-                  # Concurrent X11 sync calls can consume each other's replies
-                  # Serialize request/reply pairs while keeping checks enabled
-                  i3ipc = i3ipc.overridePythonAttrs (old: {
-                    patches = (old.patches or [ ]) ++ [
-                      ../../../packages/toshy/runtime/i3ipc/i3ipc.patch
-                    ];
-                    passthru = (old.passthru or { }) // {
-                      inherit (final.dotfilesSourcePins.toshy) updateScript;
-                    };
-                  });
-                }
-              )
-            ];
-          }
-        ))
-        python314
-        ;
-    };
-  };
-
-  packages = lib.attrsets.mapAttrs (
-    name: file: callPackage file (packageArgs.${name} or { })
-  ) packageFiles;
 in
-packages
-// {
+{
+  # Use the managed Bun runtime rather than bypassing its upstream override
+  dotfiles-workstation = callPackage ../../../tools/workstation/package.nix { };
+  dotfiles-typescript-tools = callPackage ../../../package.nix { };
+  equicord-settings = callPackage ../../../home/applications/discord/equicord/package.nix {
+    inherit inputs;
+  };
+  hyper-window-tiling = callPackage ../../../tools/tiling/package.nix { };
+  rex = callPackage ../../../packages/rex/package.nix { };
+  super-engineering = callPackage ../../../packages/super-engineering/package.nix { };
+  theme-run = callPackage ../../../tools/theme/run/package.nix { };
+  toshy-runtime = callPackage ../../../packages/toshy/runtime/package.nix { };
   aiTools = lib.attrsets.mapAttrs (_: package: withInputs [ "ai" ] package) (
     aiPackages
     // {

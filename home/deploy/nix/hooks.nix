@@ -1,0 +1,292 @@
+{
+  pkgs,
+  os,
+  brewPrefix,
+}:
+let
+  inherit (pkgs) lib;
+  /**
+    Emit a shell snippet that runs an installed command when it is on PATH
+
+    # Type
+    `optionalCommand :: String -> String`
+
+    # Examples
+    `optionalCommand "tool"` emits shell that runs `tool` if it is available
+  */
+  optionalCommand = name: ''
+    ${lib.strings.toShellVar "command" name}
+    if command -v "$command" >/dev/null 2>&1; then
+      "$command"
+    else
+      printf "%s\n" "$command skipped: command not found"
+    fi
+  '';
+
+  # Inline bodies use stable manifest hook names, not source file paths
+  shellHooks = {
+    "rex_agents.sh" = {
+      runtimeInputs = [ pkgs.rex ];
+      text = ''
+        # Upstream merges only its own hooks and leaves managed stubs unchanged
+        export HOME="''${HJEM_HOME_DIR:-$HOME}"
+        rex skill setup --agent claude --agent codex --agent opencode --agent pi \
+          --session-naming=${lib.trivial.boolToString (os == "darwin")}
+      '';
+    };
+    "antigravity_settings.sh" = {
+      runtimeInputs = lib.attrsets.attrValues {
+        inherit (pkgs) coreutils diffutils jq;
+      };
+      text = ''
+        home=''${HJEM_HOME_DIR:-$HOME}
+        umask 077
+        # Native clients own mutable settings, authentication and workspace state
+        # Apply with App and CLI closed to avoid stale in-memory saves
+        for kind in app cli ${lib.strings.optionalString (os == "darwin") "storage"}; do
+          case "$kind" in
+            app)
+              settings="$home/.gemini/config/config.json"
+              config="$home/.config/antigravity/app.json"
+              ;;
+            cli)
+              settings="$home/.gemini/antigravity-cli/settings.json"
+              config="$home/.config/antigravity/cli.json"
+              ;;
+            storage)
+              settings="$home/Library/Application Support/Antigravity/app_storage.json"
+              config="$home/.config/antigravity/app.json"
+              ;;
+          esac
+          mkdir -p "$(dirname "$settings")"
+          temporary=$(mktemp -d "$settings.dotfiles.XXXXXX")
+          trap 'rm -rf "$temporary"' EXIT
+          trap 'exit 129' HUP
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+          existed=false
+          if [ -f "$settings" ]; then
+            existed=true
+            cp -p "$settings" "$temporary/original"
+          else
+            printf '{}\n' >"$temporary/original"
+          fi
+          cp -p "$temporary/original" "$temporary/updated"
+          # App core uses protobuf JSON enum names, UI storage uses raw strings
+          # Recursive object merging leaves all unmanaged fields intact
+          jq -n --slurpfile current "$temporary/original" \
+            --slurpfile preferences "$config" --arg kind "$kind" '
+            $current[0] * (
+              if $kind == "app" then ($preferences[0] | {userSettings})
+              elif $kind == "storage" then $preferences[0].appStorage
+              else $preferences[0]
+              end
+            )
+          ' >"$temporary/updated"
+          if ! jq -e -s '.[0] == .[1]' \
+            "$temporary/original" "$temporary/updated" >/dev/null; then
+            # Refuse to overwrite native settings saved during the merge
+            if { [ "$existed" = true ] &&
+                 ! cmp -s "$settings" "$temporary/original"; } ||
+               { [ "$existed" = false ] && [ -e "$settings" ]; }; then
+              printf '%s\n' 'Antigravity settings changed during apply, run just dotfiles apply again' >&2
+              exit 1
+            fi
+            # CLI atomically rewrites this private, mutable file at startup
+            if [ "$kind" = cli ]; then
+              chmod 0600 "$temporary/updated"
+            fi
+            mv "$temporary/updated" "$settings"
+          elif [ "$kind" = cli ]; then
+            chmod 0600 "$settings"
+          fi
+          rm -rf "$temporary"
+          trap - EXIT HUP INT TERM
+        done
+      '';
+    };
+    "bat_catppuccin_custom.sh".text = ''
+      if command -v bat >/dev/null 2>&1; then
+        bat cache --build >/dev/null
+      elif command -v batcat >/dev/null 2>&1; then
+        batcat cache --build >/dev/null
+      fi
+    '';
+    "discord_gpu.sh".text = ''
+      if command -v discord-equicord >/dev/null 2>&1; then
+        discord-equicord --configure-only
+      fi
+    '';
+    "gnome_catppuccin_custom_accent.sh".text = lib.strings.concatLines [
+      (optionalCommand "gnome-catppuccin-custom-accent")
+      ''
+        if command -v systemctl >/dev/null 2>&1 &&
+          systemctl --user show-environment >/dev/null 2>&1; then
+          systemctl --user daemon-reload
+          systemctl --user enable gnome-catppuccin-custom-accent.service
+          systemctl --user restart gnome-catppuccin-custom-accent.service
+        fi
+      ''
+    ];
+    "00_typescript_dependencies.sh" = {
+      runtimeInputs = [ pkgs.coreutils ];
+      text = ''
+        # Install shared runtime dependencies before any deployed TypeScript hook
+        if ! command -v bun >/dev/null 2>&1; then
+          printf '%s\n' 'TypeScript dependency install requires Bun on PATH' >&2
+          exit 1
+        fi
+        bun install --cwd "$HJEM_HOME_DIR/.local/lib" --frozen-lockfile --production --ignore-scripts
+      '';
+    };
+    "nix_github_auth.sh" = {
+      runtimeInputs = [ pkgs.coreutils ];
+      text = ''
+        if ! command -v nix >/dev/null 2>&1 || ! command -v gh >/dev/null 2>&1; then
+          exit 0
+        fi
+        if ! token=$(gh auth token --hostname github.com 2>/dev/null); then
+          exit 0
+        fi
+
+        # Keep credentials outside the source tree and Nix store
+        umask 077
+        config_dir="$HJEM_HOME_DIR/.config/nix"
+        mkdir -p "$config_dir"
+        temporary=$(mktemp "$config_dir/.github-access-tokens.XXXXXXXXXX")
+        trap 'rm -f "$temporary"' EXIT
+        # Preserve cancellation instead of returning success after cleanup
+        trap 'exit 129' HUP
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
+        printf 'access-tokens = github.com=%s\n' "$token" >"$temporary"
+        mv -f "$temporary" "$config_dir/github-access-tokens.conf"
+      '';
+    };
+    "raycast.sh" = {
+      runtimeInputs = [ pkgs.coreutils ];
+      text = ''
+        ${lib.strings.toShellVars {
+          source = "/Applications/Nix Apps/Raycast.app";
+          manager = "/run/current-system/sw/bin/raycast-manager";
+          target = "/Applications/Raycast.app";
+          brew = "${brewPrefix}/bin/brew";
+        }}
+        config="$HOME/.config/raycast/config.json"
+
+        fail() {
+          printf 'raycast: %s\n' "$*" >&2
+          exit 1
+        }
+
+        [ -d "$source" ] || fail "missing Nix app $source, run just setup darwin"
+        [ -x "$manager" ] || fail "missing Nix manager $manager, run just setup darwin"
+        [ -f "$config" ] || fail "missing configuration $config"
+
+        if [ -L "$target" ]; then
+          [ "$(readlink "$target")" = "$source" ] || fail "$target points elsewhere"
+        elif [ -e "$target" ]; then
+          if [ ! -x "$brew" ] || ! "$brew" list --cask raycast >/dev/null 2>&1; then
+            fail "$target is not the Homebrew installation"
+          fi
+          "$brew" uninstall --cask raycast
+          if [ -e "$target" ] || [ -L "$target" ]; then
+            fail "Homebrew left $target in place"
+          fi
+          ln -s "$source" "$target"
+        else
+          ln -s "$source" "$target"
+        fi
+
+        exec "$manager" configure "$config"
+      '';
+    };
+    "rustdesk.sh" = {
+      runtimeInputs = [ pkgs.coreutils ];
+      text = ''
+        bun "$HJEM_WORKING_TREE/tools/setup/applications.ts" rustdesk
+        if [ "$(uname -s)" = Darwin ]; then
+          domain="gui/$(id -u)"
+          if ! /bin/launchctl print "$domain/com.carriez.RustDesk" >/dev/null 2>&1; then
+            /bin/launchctl bootstrap "$domain" "$HJEM_HOME_DIR/Library/LaunchAgents/com.carriez.RustDesk.plist"
+          fi
+        fi
+      '';
+    };
+    "super_engineering_settings.sh" = {
+      runtimeInputs = lib.attrsets.attrValues {
+        inherit (pkgs) coreutils diffutils jq;
+      };
+      text = ''
+
+        home=''${HJEM_HOME_DIR:-$HOME}
+        settings="$home/.super.engineering/settings.json"
+        config="$home/.config/super-engineering/settings.json"
+
+        # Native settings also contain mutable project and workspace state
+        # Merge managed JSON preferences instead of replacing the app-owned file
+        # Apply with the app closed to avoid its stale in-memory saves
+        [ -f "$settings" ] || exit 0
+
+        temporary=$(mktemp -d "$settings.dotfiles.XXXXXX")
+        trap 'rm -rf "$temporary"' EXIT
+        # Stop on cancellation rather than resuming after removing the workspace
+        trap 'exit 129' HUP
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
+        cp -p "$settings" "$temporary/original"
+        # Redirection truncates contents but keeps the mode for the final rename
+        cp -p "$settings" "$temporary/updated"
+        # App actions and provider slash commands use the same prompt sources
+        # The manifest also installs them under .omp/agent/commands for discovery
+        jq -n --slurpfile preferences "$config" \
+          --rawfile commit "$home/.config/super-engineering/commands/commit.md" \
+          --rawfile rebase "$home/.config/super-engineering/commands/rebase.md" '
+          {commit: $commit, rebase: $rebase} as $prompts |
+          $preferences[0] |
+          .ai_tier.custom_commands |= map(
+            if has("prompt") then
+              .command = ($prompts[.prompt] | rtrimstr("\n")) | del(.prompt)
+            else .
+            end
+          )
+        ' >"$temporary/managed"
+        # Stable IDs replace only these commands, preserving personal additions
+        jq -s '
+          reduce .[1].ai_tier.custom_commands[] as $command
+            (.[0] * (.[1] | del(.ai_tier.custom_commands));
+             .ai_tier.custom_commands =
+               ((.ai_tier.custom_commands // [] |
+                 map(select(.id != $command.id))) + [$command]))
+        ' "$temporary/original" "$temporary/managed" >"$temporary/updated"
+
+        # Preserve app-serialized floats and unrelated settings
+        # when managed preferences already match
+        if jq -e -s '.[0] == .[1]' "$temporary/original" "$temporary/updated" >/dev/null; then
+          exit 0
+        fi
+
+        # Refuse to overwrite settings saved by the running app during the merge
+        if ! cmp -s "$settings" "$temporary/original"; then
+          printf '%s\n' 'super.engineering settings changed during apply, run just dotfiles apply again' >&2
+          exit 1
+        fi
+        mv "$temporary/updated" "$settings"
+      '';
+    };
+    "terminal_app_catppuccin_custom.sh".text = optionalCommand "terminal-catppuccin-custom";
+    "yazi_init.sh".text = ''
+      if ! command -v ya >/dev/null 2>&1; then
+        printf '%s\n' 'Yazi plugin install skipped: ya not found'
+        exit 0
+      fi
+      export YAZI_CONFIG_HOME="''${XDG_CONFIG_HOME:-$HJEM_HOME_DIR/.config}/yazi"
+      if [ ! -f "$YAZI_CONFIG_HOME/package.toml" ]; then
+        printf 'Yazi plugin install skipped: %s/package.toml not found\n' "$YAZI_CONFIG_HOME"
+        exit 0
+      fi
+      exec ya pkg install --discard
+    '';
+  };
+in
+shellHooks

@@ -1,6 +1,7 @@
 {
   pkgs,
   inputs,
+  entries,
   home,
   repository,
   os,
@@ -17,12 +18,9 @@ let
     ;
   ompDependencies =
     (lib.trivial.importJSON "${inputs.ai}/apps/omp/runtime/upstream/package.json").dependencies;
-  manifest = import ../../manifest.nix { inherit lib; };
   normalizeFile = import ./file/entry.nix { inherit lib; };
   configHome = environment.XDG_CONFIG_HOME or "";
-  equicordSettings = pkgs.callPackage ../../applications/discord/equicord/package.nix {
-    inherit inputs;
-  };
+  inherit (pkgs) equicord-settings;
   hexDigitsPerByte = 2;
   surfaceBackgroundPercent = 85;
   surfaceForegroundPercent = 15;
@@ -228,19 +226,6 @@ let
   );
 
   /**
-    Check whether an inventory entry needs Nix rendering on this platform
-
-    # Type
-    `enabled :: { nixGenerated?: Bool, systems?: [String], ... } -> Bool`
-
-    # Examples
-    `enabled { nixGenerated = true; }` returns `true` on any platform
-  */
-  enabled =
-    entry:
-    (entry.nixGenerated or false) && (entry.systems or [ ] == [ ] || lib.lists.elem os entry.systems);
-
-  /**
     Render the platform template and palette variant into a Hjem file entry
 
     # Type
@@ -275,12 +260,7 @@ let
             (if variant == "light" then "var(--crust)" else "var(--text)")
           ]
           templateText;
-      text = replace (
-        if source == ".config/eza/theme.yml" then
-          lib.strings.replaceString "_DARK_" "_${lib.strings.toUpper variant}_" variantText
-        else
-          variantText
-      );
+      text = replace variantText;
     in
     normalizeFile entry (
       if entry.symlink or false then
@@ -313,7 +293,7 @@ let
             );
       };
 in
-lib.lists.map file (lib.lists.filter enabled manifest.files)
+lib.lists.map file entries
 ++ [
   (normalizeFile { target = ".local/bin/rex"; } {
     source = lib.meta.getExe pkgs.rex;
@@ -358,7 +338,7 @@ lib.lists.map file (lib.lists.filter enabled manifest.files)
         }
         {
           relativeTo = if lib.strings.hasPrefix "/" configHome then configHome else "${home}/.config";
-          source = "${equicordSettings}/${name}";
+          source = "${equicord-settings}/${name}";
         }
     )
     [

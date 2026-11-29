@@ -1,6 +1,5 @@
 {
   config,
-  equicord,
   inputs,
   ...
 }:
@@ -19,10 +18,7 @@
         inputs.nixcord.nixosModules.nixcord
         inputs.vicinae.nixosModules.default
       ];
-      _module.args = {
-        inherit inputs;
-        dotfilesEquicordSettings = equicord.settings;
-      };
+      _module.args = { inherit inputs; };
     };
     nixosConfigurations = import ../../systems/hosts/linux {
       inherit inputs;

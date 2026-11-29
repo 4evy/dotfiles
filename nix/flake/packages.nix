@@ -12,7 +12,6 @@
       inherit (pkgs)
         aiTools
         buildEnv
-        callPackage
         dotfilesPackageUpdaters
         dotfiles-workstation
         helium-configured
@@ -29,6 +28,7 @@
           bun2nix
           dotfiles-workstation
           dotfiles-typescript-tools
+          equicord-settings
           helium-browser
           mitos
           jj-patched
@@ -110,9 +110,6 @@
                 inherit (inputs.raycast.packages.${system}) raycast raycast-manager;
               }
             );
-        };
-        equicord-settings = callPackage ../../home/applications/discord/equicord/package.nix {
-          inherit inputs;
         };
       }
       // lib.attrsets.optionalAttrs isLinux {
