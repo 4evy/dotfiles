@@ -68,11 +68,9 @@
   };
 
   perSystem = { system, pkgs, ... }: {
-    packages.hjem = inputs.hjem.packages.${system}.hjem.overrideAttrs (old: {
-      passthru = (old.passthru or { }) // {
-        updateScript = pkgs.dotfilesPackageUpdaters.flakeInputs [ "hjem" ];
-      };
-    });
+    packages.hjem = pkgs.dotfilesPackageUpdaters.withInputs [
+      "hjem"
+    ] inputs.hjem.packages.${system}.hjem;
     packages.hjem-files = import ../../home/deploy/nix/home.nix { inherit pkgs inputs; };
   };
 }

@@ -10,33 +10,7 @@ let
     ;
   aiPackages = inputs.ai.packages.${stdenv.hostPlatform.system};
 
-  /**
-    Attach a flake-input updater without dropping the package's other passthru
-    attributes.
-
-    # Inputs
-
-    `names`: Upstream flake input names.
-    `package`: Derivation to override.
-
-    # Type
-
-    `withInputs :: [String] -> Derivation -> Derivation`
-
-    # Examples
-
-    ```nix
-    (withInputs [ "ai" ] aiJavaScript).updateScript
-    => "/nix/store/…-update-inputs-ai/bin/update-inputs-ai"
-    ```
-  */
-  withInputs =
-    names: package:
-    package.overrideAttrs (old: {
-      passthru = (old.passthru or { }) // {
-        updateScript = dotfilesPackageUpdaters.flakeInputs names;
-      };
-    });
+  inherit (dotfilesPackageUpdaters) withInputs;
   inherit (aiPackages) ai-tools;
   aiRuntime = ai-tools.override {
     ai-javascript = aiJavaScript;

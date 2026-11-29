@@ -443,7 +443,6 @@ let
               writeShellApplication (
                 {
                   name = "hjem-hook-${name}";
-                  meta.mainProgram = "hjem-hook-${name}";
                   # Optional apps and host/session tools still come from PATH
                   inheritPath = true;
                   passthru.updateScript = dotfilesPackageUpdaters.localWorkspace;

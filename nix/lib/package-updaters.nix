@@ -39,7 +39,6 @@ let
       program = "update-${name}";
       application = writeShellApplication {
         name = program;
-        meta.mainProgram = program;
         passthru.updateScript = lib.meta.getExe application;
         runtimeInputs = [ gh ];
         text = ''
@@ -48,9 +47,6 @@ let
       };
     in
     application;
-in
-{
-  inherit binaryPinPackage;
 
   /**
     Make an updater for the given owning input names, including explicit pins
@@ -68,7 +64,6 @@ in
     in
     lib.meta.getExe (writeShellApplication {
       inherit name;
-      meta.mainProgram = name;
       runtimeInputs = [
         git
         nix
@@ -76,6 +71,31 @@ in
       text = ''
         exec ${lib.meta.getExe updateFlakeInputs} ${lib.strings.escapeShellArgs names}
       '';
+    });
+in
+{
+  inherit binaryPinPackage flakeInputs;
+
+  /**
+    Attach a flake-input updater without replacing existing passthru attributes
+
+    # Inputs
+    `names`: Owning flake input names
+    `package`: Derivation to override
+
+    # Type
+    `withInputs :: [String] -> Derivation -> Derivation`
+
+    # Examples
+    `(withInputs [ "patches" ] kanata).updateScript` returns the path to
+    `update-inputs-patches`
+  */
+  withInputs =
+    names: package:
+    package.overrideAttrs (old: {
+      passthru = (old.passthru or { }) // {
+        updateScript = flakeInputs names;
+      };
     });
 
   /**
@@ -92,7 +112,6 @@ in
     name: scripts:
     lib.meta.getExe (writeShellApplication {
       inherit name;
-      meta.mainProgram = name;
       text = lib.strings.concatMapStringsSep "\n" (
         script: lib.strings.escapeShellArgs (lib.lists.toList script)
       ) scripts;
@@ -101,7 +120,6 @@ in
   # Local packages share the root workspace's actual dependency lock and cache
   localWorkspace = lib.meta.getExe (writeShellApplication {
     name = "update-dotfiles-workspace";
-    meta.mainProgram = "update-dotfiles-workspace";
     runtimeInputs = [
       bun
       deadnix

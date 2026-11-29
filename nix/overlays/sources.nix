@@ -60,7 +60,6 @@ let
     in
     lib.meta.getExe (writeShellApplication {
       name = program;
-      meta.mainProgram = program;
       runtimeInputs = [
         coreutils
         git

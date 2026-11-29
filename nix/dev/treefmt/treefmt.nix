@@ -17,7 +17,6 @@
         projectRootFile = "flake.nix";
         build.wrapper = pkgs.writeShellApplication {
           name = "treefmt";
-          meta.mainProgram = "treefmt";
           runtimeInputs = [
             pkgs.flock
             pkgs.git
@@ -92,7 +91,6 @@
               command = lib.meta.getExe (
                 pkgs.writeShellApplication {
                   name = "biome-extensions-format";
-                  meta.mainProgram = "biome-extensions-format";
                   text = ''
                     temporary_file=$(mktemp)
                     trap 'rm -f "$temporary_file"' EXIT

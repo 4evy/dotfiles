@@ -18,33 +18,7 @@ let
   system = stdenv.hostPlatform.system;
   patched = inputs.patches.packages.${system};
 
-  /**
-    Attach a flake-input updater without dropping the package's other passthru
-    attributes.
-
-    # Inputs
-
-    `names`: Upstream flake input names.
-    `package`: Derivation to override.
-
-    # Type
-
-    `withInputs :: [String] -> Derivation -> Derivation`
-
-    # Examples
-
-    ```nix
-    (withInputs [ "patches" ] kanata).updateScript
-    => "/nix/store/…-update-inputs-patches/bin/update-inputs-patches"
-    ```
-  */
-  withInputs =
-    names: package:
-    package.overrideAttrs (old: {
-      passthru = (old.passthru or { }) // {
-        updateScript = dotfilesPackageUpdaters.flakeInputs names;
-      };
-    });
+  inherit (dotfilesPackageUpdaters) withInputs;
   inherit (patched) kanata;
   inherit (inputs.nixcord.packages.${system}) discord equicord;
   heliumPin = lib.trivial.importJSON ../../data/nix/helium-darwin.json;
@@ -103,7 +77,6 @@ let
           let
             wrapper = writeShellApplication {
               name = command;
-              meta.mainProgram = command;
               bashOptions = [ ];
               text = ''
                 if [ -e /etc/NIXOS ]; then
@@ -137,7 +110,6 @@ in
       inherit (final) helium-browser;
       launcher = writeShellApplication {
         name = "helium-configured";
-        meta.mainProgram = "helium-configured";
         bashOptions = [ ];
         text = ''
           launcher="$HOME/.local/bin/helium-browser"

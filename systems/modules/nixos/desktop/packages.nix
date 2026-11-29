@@ -46,7 +46,6 @@ let
 
   applyHelium = writeShellApplication {
     name = "apply-helium";
-    meta.mainProgram = "apply-helium";
     passthru.updateScript = pkgs.dotfilesPackageUpdaters.flakeInputs [
       "eupkgs"
       "tweezle"

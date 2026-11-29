@@ -26,18 +26,16 @@ in
       src = finalAttrs.passthru.sources.${unstable.stdenvNoCC.hostPlatform.system};
       passthru = previous.passthru // {
         updateScript = dotfilesPackageUpdaters.binaryPin "bun";
-        sources = lib.attrsets.listToAttrs (
-          lib.lists.map (
-            row:
-            let
-              fields = lib.strings.splitString "\t" row;
-              archive = lib.lists.elemAt fields 1;
-            in
-            lib.attrsets.nameValuePair (lib.lists.head fields) (fetchurl {
-              url = "https://github.com/oven-sh/bun/releases/download/bun-v${finalAttrs.version}/${archive}.zip";
-              sha256 = lib.lists.elemAt fields 2;
-            })
-          ) bunAssets
+        sources = lib.attrsets.genAttrs' bunAssets (
+          row:
+          let
+            fields = lib.strings.splitString "\t" row;
+            archive = lib.lists.elemAt fields 1;
+          in
+          lib.attrsets.nameValuePair (lib.lists.head fields) (fetchurl {
+            url = "https://github.com/oven-sh/bun/releases/download/bun-v${finalAttrs.version}/${archive}.zip";
+            sha256 = lib.lists.elemAt fields 2;
+          })
         );
       };
     }
