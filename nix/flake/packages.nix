@@ -46,6 +46,7 @@
               (dotfilesPackageUpdaters.flakeInputs [
                 "eupkgs"
                 "ghidra-nix"
+                "source-jj"
                 "source-mitos"
                 "patches"
                 "tweezle"

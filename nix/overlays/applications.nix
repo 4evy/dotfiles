@@ -34,7 +34,7 @@ let
     # Examples
 
     ```nix
-    (withInputs [ "patches" ] jj).updateScript
+    (withInputs [ "patches" ] kanata).updateScript
     => "/nix/store/…-update-inputs-patches/bin/update-inputs-patches"
     ```
   */
@@ -45,7 +45,7 @@ let
         updateScript = dotfilesPackageUpdaters.flakeInputs names;
       };
     });
-  inherit (patched) jj kanata;
+  inherit (patched) kanata;
   inherit (inputs.nixcord.packages.${system}) discord equicord;
   heliumPin = lib.trivial.importJSON ../../data/nix/helium-darwin.json;
   heliumDarwin = upstreamHelium.overrideAttrs (
@@ -231,7 +231,15 @@ in
       );
     }
   )) [ ];
-  jj-patched = withInputs [ "patches" ] jj;
+  # Use the fork's CLI package without building a MkDocs site
+  jj-patched = withInputs [ "source-jj" ] (
+    (callPackage (inputs.source-jj + "/default.nix") {
+      gitRev = inputs.source-jj.rev;
+    }).overrideAttrs
+      {
+        doCheck = false;
+      }
+  );
   kanata-with-cmd = kanata.overrideAttrs (old: {
     cargoBuildFeatures = [ "cmd" ];
     cargoCheckFeatures = [ "cmd" ];

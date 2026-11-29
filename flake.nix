@@ -157,6 +157,11 @@
       url = "file+https://raw.githubusercontent.com/googlefonts/noto-emoji/99701e07d3d1fe1bdbcdb14964547f0fd592966f/2D/fonts/NotoColorEmoji.ttf";
     };
 
+    source-jj = {
+      flake = false;
+      url = "github:4evy/jj/patches";
+    };
+
     source-mitos = {
       flake = false;
       url = "github:mitos-editor/mitos";
