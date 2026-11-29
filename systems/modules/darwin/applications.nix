@@ -14,6 +14,7 @@ let
     root = ../../..;
     fileset = lib.fileset.unions [
       ../../../Brewfile
+      ../../../data/homebrew/bundle.json
       ../../../data/homebrew/tools.json
     ];
   };

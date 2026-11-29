@@ -26,6 +26,7 @@ stdenvNoCC.mkDerivation {
         ./home/files/.local/lib/typescript/process.ts
         ./home/files/.local/lib/typescript/runtime.ts
         ./Brewfile
+        ./data/homebrew/bundle.json
         ./data/homebrew/tools.json
         ./data/rustdesk/options.json
         ./data/macos/permissions.json
@@ -70,6 +71,7 @@ stdenvNoCC.mkDerivation {
   installPhase = ''
     runHook preInstall
     install -Dm644 Brewfile "$out/share/dotfiles/Brewfile"
+    install -Dm644 data/homebrew/bundle.json "$out/share/dotfiles/data/homebrew/bundle.json"
     install -Dm644 data/homebrew/tools.json "$out/share/dotfiles/data/homebrew/tools.json"
     runHook postInstall
   '';
