@@ -1,6 +1,6 @@
 import { delimiter, isAbsolute, join } from "node:path";
 import { DotfilesError } from "@dotfiles/core/errors";
-import { isExecutable } from "@dotfiles/core/files";
+import { statExecutable } from "@dotfiles/core/files";
 import { exitCode } from "@dotfiles/runtime/process";
 import { Effect, FileSystem, Option } from "effect";
 import {
@@ -49,11 +49,9 @@ function expandPath(value: string, env: Variables): string {
 
 function executableCandidate(path: string, skipPaths: string[]) {
   return Effect.gen(function* () {
-    if (!(yield* isExecutable(path))) return undefined;
-    if (!skipPaths.length) return path;
+    const info = yield* statExecutable(path);
+    if (!info) return undefined;
     const fs = yield* FileSystem.FileSystem;
-    const info = yield* fs.stat(path);
-    if (info.type !== "File") return undefined;
     const inode = Option.getOrUndefined(info.ino);
     if (inode === undefined) return path;
     for (const skipped of skipPaths) {
@@ -62,7 +60,7 @@ function executableCandidate(path: string, skipPaths: string[]) {
         return undefined;
     }
     return path;
-  }).pipe(Effect.orElseSucceed(() => undefined));
+  });
 }
 
 function candidate(raw: string, skipPaths: string[], env: Variables) {

@@ -37,13 +37,18 @@ function octalMode(value: number | string): number {
   return mode;
 }
 
-export function isExecutable(path: string) {
+export function statExecutable(path: string) {
   return Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     // The platform service has no executable-access check
     yield* Effect.tryPromise(() => access(path, constants.X_OK));
-    return (yield* fs.stat(path)).type === "File";
-  }).pipe(Effect.orElseSucceed(() => false));
+    const info = yield* fs.stat(path);
+    return info.type === "File" ? info : undefined;
+  }).pipe(Effect.orElseSucceed(() => undefined));
+}
+
+export function isExecutable(path: string) {
+  return statExecutable(path).pipe(Effect.map((info) => info !== undefined));
 }
 
 export function ensureDirectory(path: string, mode?: number | string) {
