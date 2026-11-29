@@ -11,5 +11,5 @@ build name:
 # Discover names without forcing package derivations or keeping a list in YAML
 [group('check')]
 list:
-    nix eval --json .#lib.checkNames.{{ nix_system }} | \
-      jq -c 'map(select(. != "pre-commit" and . != "treefmt" and . != "nixos"))'
+    nix eval --raw .#lib.checkNames.{{ nix_system }} --apply \
+      'names: builtins.toJSON (builtins.filter (name: !(builtins.elem name ["pre-commit" "treefmt" "nixos"])) names) + "\n"'
