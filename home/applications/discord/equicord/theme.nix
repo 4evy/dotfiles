@@ -5,35 +5,7 @@
 }:
 let
   modernSteps = lib.lists.range 1 100;
-  legacySteps = [
-    100
-    130
-    160
-    200
-    230
-    260
-    300
-    330
-    345
-    360
-    400
-    430
-    460
-    500
-    530
-    560
-    600
-    630
-    645
-    660
-    700
-    730
-    760
-    800
-    830
-    860
-    900
-  ];
+  scales = lib.trivial.importJSON ./scales.json;
 
   /**
     Mark a color at a step on a Discord scale
@@ -45,43 +17,17 @@ let
     `anchor 50 "#000000"` returns `{ at = 50; color = "#000000"; }`
   */
   anchor = at: color: { inherit at color; };
-  neutralAnchors = {
-    light = [
-      (anchor 1 palette.light.surface)
-      (anchor 2 palette.light.base)
-      (anchor 4 palette.light.highlightLow)
-      (anchor 7 palette.light.crust)
-      (anchor 10 palette.light.overlay)
-      (anchor 16 palette.light.highlightMed)
-      (anchor 20 palette.light.surface1)
-      (anchor 29 palette.light.highlightHigh)
-      (anchor 34 palette.light.overlay0)
-      (anchor 41 palette.light.overlay1)
-      (anchor 47 palette.light.placeholder)
-      (anchor 58 palette.light.subtext0)
-      (anchor 66 palette.light.subtext1)
-      (anchor 72 palette.light.text)
-      (anchor 100 palette.dark.crust)
-    ];
-    dark = [
-      (anchor 1 palette.light.surface)
-      (anchor 4 palette.dark.text)
-      (anchor 10 palette.dark.subtext1)
-      (anchor 16 palette.dark.subtle)
-      (anchor 23 palette.dark.placeholder)
-      (anchor 27 palette.dark.overlay1)
-      (anchor 40 palette.dark.highlightMed)
-      (anchor 47 palette.dark.overlay0)
-      (anchor 60 palette.dark.surface2)
-      (anchor 62 palette.dark.surface1)
-      (anchor 64 palette.dark.surface0)
-      (anchor 66 palette.dark.surface)
-      (anchor 69 palette.dark.mantle)
-      (anchor 73 palette.dark.base)
-      (anchor 78 palette.dark.crust)
-      (anchor 100 palette.dark.surfaceOverlay)
-    ];
-  };
+  neutralAnchors = lib.attrsets.mapAttrs (
+    _:
+    lib.lists.map (
+      {
+        at,
+        variant,
+        role,
+      }:
+      anchor at palette.${variant}.${role}
+    )
+  ) scales.neutralAnchors;
 
   /**
     Pair consecutive anchors in a nonempty ordered list
@@ -265,17 +211,12 @@ let
     # Examples
     `(modernScales "light").neutral` returns `neutralAnchors.light`
   */
-  modernScales = variant: {
-    "blue-new" = accentAnchors variant "blue";
-    "green-new" = accentAnchors variant "green";
-    neutral = neutralAnchors.${variant};
-    blurple = accentAnchors variant "accent";
-    "orange-new" = accentAnchors variant "peach";
-    pink = accentAnchors variant "pink";
-    "red-new" = accentAnchors variant "red";
-    "teal-new" = accentAnchors variant "teal";
-    "yellow-new" = accentAnchors variant "yellow";
-  };
+  modernScales =
+    variant:
+    lib.attrsets.mapAttrs (_: accentAnchors variant) scales.modernAccents
+    // {
+      neutral = neutralAnchors.${variant};
+    };
 
   /**
     Collect the legacy scales that still feed Discord's semantic tokens
@@ -286,14 +227,14 @@ let
     # Examples
     `(legacyScales "dark").primary` returns `legacyNeutralAnchors "dark"`
   */
-  legacyScales = variant: {
-    primary = legacyNeutralAnchors variant;
-    brand = legacyAccentAnchors variant "accent" 500;
-    red = legacyAccentAnchors variant "red" 400;
-    green = legacyAccentAnchors variant "green" 400;
-    yellow = legacyAccentAnchors variant "yellow" 400;
-    teal = legacyAccentAnchors variant "teal" 400;
-  };
+  legacyScales =
+    variant:
+    lib.attrsets.mapAttrs (
+      _: { role, center }: legacyAccentAnchors variant role center
+    ) scales.legacyAccents
+    // {
+      primary = legacyNeutralAnchors variant;
+    };
 
   /**
     Render application roles and both sets of Discord scales for a variant
@@ -317,7 +258,7 @@ let
     ${scaleGroupDeclarations modernSteps (modernScales variant)}
 
     /* Legacy foundations still consumed by semantic and plugin tokens. */
-    ${scaleGroupDeclarations legacySteps (legacyScales variant)}
+    ${scaleGroupDeclarations scales.legacySteps (legacyScales variant)}
   '';
 in
 ''

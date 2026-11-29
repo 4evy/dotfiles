@@ -1,0 +1,60 @@
+{
+  "legacySteps": [
+    100, 130, 160, 200, 230, 260, 300, 330, 345, 360, 400, 430, 460, 500, 530, 560, 600,
+    630, 645, 660, 700, 730, 760, 800, 830, 860, 900
+  ],
+  "neutralAnchors": {
+    "light": [
+      { "at": 1, "variant": "light", "role": "surface" },
+      { "at": 2, "variant": "light", "role": "base" },
+      { "at": 4, "variant": "light", "role": "highlightLow" },
+      { "at": 7, "variant": "light", "role": "crust" },
+      { "at": 10, "variant": "light", "role": "overlay" },
+      { "at": 16, "variant": "light", "role": "highlightMed" },
+      { "at": 20, "variant": "light", "role": "surface1" },
+      { "at": 29, "variant": "light", "role": "highlightHigh" },
+      { "at": 34, "variant": "light", "role": "overlay0" },
+      { "at": 41, "variant": "light", "role": "overlay1" },
+      { "at": 47, "variant": "light", "role": "placeholder" },
+      { "at": 58, "variant": "light", "role": "subtext0" },
+      { "at": 66, "variant": "light", "role": "subtext1" },
+      { "at": 72, "variant": "light", "role": "text" },
+      { "at": 100, "variant": "dark", "role": "crust" }
+    ],
+    "dark": [
+      { "at": 1, "variant": "light", "role": "surface" },
+      { "at": 4, "variant": "dark", "role": "text" },
+      { "at": 10, "variant": "dark", "role": "subtext1" },
+      { "at": 16, "variant": "dark", "role": "subtle" },
+      { "at": 23, "variant": "dark", "role": "placeholder" },
+      { "at": 27, "variant": "dark", "role": "overlay1" },
+      { "at": 40, "variant": "dark", "role": "highlightMed" },
+      { "at": 47, "variant": "dark", "role": "overlay0" },
+      { "at": 60, "variant": "dark", "role": "surface2" },
+      { "at": 62, "variant": "dark", "role": "surface1" },
+      { "at": 64, "variant": "dark", "role": "surface0" },
+      { "at": 66, "variant": "dark", "role": "surface" },
+      { "at": 69, "variant": "dark", "role": "mantle" },
+      { "at": 73, "variant": "dark", "role": "base" },
+      { "at": 78, "variant": "dark", "role": "crust" },
+      { "at": 100, "variant": "dark", "role": "surfaceOverlay" }
+    ]
+  },
+  "modernAccents": {
+    "blue-new": "blue",
+    "green-new": "green",
+    "blurple": "accent",
+    "orange-new": "peach",
+    "pink": "pink",
+    "red-new": "red",
+    "teal-new": "teal",
+    "yellow-new": "yellow"
+  },
+  "legacyAccents": {
+    "brand": { "role": "accent", "center": 500 },
+    "red": { "role": "red", "center": 400 },
+    "green": { "role": "green", "center": 400 },
+    "yellow": { "role": "yellow", "center": 400 },
+    "teal": { "role": "teal", "center": 400 }
+  }
+}
