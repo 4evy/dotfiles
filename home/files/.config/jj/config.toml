@@ -18,11 +18,13 @@ program = "jj-diff"
 diff-args = ["stat", "$left", "$right", "@REPOSITORY@", "$width"]
 diff-expected-exit-codes = [0, 1]
 
-[git]
+[revsets]
 # Sign unsigned outgoing commits authored or committed by me. The local jj
 # patch preserves explicitly redated author and committer timestamps while
 # adding signatures.
-sign-on-push = '''~signed() & (mine() | committer(exact-i:"git@evy.pink"))'''
+git-sign-on-push = '''~signed() & (mine() | committer(exact-i:"git@evy.pink"))'''
+
+[git]
 # Preserve the custom branch's shallow-fetch behavior: one requested commit
 # plus its parent, so the requested commit retains a real diff base.
 fetch-depth = 2
