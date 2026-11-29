@@ -175,20 +175,17 @@ export function parseJSONObject(path: string, label: string) {
   });
 }
 
-function deterministic(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(deterministic);
-  if (Predicate.isObject(value)) {
-    return Object.fromEntries(
-      Object.keys(value)
-        .sort()
-        .map((key) => [key, deterministic(value[key])]),
-    );
-  }
-  return value;
+function sortObjectKeys(_key: string, value: unknown): unknown {
+  if (Array.isArray(value) || !Predicate.isObject(value)) return value;
+  return Object.fromEntries(
+    Object.keys(value)
+      .sort()
+      .map((key) => [key, value[key]]),
+  );
 }
 
 function marshal(value: unknown, indent?: number): string {
-  const encoded = JSON.stringify(deterministic(value), null, indent);
+  const encoded = JSON.stringify(value, sortObjectKeys, indent);
   if (encoded === undefined) throw new DotfilesError("value cannot be encoded as JSON");
   return encoded;
 }
