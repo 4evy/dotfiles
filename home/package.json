@@ -4,6 +4,7 @@
   "type": "module",
   "files": [
     "deploy",
+    "theme/palette/ansi.json",
     "theme/palette/palette.json",
     "data"
   ],
@@ -11,6 +12,7 @@
     "./package.json": "./package.json",
     "./schema": "./deploy/schema.ts",
     "./nix": "./deploy/nix.ts",
+    "./ansi": "./theme/palette/ansi.json",
     "./palette": "./theme/palette/palette.json",
     "./data/*": "./data/*.json"
   },

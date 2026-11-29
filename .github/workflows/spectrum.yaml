@@ -19,6 +19,7 @@ on:
       - systems/spectrum/recipes/**
       - home/package.json
       - home/files/.local/lib/**
+      - home/theme/palette/ansi.json
       - home/theme/palette/palette.json
       - recipes
       - flake.lock

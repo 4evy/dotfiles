@@ -19,6 +19,7 @@
 !home/files/.local/lib/package.json
 !home/files/.local/lib/typescript/process.ts
 !home/files/.local/lib/typescript/runtime.ts
+!home/theme/palette/ansi.json
 !home/theme/palette/palette.json
 
 # Workstation's shared TypeScript helpers are also builder inputs

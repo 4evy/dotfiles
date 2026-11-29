@@ -33,6 +33,10 @@ modules:
     dest: /src/home/theme/palette/palette.json
 
   - type: copy@v1
+    src: home/theme/palette/ansi.json
+    dest: /src/home/theme/palette/ansi.json
+
+  - type: copy@v1
     src: home/files/.local/lib/typescript/process.ts
     dest: /src/home/files/.local/lib/typescript/process.ts
 

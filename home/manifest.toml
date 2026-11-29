@@ -395,6 +395,7 @@ systems = ["darwin", "linux"]
 [[hooks]]
 name = "terminal_app_catppuccin_custom.sh"
 inputs = [
+  "home/theme/palette/ansi.json",
   "tools/workstation/src/macos/terminal.ts",
   "tools/workstation/src/macos/native.ts",
   "tools/workstation/src/macos/terminal.json",

@@ -88,30 +88,18 @@ function syncThemes() {
     null,
   );
   if (!ObjC.unwrap(contents)) throw new Error(`Cannot read ${path}`);
-  const palettes: Record<string, Record<string, string>> = JSON.parse(
-    ObjC.unwrap(contents),
-  );
+  const {
+    ansi: ansiRoles,
+    ...palettes
+  }: {
+    ansi: string[];
+    light: Record<string, string>;
+    dark: Record<string, string>;
+  } = JSON.parse(ObjC.unwrap(contents));
   const managed = (["light", "dark"] as const).map((appearance) => {
     const values = palettes[appearance];
     if (!values) throw new Error(`Missing Rex palette: ${appearance}`);
-    const ansi = [
-      "ansiBlack",
-      "red",
-      "green",
-      "yellow",
-      "blue",
-      "pink",
-      "sky",
-      "ansiWhite",
-      "mutedForeground",
-      "red",
-      "green",
-      "yellow",
-      "blue",
-      "pink",
-      "sky",
-      "ansiWhite",
-    ].map((name) => color(values[name]));
+    const ansi = ansiRoles.map((name) => color(values[name]));
     return {
       id: ids[appearance],
       name: `Catppuccin Custom ${appearance === "light" ? "Light" : "Dark"}`,

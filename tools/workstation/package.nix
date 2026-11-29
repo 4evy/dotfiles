@@ -49,6 +49,7 @@ stdenvNoCC.mkDerivation {
       ./assets
       ../../lib/typescript
       ../../home/package.json
+      ../../home/theme/palette/ansi.json
       ../../home/theme/palette/palette.json
       ../../home/files/.local/lib/package.json
       ../../home/files/.local/lib/typescript/process.ts

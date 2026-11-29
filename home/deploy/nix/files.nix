@@ -372,6 +372,7 @@ lib.lists.map file (lib.lists.filter enabled manifest.files)
   (normalizeFile { target = ".config/rex/palette.json"; } {
     text = lib.strings.toJSON {
       inherit (palette) light dark;
+      ansi = lib.trivial.importJSON ../../theme/palette/ansi.json;
     };
   })
 ]

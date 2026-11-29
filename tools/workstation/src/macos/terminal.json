@@ -22,22 +22,24 @@
     "TextBoldColor": "terminalCursor",
     "BackgroundColor": "terminalBackground",
     "CursorColor": "terminalCursor",
-    "SelectionColor": "surface1",
-    "ANSIBlackColor": "ansiBlack",
-    "ANSIRedColor": "red",
-    "ANSIGreenColor": "green",
-    "ANSIYellowColor": "yellow",
-    "ANSIBlueColor": "blue",
-    "ANSIMagentaColor": "pink",
-    "ANSICyanColor": "sky",
-    "ANSIWhiteColor": "ansiWhite",
-    "ANSIBrightBlackColor": "mutedForeground",
-    "ANSIBrightRedColor": "red",
-    "ANSIBrightGreenColor": "green",
-    "ANSIBrightYellowColor": "yellow",
-    "ANSIBrightBlueColor": "blue",
-    "ANSIBrightMagentaColor": "pink",
-    "ANSIBrightCyanColor": "sky",
-    "ANSIBrightWhiteColor": "ansiWhite"
-  }
+    "SelectionColor": "surface1"
+  },
+  "ansiKeys": [
+    "ANSIBlackColor",
+    "ANSIRedColor",
+    "ANSIGreenColor",
+    "ANSIYellowColor",
+    "ANSIBlueColor",
+    "ANSIMagentaColor",
+    "ANSICyanColor",
+    "ANSIWhiteColor",
+    "ANSIBrightBlackColor",
+    "ANSIBrightRedColor",
+    "ANSIBrightGreenColor",
+    "ANSIBrightYellowColor",
+    "ANSIBrightBlueColor",
+    "ANSIBrightMagentaColor",
+    "ANSIBrightCyanColor",
+    "ANSIBrightWhiteColor"
+  ]
 }

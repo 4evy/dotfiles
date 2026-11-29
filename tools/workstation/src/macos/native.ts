@@ -48,7 +48,9 @@ declare const ObjC: {
 // Objective-C bridge after Bun erases the TypeScript declarations
 export function nativeTerminal(
   palettes: { light: Palette; dark: Palette },
-  policy: typeof terminalPolicy,
+  policy: Omit<typeof terminalPolicy, "ansiKeys" | "colorRoles"> & {
+    colorRoles: Record<string, string>;
+  },
   write = true,
 ): string {
   const terminalDomain = "com.apple.Terminal";
@@ -69,6 +71,8 @@ export function nativeTerminal(
   let font = $.NSFont.fontWithNameSize(policy.font.name, policy.font.size);
   if (!ObjC.unwrap(font))
     font = $.NSFont.monospacedSystemFontOfSizeWeight(policy.font.size, 0);
+  // Terminal's profile format uses keyed archives for these AppKit objects,
+  // not plain font and color dictionaries
   const archivedFont = $.NSKeyedArchiver.archivedDataWithRootObject(font);
   function archiveColor(palette: Palette, role: string): NativeObject {
     const hex = palette[role];
