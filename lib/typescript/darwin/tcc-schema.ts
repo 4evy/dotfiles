@@ -101,16 +101,19 @@ async function initializeDatabase(
   };
   enterSandbox();
 
-  for (const image of [
-    "/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation",
-    bundle,
-  ]) {
-    if (system.dlopen(c(image), loadFlags)) continue;
-    const detail = system.dlerror();
-    throw new Error(
-      `Could not load ${image}: ${detail ? new CString(detail) : "unknown error"}`,
-    );
-  }
+  const loadImages = () => {
+    for (const image of [
+      "/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation",
+      bundle,
+    ]) {
+      if (system.dlopen(c(image), loadFlags)) continue;
+      const detail = system.dlerror();
+      throw new Error(
+        `Could not load ${image}: ${detail ? new CString(detail) : "unknown error"}`,
+      );
+    }
+  };
+  loadImages();
   const sel = (name: string) => objc.sel_registerName(c(name));
   const main = objc.objc_lookUpClass(c("TCCDMainDatabase"));
   const sqlite = objc.objc_lookUpClass(c("TCCDSQLDatabase"));
