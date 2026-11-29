@@ -80,10 +80,16 @@
     };
 
     determinate = {
-      # Share dev tooling, not Nix's release build and regression package sets
-      inputs.nix.inputs = {
-        flake-parts.follows = "flake-parts";
-        git-hooks-nix.follows = "git-hooks-nix";
+      inputs = {
+        # Reuse the release build's package set for the prebuilt daemon wrapper
+        nixpkgs.follows = "determinate/nix/nixpkgs";
+        nix.inputs = {
+          flake-parts.follows = "flake-parts";
+          git-hooks-nix.follows = "git-hooks-nix";
+          # Only upstream compatibility tests and Hydra metrics need these
+          nixpkgs-23-11.follows = "";
+          nixpkgs-regression.follows = "";
+        };
       };
       url = "https://flakehub.com/f/DeterminateSystems/determinate/=3.24.3";
     };
@@ -199,6 +205,7 @@
     flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
     flake-parts.url = "github:hercules-ci/flake-parts";
 
+    # Keep Ghidra's source builds independent of system nixpkgs updates
     ghidra-nix = {
       inputs.flake-parts.follows = "flake-parts";
       url = "github:4evy/ghidra-nix";
