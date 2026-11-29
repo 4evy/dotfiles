@@ -8,35 +8,27 @@
 }:
 let
   root = ./.;
+  workspace = import ./nix/lib/bun/workspace.nix { inherit lib bun2nix; };
   entrypoints = (lib.trivial.importJSON ./package.json).bin;
 in
 stdenvNoCC.mkDerivation {
   name = "dotfiles-typescript-tools";
-  src = lib.fileset.toSource {
-    inherit root;
-    fileset = lib.fileset.unions (
-      [
-        ./package.json
-        ./bun.lock
-        ./home/package.json
-        ./tools/workstation/package.json
-        ./tools/tiling/package.json
-        ./lib/typescript
-        ./home/files/.local/lib/package.json
-        ./home/files/.local/lib/typescript/process.ts
-        ./home/files/.local/lib/typescript/runtime.ts
-        ./Brewfile
-        ./data/homebrew/bundle.json
-        ./data/homebrew/tools.json
-        ./data/rustdesk/options.json
-        ./data/macos/permissions.json
-        ./systems/modules/darwin/cli.ts
-        ./systems/modules/darwin/permissions
-      ]
-      ++ map (path: root + "/${path}") (lib.attrsets.attrValues entrypoints)
-    );
-  };
-  bunDeps = import ./nix/lib/bun/dependencies.nix { inherit lib bun2nix; };
+  src = workspace.mkSource (
+    [
+      ./lib/typescript
+      ./home/files/.local/lib/typescript/process.ts
+      ./home/files/.local/lib/typescript/runtime.ts
+      ./Brewfile
+      ./data/homebrew/bundle.json
+      ./data/homebrew/tools.json
+      ./data/rustdesk/options.json
+      ./data/macos/permissions.json
+      ./systems/modules/darwin/cli.ts
+      ./systems/modules/darwin/permissions
+    ]
+    ++ lib.lists.map (path: root + "/${path}") (lib.attrsets.attrValues entrypoints)
+  );
+  inherit (workspace) bunDeps;
   nativeBuildInputs = [
     bun
     bun2nix.hook

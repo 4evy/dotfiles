@@ -5,33 +5,26 @@
   lib,
   dotfilesPackageUpdaters,
 }:
-
+let
+  workspace = import ../../../nix/lib/bun/workspace.nix { inherit lib bun2nix; };
+in
 stdenvNoCC.mkDerivation {
   pname = "theme-run";
   version = "0.1.0";
 
   strictDeps = true;
-  src = lib.fileset.toSource {
-    root = ../../..;
-    fileset = lib.fileset.unions [
-      ../../../package.json
-      ../../../bun.lock
-      ../../../home/package.json
-      ../../../lib/typescript
-      ../../../home/files/.local/lib/package.json
-      ../../workstation/package.json
-      ../../tiling/package.json
-      ../../../home/files/.local/lib/typescript/process.ts
-      ../../../home/files/.local/lib/typescript/runtime.ts
-      ./main.ts
-      ./config.ts
-      ./launch.ts
-      ./process.ts
-      ./theme.ts
-      ./defaults.toml
-    ];
-  };
-  bunDeps = import ../../../nix/lib/bun/dependencies.nix { inherit lib bun2nix; };
+  src = workspace.mkSource [
+    ../../../lib/typescript
+    ../../../home/files/.local/lib/typescript/process.ts
+    ../../../home/files/.local/lib/typescript/runtime.ts
+    ./main.ts
+    ./config.ts
+    ./launch.ts
+    ./process.ts
+    ./theme.ts
+    ./defaults.toml
+  ];
+  inherit (workspace) bunDeps;
   nativeBuildInputs = [
     bun
     bun2nix.hook

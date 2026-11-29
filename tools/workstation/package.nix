@@ -12,6 +12,7 @@
 }:
 let
   metadata = lib.trivial.importJSON ./package.json;
+  workspace = import ../../nix/lib/bun/workspace.nix { inherit lib bun2nix; };
   inherit (aiTools) farstep-desktop;
   inherit (bun2nix) hook;
   wrapperArgs = lib.lists.optionals stdenvNoCC.hostPlatform.isLinux [
@@ -35,30 +36,21 @@ in
 stdenvNoCC.mkDerivation {
   pname = "workstation";
   inherit (metadata) version;
-  src = lib.fileset.toSource {
-    root = ../..;
-    fileset = lib.fileset.unions [
-      ../../package.json
-      ../../bun.lock
-      ../../tools/tiling/package.json
-      ./package.json
-      ./build.ts
-      ./tsconfig.json
-      ../../tsconfig.json
-      ./src
-      ./assets
-      ../../lib/typescript
-      ../../home/package.json
-      ../../home/theme/palette/ansi.json
-      ../../home/theme/palette/palette.json
-      ../../home/files/.local/lib/package.json
-      ../../home/files/.local/lib/typescript/process.ts
-      ../../home/files/.local/lib/typescript/runtime.ts
-      ../../home/files/.local/lib/typescript/validation.ts
-      ../../home/files/.local/lib/typescript/lsp
-    ];
-  };
-  bunDeps = import ../../nix/lib/bun/dependencies.nix { inherit lib bun2nix; };
+  src = workspace.mkSource [
+    ./build.ts
+    ./tsconfig.json
+    ../../tsconfig.json
+    ./src
+    ./assets
+    ../../lib/typescript
+    ../../home/theme/palette/ansi.json
+    ../../home/theme/palette/palette.json
+    ../../home/files/.local/lib/typescript/process.ts
+    ../../home/files/.local/lib/typescript/runtime.ts
+    ../../home/files/.local/lib/typescript/validation.ts
+    ../../home/files/.local/lib/typescript/lsp
+  ];
+  inherit (workspace) bunDeps;
   nativeBuildInputs = lib.attrsets.attrValues {
     inherit bun hook makeBinaryWrapper;
   };

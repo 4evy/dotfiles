@@ -16,27 +16,16 @@ let
   extensionUuid = gnomeMetadata.uuid;
   pluginId = kdeMetadata.KPlugin.Id;
 
-  src = lib.fileset.toSource {
-    root = ../..;
-    fileset = lib.fileset.unions [
-      ../../package.json
-      ../../bun.lock
-      ../../home/package.json
-      ../../home/files/.local/lib/package.json
-      ../../lib/typescript/package.json
-      ../workstation/package.json
-      (packageRoot + /bindings.json)
-      (packageRoot + /gnome/metadata.json)
-      (packageRoot + /kde/metadata.json)
-      (packageRoot + /package.json)
-      (packageRoot + /presets.json)
-      (packageRoot + /scripts)
-      (packageRoot + /src)
-      (packageRoot + /tsconfig.json)
-    ];
-  };
-
-  bunDeps = import ../../nix/lib/bun/dependencies.nix { inherit lib bun2nix; };
+  workspace = import ../../nix/lib/bun/workspace.nix { inherit lib bun2nix; };
+  src = workspace.mkSource [
+    ./bindings.json
+    ./gnome/metadata.json
+    ./kde/metadata.json
+    ./presets.json
+    ./scripts
+    ./src
+    ./tsconfig.json
+  ];
 
   /**
     Generate a build phase for a named tiling workspace script
@@ -70,7 +59,8 @@ let
     # Both desktop extensions bundle JavaScript without a native compiler
     constructDrv = stdenvNoCC.mkDerivation;
     extendDrvArgs = _: args: {
-      inherit version src bunDeps;
+      inherit version src;
+      inherit (workspace) bunDeps;
       strictDeps = true;
       bunInstallFlags = [
         "--frozen-lockfile"
