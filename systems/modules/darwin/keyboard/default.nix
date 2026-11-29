@@ -138,6 +138,8 @@ in
             ${codesignHelper} \
             ${lib.strings.escapeShellArg app} --administrator-trust --entitlements ${entitlements}
           if [ -n "$kanata_changes" ]; then
+            # On 26B131, -f forces registration even if bundle mtime is unchanged
+            # Register after signing and before restarting the consumer
             /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
               -f ${lib.strings.escapeShellArg app}
             /bin/launchctl kill SIGTERM system/dev.4evy.kanata 2>/dev/null || true

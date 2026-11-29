@@ -103,6 +103,8 @@ in
             exit 1
           fi
           /bin/ln -sfn "$source" "$target"
+          # Register the signed bundle, not the convenience symlink
+          # On 26B131, -f passes the force-update bit to LaunchServices
           /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
             -f "$source"
           /usr/bin/mdimport -i "$source"

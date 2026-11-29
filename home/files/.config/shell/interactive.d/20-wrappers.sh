@@ -36,8 +36,9 @@ alias hjd='bun "$_dotfiles_repo_path/home/deploy/apply.ts" diff'
 alias hjs='bun "$_dotfiles_repo_path/home/deploy/apply.ts" status'
 
 if [[ $(uname -s) == Darwin ]]; then
-	# Disable session restoration, then request a normal loginwindow restart
-	# Login items still launch; these undocumented preferences remain disabled
+	# On 26B131, loginwindow registers the aevt/rest event after login
+	# That image contains TALLogoutSavesState. The consumer of
+	# LoginwindowLaunchesRelaunchApps is not verified
 	alias restart="defaults write com.apple.loginwindow TALLogoutSavesState -bool false &&
 		defaults write com.apple.loginwindow LoginwindowLaunchesRelaunchApps -bool false &&
 		osascript -e 'tell application \"loginwindow\" to «event aevtrest»'"
