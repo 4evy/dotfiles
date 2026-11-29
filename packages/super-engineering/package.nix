@@ -29,6 +29,10 @@
 }:
 
 let
+  inherit (import ../../lib/nix/update-script.nix { inherit lib; })
+    prefetchHash
+    replaceFileFromCommand
+    ;
   pins = lib.trivial.importJSON ./sources.json;
   artifactRevisionPrefixLength = 8;
 
@@ -283,26 +287,26 @@ let
         ''
           url=$(jq -er --arg target ${lib.strings.escapeShellArg target} '.artifacts[$target].url' \
             <<< "${if isDarwin then "$darwin_payload" else "$payload"}")
-          hash=$(nix --extra-experimental-features nix-command store prefetch-file --json "$url" \
-            | jq -er '.hash')
+          hash=$(${prefetchHash { url = ''"$url"''; }})
           hashes=$(jq --arg system ${lib.strings.escapeShellArg system} --arg hash "$hash" \
             '. + {($system): $hash}' <<< "$hashes")
         ''
       ) sources}
 
-      staged=$(mktemp "$file.XXXXXX")
-      trap 'rm -f "$staged"' EXIT
-      jq -n \
-        --arg version "$version" --arg rev "$rev" \
-        --arg darwin_version "$darwin_version" --arg darwin_rev "$darwin_rev" \
-        --argjson hashes "$hashes" \
-        '{
-          linux: {version: $version, rev: $rev},
-          darwin: {version: $darwin_version, rev: $darwin_rev},
-          hashes: $hashes
-        }' > "$staged"
-      chmod --reference="$file" "$staged"
-      mv "$staged" "$file"
+      ${replaceFileFromCommand {
+        target = ''"$file"'';
+        command = ''
+          jq -n \
+            --arg version "$version" --arg rev "$rev" \
+            --arg darwin_version "$darwin_version" --arg darwin_rev "$darwin_rev" \
+            --argjson hashes "$hashes" \
+            '{
+              linux: {version: $version, rev: $rev},
+              darwin: {version: $darwin_version, rev: $darwin_rev},
+              hashes: $hashes
+            }'
+        '';
+      }}
     '';
   });
 

@@ -19,6 +19,10 @@
 }:
 let
   inherit (stdenvNoCC.hostPlatform) isDarwin isLinux system;
+  inherit (import ../../lib/nix/update-script.nix { inherit lib; })
+    prefetchHash
+    replaceFileFromCommand
+    ;
   pins = lib.trivial.importJSON ./sources.json;
   serverVersion = pins.server.version;
   serverRev = pins.server.rev;
@@ -159,33 +163,36 @@ stdenvNoCC.mkDerivation {
         }, sys.stdout)
         ' | jq -e 'select(.version and .build and .url)')
         app_url=$(jq -er '.url' <<< "$app")
-        app_hash=$(nix --extra-experimental-features nix-command store prefetch-file --json "$app_url" \
-          | jq -er '.hash')
-        support_hash=$(nix --extra-experimental-features nix-command store prefetch-file --json --unpack \
-          "https://pkgs.superlogical.com/rex/nix/snapshot/$version.tar.gz" | jq -er '.hash')
+        app_hash=$(${prefetchHash { url = ''"$app_url"''; }})
+        support_hash=$(${
+          prefetchHash {
+            url = ''"https://pkgs.superlogical.com/rex/nix/snapshot/$version.tar.gz"'';
+            unpack = true;
+          }
+        })
         hashes=$(jq -n --arg hash "$app_hash" '{"aarch64-darwin": $hash}')
 
         ${lib.strings.concatMapAttrsStringSep "\n" (target: filename: ''
           url=$(jq -er --arg filename ${lib.strings.escapeShellArg filename} \
             '.artifacts[] | select(.filename == $filename) | .downloadUrl' <<< "$release")
-          hash=$(nix --extra-experimental-features nix-command store prefetch-file --json "$url" \
-            | jq -er '.hash')
+          hash=$(${prefetchHash { url = ''"$url"''; }})
           hashes=$(jq --arg system ${lib.strings.escapeShellArg target} --arg hash "$hash" \
             '. + {($system): $hash}' <<< "$hashes")
         '') linuxArtifacts}
 
         # Publish one complete pin set only after every prefetch succeeds
-        staged=$(mktemp "$file.XXXXXX")
-        trap 'rm -f "$staged"' EXIT
-        jq -n --arg version "$version" --arg rev "$rev" \
-          --arg support_hash "$support_hash" --argjson app "$app" \
-          --argjson hashes "$hashes" '{
-            server: {version: $version, rev: $rev, supportHash: $support_hash},
-            app: ($app | del(.url)),
-            hashes: $hashes
-          }' > "$staged"
-        chmod --reference="$file" "$staged"
-        mv "$staged" "$file"
+        ${replaceFileFromCommand {
+          target = ''"$file"'';
+          command = ''
+            jq -n --arg version "$version" --arg rev "$rev" \
+              --arg support_hash "$support_hash" --argjson app "$app" \
+              --argjson hashes "$hashes" '{
+                server: {version: $version, rev: $rev, supportHash: $support_hash},
+                app: ($app | del(.url)),
+                hashes: $hashes
+              }'
+          '';
+        }}
       '';
     });
   };
