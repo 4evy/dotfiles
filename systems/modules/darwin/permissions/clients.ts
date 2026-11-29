@@ -10,7 +10,6 @@ const plistBuddy = "/usr/libexec/PlistBuddy";
 const bundleInfoPlist = "Contents/Info.plist";
 
 export type Client = {
-  grantPaths: string[];
   identifier: string;
   type: number;
   requirement: Buffer | null;
@@ -66,7 +65,6 @@ const identity = Effect.fn(function* (
       )
     : undefined;
   const bundleIdentifier = info?.code === 0 ? info.stdout.trim() : undefined;
-  const grantPaths = grantPermissions ? [path] : [];
   const requirement = yield* run([codesign, "-d", "-r-", path], {
     capture: true,
     check: false,
@@ -90,7 +88,6 @@ const identity = Effect.fn(function* (
       : path;
     console.warn(`Trusting unsigned executable by path: ${executable}`);
     return {
-      grantPaths,
       identifier: executable,
       type: tccClientTypes.absolutePath,
       requirement: null,
@@ -112,7 +109,6 @@ const identity = Effect.fn(function* (
   if (!identifier)
     return yield* Effect.fail(new DotfilesError(`No executable identity: ${path}`));
   return {
-    grantPaths,
     identifier,
     type: bundleIdentifier
       ? tccClientTypes.bundleIdentifier
@@ -237,7 +233,6 @@ const farstepResources = Effect.fn(function* (
 
 const mergeIdentity = Effect.fn(function* (existing: Client, client: Client) {
   existing.grantPermissions ||= client.grantPermissions;
-  existing.grantPaths.push(...client.grantPaths);
   if (
     client.expression &&
     existing.expression &&

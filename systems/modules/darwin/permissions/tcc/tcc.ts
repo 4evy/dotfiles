@@ -87,7 +87,6 @@ function reviewGrants(
   grants: Grant[],
   mode: Mode,
   now: number,
-  captureClients: Client[],
 ) {
   const reportMissing = mode === "dry-run";
   const reportConflicts = reportMissing || mode === "check";
@@ -98,7 +97,6 @@ function reviewGrants(
     const decision = lookup(grantKey(grant));
     if (isCurrentMatch(decision, grant, now)) {
       matching++;
-      if (grant.service === screenCaptureService) captureClients.push(grant.client);
       continue;
     }
     if (grant.expirySeconds === undefined) persistentDrift++;
@@ -140,7 +138,7 @@ export const inspect = Effect.fn(function* (
 
   let missingCount = 0;
   let persistentDrift = 0;
-  const captureClients: Client[] = [];
+  const captures = new Map<Grant, Plan["lookup"]>();
   const now = unixSeconds();
   const changes: Plan[] = [];
   for (const { path, grants } of plans) {
@@ -154,7 +152,10 @@ export const inspect = Effect.fn(function* (
         insert: mode === "apply" ? prepareInsert(db) : undefined,
         missing: [],
       };
-      persistentDrift += reviewGrants(prepared, grants, mode, now, captureClients);
+      persistentDrift += reviewGrants(prepared, grants, mode, now);
+      for (const grant of grants)
+        if (grant.service === screenCaptureService)
+          captures.set(grant, prepared.lookup);
       return prepared;
     });
     missingCount += plan.missing.length;
@@ -164,7 +165,14 @@ export const inspect = Effect.fn(function* (
     plans: changes,
     missing: missingCount,
     persistentDrift,
-    captureClients,
+    screenCaptureClients: attempt(() => {
+      const clients: Client[] = [];
+      const now = unixSeconds();
+      for (const [grant, lookup] of captures)
+        if (isCurrentMatch(lookup(grantKey(grant)), grant, now))
+          clients.push(grant.client);
+      return clients;
+    }),
     apply: (uid: string) => applyChanges(changes, uid, baseline),
   };
 });

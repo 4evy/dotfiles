@@ -4,7 +4,6 @@
       "Accessibility",
       "ListenEvent",
       "PostEvent",
-      "ScreenCapture",
       "SystemPolicyAllFiles",
       "DeveloperTool",
       "RemoteDesktop",
@@ -128,6 +127,10 @@
     "app": "share/Farstep.app",
     "sky": "share/farstep/sky",
     "receipt": "complete.json"
+  },
+  "screenCapture": {
+    "com.lwouis.alt-tab-macos": { "reminderKey": "com.lwouis.alt-tab-macos" },
+    "com.openai.sky.CUAService": { "reminderKey": "com.openai.sky.CUAService" }
   },
   "replayKit": {
     "domain": "Library/Group Containers/group.com.apple.replayd/ScreenCaptureApprovals",

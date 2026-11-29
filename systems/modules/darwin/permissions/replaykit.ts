@@ -1,38 +1,25 @@
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 import { run } from "@dotfiles/core/commands";
 import { DotfilesError } from "@dotfiles/core/errors";
 import policy from "@dotfiles/repo/data/macos/permissions";
-import { Effect, FileSystem } from "effect";
+import { Effect } from "effect";
 import type { Client } from "./clients.ts";
+import { screenCaptureApplications } from "./grants.ts";
 
 const lastAlerted = "kScreenCaptureApprovalLastAlerted";
 const lastUsed = "kScreenCaptureApprovalLastUsed";
 const privacyHint = "kScreenCapturePrivacyHintDate";
+const idleReminderMs = 30 * 24 * 60 * 60 * 1000;
 
-const captureReminderKeys = Effect.fn(function* (clients: readonly Client[]) {
-  const fs = yield* FileSystem.FileSystem;
+function captureReminderKeys(clients: readonly Client[]) {
   const keys = new Set<string>();
-  for (const { bundle, bundleIdentifier, grantPaths } of clients) {
-    for (const path of grantPaths) {
-      if (!bundle) {
-        keys.add(path);
-        continue;
-      }
-      const canonical = yield* fs.realPath(path);
-      // ReplayKit uses bundle IDs in the standard app directories and URLs elsewhere
-      const standard =
-        canonical.startsWith("/Applications/") ||
-        canonical.startsWith("/System/Applications/");
-      keys.add(
-        standard && bundleIdentifier
-          ? bundleIdentifier
-          : pathToFileURL(`${canonical}/`).href,
-      );
-    }
+  // ReplayKit's canonical identity is not necessarily the TCC signing identity
+  for (const { identifier } of clients) {
+    const key = screenCaptureApplications.get(identifier)?.reminderKey;
+    if (key != null) keys.add(key);
   }
   return keys;
-});
+}
 
 export const reconcileCaptureReminders = Effect.fn(function* (
   clients: readonly Client[],
@@ -41,7 +28,8 @@ export const reconcileCaptureReminders = Effect.fn(function* (
   user: string,
   mode: "apply" | "check" | "dry-run",
 ) {
-  if (clients.length === 0) return 0;
+  const keys = captureReminderKeys(clients);
+  if (keys.size === 0) return 0;
 
   const { domain, suppressUntil } = policy.replayKit;
   const path = join(home, domain);
@@ -55,7 +43,6 @@ export const reconcileCaptureReminders = Effect.fn(function* (
     user,
     "/usr/bin/defaults",
   ];
-  const keys = yield* captureReminderKeys(clients);
 
   const isCurrent = Effect.fn(function* (key: string) {
     const { code, stdout, stderr } = yield* run([...defaults, "read", path, key], {
@@ -72,9 +59,15 @@ export const reconcileCaptureReminders = Effect.fn(function* (
       return yield* Effect.fail(
         new DotfilesError(`Cannot read ReplayKit approval: ${stderr.trim()}`),
       );
-    // ReplayKit manages LastUsed itself once the app starts capturing
-    return [lastAlerted, privacyHint].every((key) =>
-      stdout.includes(`${key} = "${suppressUntil}";`),
+    // On 26B131, replayd uses LastUsed for the idle reminder and rewrites it
+    // during capture. The other dates alone do not imply the reminder is quiet
+    const used = stdout.match(/^\s*kScreenCaptureApprovalLastUsed = "([^"]+)";$/m)?.[1];
+    return (
+      used !== undefined &&
+      Date.parse(used) > Date.now() - idleReminderMs &&
+      [lastAlerted, privacyHint].every((key) =>
+        stdout.includes(`${key} = "${suppressUntil}";`),
+      )
     );
   });
 
@@ -87,7 +80,8 @@ export const reconcileCaptureReminders = Effect.fn(function* (
   }
   if (mode !== "apply" || pending.length === 0) return pending.length;
 
-  // ReplayKit's private reminder store is independent of TCC's capture grant
+  // On 26B131, replayd's SCAlertStatsManager reads these date fields from
+  // ScreenCaptureApprovals.plist. That store does not grant capture in TCC
   const dates = [lastAlerted, lastUsed, privacyHint].flatMap((key) => [
     key,
     "-date",
@@ -102,14 +96,16 @@ export const reconcileCaptureReminders = Effect.fn(function* (
         new DotfilesError(`ReplayKit approval did not persist: ${key}`),
       );
   }
-  const reload = yield* run(["/usr/bin/pkill", "-HUP", "-u", uid, "-x", "replayd"], {
+  // On 26B131, replayd handles SIGTERM for orderly shutdown and reads the
+  // store at startup. Signal delivery does not acknowledge a store reload
+  const signal = yield* run(["/usr/bin/pkill", "-TERM", "-u", uid, "-x", "replayd"], {
     capture: true,
     check: false,
   });
-  // No matching daemon is fine because its next launch reads the store
-  if (reload.code !== 0 && (reload.code !== 1 || reload.stderr)) {
+  // An absent process will read the file on its next launch
+  if (signal.code !== 0 && (signal.code !== 1 || signal.stderr)) {
     return yield* Effect.fail(
-      new DotfilesError(`Cannot reload ReplayKit: ${reload.stderr.trim()}`),
+      new DotfilesError(`Cannot signal ReplayKit: ${signal.stderr.trim()}`),
     );
   }
   console.log(`Updated ${pending.length} ReplayKit reminder records`);

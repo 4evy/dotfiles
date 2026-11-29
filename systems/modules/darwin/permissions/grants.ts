@@ -9,6 +9,11 @@ import {
   tccServicePrefix,
 } from "./schema.ts";
 
+export const screenCaptureApplications = new Map<
+  string,
+  { reminderKey: string | null }
+>(Object.entries(policy.screenCapture));
+
 export type Grant = {
   service: string;
   client: Client;
@@ -173,6 +178,11 @@ export function plansFor(
   for (const subject of installed) {
     for (const name of policy.services.system)
       collectGrant(system, grantFor(name, subject));
+    if (
+      subject.type === tccClientTypes.bundleIdentifier &&
+      screenCaptureApplications.has(subject.identifier)
+    )
+      collectGrant(system, grantFor("ScreenCapture", subject));
     for (const name of policy.services.user)
       collectGrant(user, grantFor(name, subject));
     for (const ephemeral of policy.services.ephemeral)

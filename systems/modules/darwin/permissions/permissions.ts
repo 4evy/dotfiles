@@ -144,11 +144,19 @@ const reconcile = Effect.fn(function* (options: ReconcileOptions) {
       "Missing decisions may be deliberate resets. Use the app's permission prompt or System Settings, or review inserts with --tcc",
     );
   }
-  if (suppressReminders && changes.captureClients.length === 0)
-    console.log("No matching stored screen capture decisions. ReplayKit unchanged");
-  const approvalCount = suppressReminders
-    ? yield* reconcileCaptureReminders(changes.captureClients, home, uid, user, mode)
-    : 0;
+  let approvalCount = 0;
+  if (suppressReminders) {
+    const captureClients = yield* changes.screenCaptureClients;
+    if (captureClients.length === 0)
+      console.log("No matching stored screen capture decisions. ReplayKit unchanged");
+    approvalCount = yield* reconcileCaptureReminders(
+      captureClients,
+      home,
+      uid,
+      user,
+      mode,
+    );
+  }
   const notificationCount = yield* notifications;
   if (
     mode === "check" &&
@@ -179,7 +187,7 @@ const parser = object({
     .map(() => true)
     .withDefault(false),
   suppressReminders: flag("--reminders", {
-    description: message`Opt in to private ReplayKit reminder changes for matching stored capture decisions`,
+    description: message`Opt in to private ReplayKit reminder changes for apps declared in screenCapture`,
   })
     .map(() => true)
     .withDefault(false),
@@ -195,7 +203,7 @@ if (import.meta.main)
             "dotfiles-permissions",
             Bun.argv.slice(2),
             message`Inspect macOS TCC decisions and reconcile declared notification preferences`,
-            message`TCC is read-only unless you review and confirm --tcc. A stored match does not establish effective access`,
+            message`Declare signed bundle IDs under screenCapture in data/macos/permissions.json. A null reminderKey skips ReplayKit. TCC inserts require review and confirmation with --tcc. ReplayKit can alert again after inactivity`,
           ),
         catch: (cause) => new DotfilesError(String(cause)),
       });
