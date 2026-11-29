@@ -18,6 +18,7 @@ let
     zlib
     ;
   inherit (llvmPackages) libclang;
+  packages = import ../../../nix/lib/linux-packages.nix { inherit pkgs; };
   rustPkgConfigPath = makeSearchPathOutput "dev" "lib/pkgconfig" (attrValues {
     inherit openssl zlib;
   });
@@ -39,152 +40,21 @@ in
       ssh.package = openssh_hpn;
     };
 
-    environment.systemPackages = attrValues {
-      hjem = inputs.hjem.packages.${stdenv.hostPlatform.system}.hjem;
-      inherit (pkgs)
-        bun
-        mitos
-        jj-patched
-        just
-        yamllint
-        ;
-      inherit (pkgs) theme-run;
-      inherit (pkgs) dotfiles-workstation;
-      inherit (unstable) python315;
-
-      # Host/session spine and editor dependencies.
-      inherit (unstable)
-        actionlint
-        age
-        autoconf
-        automake
-        bash-language-server
-        binutils
-        biome
-        broot
-        bubblewrap
-        chafa
-        coreutils
-        cargo
-        clang
-        clippy
-        cmake
-        deadnix
-        delta
-        delve
-        diffutils
-        dockerfmt
-        duf
-        dust
-        fd
-        ffmpeg
-        file
-        findutils
-        forgejo-cli
-        gawk
-        gcc
-        gh
-        git
-        git-filter-repo
-        git-lfs
-        gitui
-        gnupg
-        gnugrep
-        gnused
-        gnutar
-        go
-        golangci-lint
-        gopls
-        gradle
-        gnumake
-        gum
-        hadolint
-        imagemagick
-        jdk
-        just-lsp
-        less
-        libtool
-        lld
-        lldb
-        lua
-        lua-language-server
-        luarocks
-        maven
-        mediainfo
-        ncdu
-        netcat
-        nil
-        ninja
-        nixd
-        nixfmt
-        nix-output-monitor
-        nix-tree
-        nodejs
-        opensc
-        openssl
-        pandoc
-        pass
-        patch
-        p7zip
-        perl
-        pinact
-        pinentry-gnome3
-        pkg-config
-        poppler-utils
-        quilt
-        resvg
-        ripgrep
-        rsync
-        rumdl
-        rust-bindgen
-        rust-analyzer
-        rustc
-        rustfmt
-        sd
-        selene
-        shellcheck
-        shfmt
-        sops
-        sqlcipher
-        sshpass
-        stylua
-        taplo
-        tlrc
-        tokei
-        tree
-        ty
-        unzip
-        uv
-        vulkan-tools
-        watchexec
-        wget
-        which
-        xz
-        yaml-language-server
-        yq-go
-        yt-dlp
-        zed-editor
-        zip
-        zizmor
-        zstd
-        ;
-
-      inherit (luaPackages) luacheck;
-
-      inherit (eupkgs)
-        yt-dlp-script
-        ;
-
-      # Hardware and platform tools.
-      inherit (unstable)
-        pciutils
-        podman-compose
-        smartmontools
-        wl-clipboard
-        xclip
-        ;
-      inherit (pkgs) dotool;
-    };
+    environment.systemPackages = attrValues (
+      packages "nixos"
+      // {
+        hjem = inputs.hjem.packages.${stdenv.hostPlatform.system}.hjem;
+        inherit (pkgs)
+          mitos
+          jj-patched
+          theme-run
+          dotfiles-workstation
+          dotool
+          ;
+        inherit (luaPackages) luacheck;
+        inherit (eupkgs) yt-dlp-script;
+      }
+    );
 
     environment.sessionVariables = {
       LIBCLANG_PATH = "${libclang.lib}/lib";
