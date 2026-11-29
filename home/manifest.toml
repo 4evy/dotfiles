@@ -365,7 +365,7 @@ systems = ["linux"]
 
 [[hooks]]
 name = "kanata.sh"
-command = ["just", "--justfile", "@REPOSITORY@/Justfile", "darwin"]
+command = ["just", "--justfile", "@REPOSITORY@/Justfile", "setup::darwin"]
 inputs = [
   "home/files/.config/kanata/macos.kbd",
   "systems/modules/darwin/codesign.ts",
