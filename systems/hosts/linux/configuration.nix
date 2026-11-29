@@ -7,6 +7,7 @@
 let
   inherit (config.local.user) group home name;
   inherit (lib.attrsets) attrValues;
+  inherit (lib.trivial) importTOML;
   inherit (pkgs)
     linkFarm
     linuxPackages_latest
@@ -21,6 +22,7 @@ let
     "etc/fonts/conf.d/50-code-monospace.conf" =
       ../../../home/files/.config/fontconfig/conf.d/50-code-monospace.conf;
   };
+  locale = "en_US.UTF-8";
 
 in
 {
@@ -108,59 +110,38 @@ in
   };
 
   i18n = {
-    defaultLocale = "en_US.UTF-8";
-    extraLocaleSettings = {
-      LC_ADDRESS = "en_US.UTF-8";
-      LC_IDENTIFICATION = "en_US.UTF-8";
-      LC_MEASUREMENT = "en_US.UTF-8";
-      LC_MONETARY = "en_US.UTF-8";
-      LC_NAME = "en_US.UTF-8";
-      LC_NUMERIC = "en_US.UTF-8";
-      LC_PAPER = "en_US.UTF-8";
-      LC_TELEPHONE = "en_US.UTF-8";
-      LC_TIME = "en_US.UTF-8";
-    };
+    defaultLocale = locale;
+    extraLocaleSettings = lib.attrsets.genAttrs [
+      "LC_ADDRESS"
+      "LC_IDENTIFICATION"
+      "LC_MEASUREMENT"
+      "LC_MONETARY"
+      "LC_NAME"
+      "LC_NUMERIC"
+      "LC_PAPER"
+      "LC_TELEPHONE"
+      "LC_TIME"
+    ] (_: locale);
+  };
+
+  local = {
+    user.name = "evy";
+    shell.enable = true;
+    gnome.enable = true;
+    dconf.enable = true;
+    nvidia.enable = true;
+    amd.enable = true;
+    toshy.enable = true;
+    nix.githubTokenFile = config.sops.secrets.github-token.path;
   };
 
   networking = {
     hostName = "nixos";
-    networkmanager = {
-      ensureProfiles.environmentFiles = [
-        config.sops.secrets."networkmanager-environment".path
-      ];
-      ensureProfiles.profiles = {
-        "2ghz" = {
-          connection = {
-            id = "2ghz";
-            type = "wifi";
-          };
-          ipv4.method = "auto";
-          wifi = {
-            mode = "infrastructure";
-            ssid = "2ghz";
-          };
-          wifi-security = {
-            key-mgmt = "wpa-psk";
-            psk = "$PSK_HOME";
-          };
-        };
-        "5ghz" = {
-          connection = {
-            id = "5ghz";
-            type = "wifi";
-            autoconnect = true;
-            autoconnect-priority = 100;
-          };
-          ipv4.method = "auto";
-          wifi = {
-            mode = "infrastructure";
-            ssid = "5ghz";
-          };
-          wifi-security = {
-            key-mgmt = "wpa-psk";
-            psk = "$PSK_HOME";
-          };
-        };
+    networkmanager.ensureProfiles = {
+      environmentFiles = [ config.sops.secrets.networkmanager-environment.path ];
+      profiles = lib.modules.mkDefinition {
+        file = toString ./networkmanager.toml;
+        value = importTOML ./networkmanager.toml;
       };
     };
   };
@@ -207,9 +188,18 @@ in
     };
   };
 
-  sops.secrets = {
-    "networkmanager-environment" = { };
-    "user-password-hash".neededForUsers = true;
+  sops = {
+    age.keyFile = "${home}/.config/sops/age/keys.txt";
+    defaultSopsFile = ../../../secrets/secrets.yaml;
+    validateSopsFiles = false;
+    secrets = {
+      github-token = {
+        mode = "0440";
+        inherit group;
+      };
+      networkmanager-environment = { };
+      user-password-hash.neededForUsers = true;
+    };
   };
 
   system.stateVersion = "25.11";

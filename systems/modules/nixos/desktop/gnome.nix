@@ -71,8 +71,8 @@ in
       programs.dconf.profiles.user.databases = [
         {
           lockAll = true; # Prevents overriding
-          settings = sharedDefaults // {
-            "org/gnome/desktop/interface" = sharedDefaults."org/gnome/desktop/interface" // {
+          settings = lib.attrsets.recursiveUpdate sharedDefaults {
+            "org/gnome/desktop/interface" = {
               gtk-enable-primary-paste = false;
               enable-animations = false;
               clock-show-date = true;

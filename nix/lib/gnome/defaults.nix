@@ -1,6 +1,12 @@
 { lib }:
 let
   inherit (lib.gvariant) mkEmptyArray type;
+  staticSettings = lib.trivial.importTOML ./defaults.toml;
+  emptyKeybinding = mkEmptyArray type.string;
+  # GVariant cannot infer the element type of a disabled shortcut
+  wmKeybindings = lib.attrsets.mapAttrs (
+    _: keys: if keys == [ ] then emptyKeybinding else keys
+  ) staticSettings."org/gnome/desktop/wm/keybindings";
   workspaceNumbers = lib.lists.map toString (lib.lists.range 1 9);
 
   /**
@@ -20,45 +26,17 @@ let
     );
   bindings = lib.trivial.importJSON ../../../tools/tiling/bindings.json;
 in
-{
-  "org/gnome/desktop/interface" = {
-    font-name = "Noto Sans 11";
-    document-font-name = "Noto Sans 12";
-    monospace-font-name = "JetBrainsMono Nerd Font Mono 11";
-  };
-  "org/gnome/desktop/wm/keybindings" = {
-    switch-to-workspace-left = mkEmptyArray type.string;
-    switch-to-workspace-right = mkEmptyArray type.string;
-    move-to-workspace-left = mkEmptyArray type.string;
-    move-to-workspace-right = mkEmptyArray type.string;
-    switch-applications = mkEmptyArray type.string;
-    switch-applications-backward = mkEmptyArray type.string;
-    switch-windows = [
-      "<Alt>Tab"
-      "<Super>Tab"
-    ];
-    switch-windows-backward = [
-      "<Shift><Alt>Tab"
-      "<Shift><Super>Tab"
-    ];
-  }
-  // workspaceBindings "switch-to-workspace" ""
-  // workspaceBindings "move-to-workspace" "<Shift>";
+staticSettings
+// {
+  "org/gnome/desktop/wm/keybindings" =
+    wmKeybindings
+    // workspaceBindings "switch-to-workspace" ""
+    // workspaceBindings "move-to-workspace" "<Shift>";
   # Workspace shortcuts must not also activate GNOME's application shortcuts
   "org/gnome/shell/keybindings" = lib.attrsets.genAttrs' workspaceNumbers (
-    number: lib.attrsets.nameValuePair "switch-to-application-${number}" (mkEmptyArray type.string)
+    number: lib.attrsets.nameValuePair "switch-to-application-${number}" emptyKeybinding
   );
-  "org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/vicinae" = {
-    name = "Vicinae";
-    command = "vicinae toggle";
-    binding = "<Super><Control><Alt><Shift>F24";
-  };
   "org/gnome/shell/extensions/hyper-window-tiling" = lib.attrsets.mapAttrs (_: binding: [
     binding.gnome.accelerator
   ]) bindings;
-  "org/gnome/shell/extensions/blur-my-shell/popup".blur = false;
-  "org/gnome/shell/extensions/vicinae" = {
-    enable-clipboard-monitoring = true;
-    blocked-applications = [ "1Password" ];
-  };
 }

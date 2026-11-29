@@ -1,0 +1,32 @@
+# NetworkManager expands PSK_HOME from the host's SOPS environment file
+["2ghz".connection]
+id = "2ghz"
+type = "wifi"
+
+["2ghz".ipv4]
+method = "auto"
+
+["2ghz".wifi]
+mode = "infrastructure"
+ssid = "2ghz"
+
+["2ghz".wifi-security]
+key-mgmt = "wpa-psk"
+psk = "$PSK_HOME"
+
+["5ghz".connection]
+id = "5ghz"
+type = "wifi"
+autoconnect = true
+autoconnect-priority = 100
+
+["5ghz".ipv4]
+method = "auto"
+
+["5ghz".wifi]
+mode = "infrastructure"
+ssid = "5ghz"
+
+["5ghz".wifi-security]
+key-mgmt = "wpa-psk"
+psk = "$PSK_HOME"

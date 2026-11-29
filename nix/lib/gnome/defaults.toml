@@ -1,0 +1,26 @@
+["org/gnome/desktop/interface"]
+font-name = "Noto Sans 11"
+document-font-name = "Noto Sans 12"
+monospace-font-name = "JetBrainsMono Nerd Font Mono 11"
+
+["org/gnome/desktop/wm/keybindings"]
+switch-to-workspace-left = []
+switch-to-workspace-right = []
+move-to-workspace-left = []
+move-to-workspace-right = []
+switch-applications = []
+switch-applications-backward = []
+switch-windows = ["<Alt>Tab", "<Super>Tab"]
+switch-windows-backward = ["<Shift><Alt>Tab", "<Shift><Super>Tab"]
+
+["org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/vicinae"]
+name = "Vicinae"
+command = "vicinae toggle"
+binding = "<Super><Control><Alt><Shift>F24"
+
+["org/gnome/shell/extensions/blur-my-shell/popup"]
+blur = false
+
+["org/gnome/shell/extensions/vicinae"]
+enable-clipboard-monitoring = true
+blocked-applications = ["1Password"]

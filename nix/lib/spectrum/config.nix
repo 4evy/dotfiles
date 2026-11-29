@@ -17,9 +17,6 @@ in
     extra-trusted-public-keys = lib.strings.concatStringsSep " " cacheSettings.extra-trusted-public-keys;
   };
   dconf = lib.generators.toDconfINI (
-    defaults
-    // {
-      "org/gnome/mutter".overlay-key = "Super_L";
-    }
+    lib.attrsets.recursiveUpdate defaults { "org/gnome/mutter".overlay-key = "Super_L"; }
   );
 }
