@@ -107,22 +107,19 @@ function M.open(ctx)
 	return result
 end
 
-function M.restore_focus(args)
-	-- The editor, its source, or the whole session may already have closed
-	if not rex.session.attach({ session_id = args.session }) then
-		return
-	end
-	local view = rex.session.view({ session_id = args.session })
+local function restore_focus(args)
+	-- The exit handler scopes the script to the editor's current session
+	local view = rex.session.view({})
 	if not view then
 		return
 	end
-	local source = rex.session.describe_block({ session_id = args.session, block_id = args.source })
+	local source = rex.session.describe_block({ block_id = args.source })
 	if not source or source.block.placement ~= "placed" then
 		return
 	end
 	for _, window in ipairs(view.windows or {}) do
 		if window.window_id == view.active_window_id and window.focused_block_id == args.editor then
-			rex.session.focus_block({ session_id = args.session, block_id = args.source })
+			rex.session.focus_block({ block_id = args.source })
 			return
 		end
 	end
@@ -130,7 +127,7 @@ end
 
 -- The exit handler runs this file as a script instead of loading a module
 if rex.args and rex.args.restore_focus then
-	M.restore_focus(rex.args)
+	restore_focus(rex.args)
 	return
 end
 

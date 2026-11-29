@@ -32,6 +32,8 @@ local tab_navigation = {
 local prefix_actions = {
 	{ "t", "client.tab.new" },
 	{ "c", "pane.copy_mode.enter" },
+	{ "left", "client.navigate.back" },
+	{ "right", "client.navigate.forward" },
 	{ "s>e", "edit_scrollback" },
 }
 
