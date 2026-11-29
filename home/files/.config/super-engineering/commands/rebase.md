@@ -32,6 +32,7 @@ work and resolve conflicts, not just propose commands or stop after rebasing.
    branch, use its actual `main`/`master` default branch after confirming it
    exists. Resolve any remaining ambiguity before syncing. Read the latest
    upstream branch SHA with `gh api repos/<parent>/branches/<upstream-branch>`.
+
 5. Sync that upstream SHA into the fork's chosen base branch on GitHub, before
    any local fetch. Use the non-destructive merge API so differing `main` and
    `master` names are handled explicitly:
@@ -50,6 +51,7 @@ work and resolve conflicts, not just propose commands or stop after rebasing.
    is denied, conflicts on GitHub, or has an uncertain outcome, inspect the
    remote state and resolve the blocker before fetching or rebasing. Ask when
    resolution requires additional permission or a destructive choice.
+
 6. For a non-fork, skip fork synchronization. Only after the fork is confirmed
    synced, or confirmed not a fork, run `jj git fetch --remote <remote>`.
    Resolve the freshly fetched `<branch>@<remote>` to its full commit ID.

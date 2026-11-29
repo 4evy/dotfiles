@@ -16,6 +16,12 @@
       statix.enable = true;
       hadolint = {
         enable = true;
+        # GHC 9.12 boot libraries exceed both Cabal bounds
+        # https://redirect.github.com/NixOS/nixpkgs/issues/594855
+        package = pkgs.hadolint.override {
+          language-docker = pkgs.haskell.lib.compose.doJailbreak pkgs.haskellPackages.language-docker;
+          spdx = pkgs.haskell.lib.compose.doJailbreak pkgs.haskellPackages.spdx;
+        };
         files = "(Dockerfile|Containerfile)$";
       };
       luacheck.enable = true;

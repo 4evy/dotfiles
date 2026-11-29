@@ -29,7 +29,6 @@
               actionlint
               bun
               cosign
-              hadolint
               jq
               shellcheck
               skopeo
@@ -39,6 +38,7 @@
               ;
             inherit (unstable) uv zizmor;
           }
+          ++ [ config.pre-commit.settings.hooks.hadolint.package ]
           # Use the host container engine with its matching storage and helpers
           ++ lib.lists.optionals isLinux [ unstable.bluebuild ];
       };
