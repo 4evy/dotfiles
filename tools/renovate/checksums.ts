@@ -1,12 +1,11 @@
 import { join } from "node:path";
 import { output, run } from "@dotfiles/core/commands";
 import { DotfilesError } from "@dotfiles/core/errors";
-import { writeIfChanged } from "@dotfiles/core/files";
+import { writeIfChanged, writeJson } from "@dotfiles/core/files";
 import { download } from "@dotfiles/core/http";
 import { Effect, FileSystem, Schema } from "effect";
 import { root } from "./paths.ts";
 
-const permissionBits = 0o777;
 const twpExtensionId = "bolggfoncklhniejomgplkjcllmnonbh";
 const twpRepository = "FilipePS/Traduzir-paginas-web";
 
@@ -79,52 +78,24 @@ const checksumsAt = Effect.fn(function* (repository: string, tag: string) {
   return yield* transform(() => parseChecksums(new TextDecoder().decode(bytes)));
 });
 
-export const updateBunBootstrap = Effect.fn(function* () {
-  const fs = yield* FileSystem.FileSystem;
-  const path = join(root, "tools/setup/setup.sh");
-  const content = yield* fs.readFileString(path);
-  const version = content.match(/releases\/download\/bun-v([^/]+)\//)?.[1];
-  if (!version)
-    return yield* Effect.fail(new DotfilesError("Missing Bun bootstrap version"));
-  const checksums = yield* checksumsAt("oven-sh/bun", `bun-v${version}`);
-  const updated = yield* transform(() => {
-    let count = 0;
-    const updated = content.replace(
-      /(^[ \t]*archive=([^\s]+)\r?\n[ \t]*expected=)[^\s]+/gm,
-      (_, prefix: string, archive: string) => {
-        count++;
-        const asset = archive.replace(/^(['"])(.*)\1$/, "$2");
-        return `${prefix}${checksumFor(checksums, `${asset}.zip`)}`;
-      },
-    );
-    if (!count || count !== content.match(/^[ \t]*archive=/gm)?.length)
-      throw new Error("Missing Bun bootstrap checksum bindings");
-    return updated;
-  });
-  yield* writeIfChanged(path, updated, (yield* fs.stat(path)).mode & permissionBits);
-});
-
 export const updateHomebrewBootstrap = Effect.fn(function* () {
   const fs = yield* FileSystem.FileSystem;
-  const path = join(root, "tools/setup/setup.ts");
-  const content = yield* fs.readFileString(path);
-  const revision = content.match(/^const homebrewRevision = "([a-f\d]{40})";$/m)?.[1];
-  if (!revision)
-    return yield* Effect.fail(new DotfilesError("Missing Homebrew bootstrap revision"));
+  const path = join(root, "data/homebrew/installer.json");
+  const { revision } = yield* Schema.decodeEffect(
+    Schema.fromJsonString(
+      Schema.Struct({
+        revision: Schema.String.check(Schema.isPattern(/^[a-f\d]{40}$/)),
+      }),
+    ),
+  )(yield* fs.readFileString(path));
   const bytes = yield* download(
     `https://raw.githubusercontent.com/Homebrew/install/${revision}/install.sh`,
     (response) => response.arrayBuffer,
   );
-  const hash = Bun.CryptoHasher.hash("sha256", bytes, "hex");
-  const updated = yield* transform(() =>
-    replaceOnce(
-      content,
-      /(^const homebrewSHA256\s*=\s*")[a-f\d]{64}(")/gm,
-      (match) => `${match[1]}${hash}${match[2]}`,
-      "Homebrew bootstrap checksum binding",
-    ),
-  );
-  yield* writeIfChanged(path, updated, (yield* fs.stat(path)).mode & permissionBits);
+  yield* writeJson(path, {
+    revision,
+    sha256: Bun.CryptoHasher.hash("sha256", bytes, "hex"),
+  });
 });
 
 const releaseAssets = Schema.Struct({

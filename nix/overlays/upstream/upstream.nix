@@ -4,33 +4,41 @@ let
   inherit (final)
     dotfilesPackageUpdaters
     dotfilesSourcePins
+    fetchurl
     unstable
     ;
   inherit (prev) kmscon libtsm;
   inherit (unstable) libnotify python315Packages solaar;
+  bunVersion = lib.strings.removePrefix "bun " (
+    lib.lists.findFirst (lib.strings.hasPrefix "bun ") (throw "Missing Bun version in .tool-versions") (
+      lib.strings.splitString "\n" (lib.trivial.readFile ../../../.tool-versions)
+    )
+  );
+  bunAssets = lib.strings.splitString "\n" (
+    lib.strings.removeSuffix "\n" (lib.trivial.readFile ../../../data/nix/bun-assets.tsv)
+  );
 in
 {
   # Keep the managed runtime on the stable release ahead of the nixpkgs pin
   bun = unstable.bun.overrideAttrs (
     finalAttrs: previous: {
-      version = "1.4.5";
+      version = bunVersion;
       src = finalAttrs.passthru.sources.${unstable.stdenvNoCC.hostPlatform.system};
       passthru = previous.passthru // {
         updateScript = dotfilesPackageUpdaters.binaryPin "bun";
-        # Reuse upstream's version-aware URLs with our per-platform hashes
-        sources =
-          lib.attrsets.mapAttrs
-            (
-              platform: hash:
-              previous.passthru.sources.${platform}.overrideAttrs {
-                inherit hash;
-              }
-            )
-            {
-              aarch64-darwin = "sha256-tda8LhPK8U5XyJZh6J79Bz/xYWW0G/5DiCYWQQYJzRA=";
-              aarch64-linux = "sha256-GGVqO/DqVkH1eWrkITt1JVV5pwoP3tLzN5M3hVaM34Q=";
-              x86_64-linux = "sha256-3LI6GKHC//EtV7zvaW27tC62f94p9DgW7LWVRZokxGM=";
-            };
+        sources = lib.attrsets.listToAttrs (
+          lib.lists.map (
+            row:
+            let
+              fields = lib.strings.splitString "\t" row;
+              archive = lib.lists.elemAt fields 1;
+            in
+            lib.attrsets.nameValuePair (lib.lists.head fields) (fetchurl {
+              url = "https://github.com/oven-sh/bun/releases/download/bun-v${finalAttrs.version}/${archive}.zip";
+              sha256 = lib.lists.elemAt fields 2;
+            })
+          ) bunAssets
+        );
       };
     }
   );

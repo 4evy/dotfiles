@@ -47,12 +47,15 @@ let
     });
   inherit (patched) jj kanata;
   inherit (inputs.nixcord.packages.${system}) discord equicord;
+  heliumPin = lib.trivial.importJSON ../../data/nix/helium-darwin.json;
   heliumDarwin = upstreamHelium.overrideAttrs (
     finalAttrs: old: {
-      version = "0.22.5.1";
+      inherit (heliumPin) version;
       src = fetchurl {
-        url = "https://github.com/imputnet/helium-macos/releases/download/${finalAttrs.version}/helium_${finalAttrs.version}_arm64-macos.dmg";
-        hash = "sha256-fXgPOc9TLt0FVn0JhNc+Cyvy1Q/Lyd/JsLa0bhlEhLM=";
+        url = "https://github.com/imputnet/helium-macos/releases/download/${finalAttrs.version}/${
+          lib.strings.replaceString "{version}" finalAttrs.version heliumPin.asset
+        }";
+        inherit (heliumPin) hash;
       };
       passthru = (old.passthru or { }) // {
         upstreamVersion = finalAttrs.version;

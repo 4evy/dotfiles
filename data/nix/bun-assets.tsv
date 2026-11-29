@@ -1,0 +1,3 @@
+aarch64-darwin	bun-darwin-aarch64	b5d6bc2e13caf14e57c89661e89efd073ff16165b41bfe43882616410609cd10
+aarch64-linux	bun-linux-aarch64	18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84
+x86_64-linux	bun-linux-x64-baseline	dcb23a18a1c2fff12d57bcef696dbbb42eb67fde29f43816ecb595459a24c463

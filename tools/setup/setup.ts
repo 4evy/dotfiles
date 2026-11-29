@@ -6,6 +6,7 @@ import { DotfilesError } from "@dotfiles/core/errors";
 import { isExecutable } from "@dotfiles/core/files";
 import { download } from "@dotfiles/core/http";
 import { type RuntimeServices, runMain } from "@dotfiles/core/runtime";
+import homebrewInstaller from "@dotfiles/repo/data/homebrew/installer";
 import homebrewTools from "@dotfiles/repo/data/homebrew/tools";
 import { object, or, seq } from "@optique/core/constructs";
 import { runParser } from "@optique/core/facade";
@@ -27,10 +28,7 @@ import { darwinBundleCommand } from "./homebrew.ts";
 const root = resolve(import.meta.dir, "../..");
 const macOS = process.platform === "darwin";
 const minimumMacOSMajor = 27;
-const homebrewRevision = "870ddff5dbe61d293a8b4a763090d125e59048a1";
-const homebrewURL = `https://raw.githubusercontent.com/Homebrew/install/${homebrewRevision}/install.sh`;
-const homebrewSHA256 =
-  "8fd2f1a5287a7c2e3d7362924c677edcc04c5a0e16448c77132d056bc88cf1ed";
+const homebrewURL = `https://raw.githubusercontent.com/Homebrew/install/${homebrewInstaller.revision}/install.sh`;
 const sudoPasswordAttempts = 3;
 const sudoRefreshInterval = "45 seconds";
 const privateExecutableMode = 0o700;
@@ -241,7 +239,7 @@ const workstation = Effect.gen(function* () {
           });
           const installer = join(temporary, "homebrew-install.sh");
           const url = env.HOMEBREW_INSTALLER_URL ?? homebrewURL;
-          const checksum = (env.HOMEBREW_INSTALLER_CHECKSUM ?? homebrewSHA256)
+          const checksum = (env.HOMEBREW_INSTALLER_CHECKSUM ?? homebrewInstaller.sha256)
             .replace(/^sha256:/, "")
             .toLowerCase();
           if (!/^[0-9a-f]{64}$/.test(checksum))

@@ -99,26 +99,17 @@
     {
       "customType": "regex",
       "description": "Track the Darwin Helium release override",
-      "managerFilePatterns": ["/^nix/overlays/applications\\.nix$/"],
-      "matchStrings": ["version = \"(?<currentValue>[0-9.]+)\";\\s+src = fetchurl"],
+      "managerFilePatterns": ["/^data/nix/helium-darwin\\.json$/"],
+      "matchStrings": ["\"version\":\\s*\"(?<currentValue>[0-9.]+)\""],
       "depNameTemplate": "imputnet/helium-macos",
       "datasourceTemplate": "github-releases",
       "versioningTemplate": "loose"
     },
     {
       "customType": "regex",
-      "description": "Track the managed Bun release override and all platform hashes",
-      "managerFilePatterns": ["/^nix/overlays/upstream/upstream\\.nix$/"],
-      "matchStrings": ["version = \"(?<currentValue>[0-9.]+)\";"],
-      "depNameTemplate": "oven-sh/bun",
-      "datasourceTemplate": "github-releases",
-      "extractVersionTemplate": "^bun-v(?<version>.*)$"
-    },
-    {
-      "customType": "regex",
       "description": "Track the checksum-verified Homebrew installer",
-      "managerFilePatterns": ["/^tools/setup/setup\\.ts$/"],
-      "matchStrings": ["homebrewRevision = \"(?<currentDigest>[a-f0-9]{40})\""],
+      "managerFilePatterns": ["/^data/homebrew/installer\\.json$/"],
+      "matchStrings": ["\"revision\":\\s*\"(?<currentDigest>[a-f0-9]{40})\""],
       "depNameTemplate": "Homebrew/install",
       "packageNameTemplate": "https://github.com/Homebrew/install",
       "datasourceTemplate": "git-refs",
@@ -264,17 +255,6 @@
       "registryUrlTemplate": "https://persistent.oaistatic.com/codex-app-prod/linux/rpm/x86_64/repodata/",
       "extractVersionTemplate": "^(?<version>[^-]+)-.*$",
       "versioningTemplate": "loose"
-    },
-    {
-      "customType": "regex",
-      "description": "Track the checksum-verified Bun bootstrap",
-      "managerFilePatterns": ["/^tools/setup/setup\\.sh$/"],
-      "matchStrings": [
-        "https://github\\.com/oven-sh/bun/releases/download/bun-v(?<currentValue>[^/]+)/"
-      ],
-      "depNameTemplate": "oven-sh/bun",
-      "datasourceTemplate": "github-releases",
-      "extractVersionTemplate": "^bun-v(?<version>.*)$"
     }
   ],
   "packageRules": [
@@ -357,8 +337,10 @@
       "home/applications/helium/config.toml",
       "home/files/.config/yazi/package.toml",
       "home/files/.local/share/nix/chatgpt/*",
-      "tools/setup/setup.sh",
-      "tools/setup/setup.ts",
+      ".tool-versions",
+      "data/homebrew/installer.json",
+      "data/nix/bun-assets.tsv",
+      "data/nix/helium-darwin.json",
       "home/theme/palette/palette.json",
       "systems/spectrum/recipes/spectrum/modules/software.yml",
       "biome.jsonc",

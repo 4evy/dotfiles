@@ -7,7 +7,6 @@ import { Effect, FileSystem, Schema } from "effect";
 import workspace from "../../package.json" with { type: "json" };
 import {
   updateBrowser,
-  updateBunBootstrap,
   updateHomebrewBootstrap,
   updateMise,
   updateReleaseAssets,
@@ -31,10 +30,23 @@ const changedPaths = Effect.fn(function* () {
 });
 
 const updatePins = Effect.fn(function* (changed: Set<string>) {
+  if (changed.has(".tool-versions")) {
+    const diff = yield* output(
+      ["git", "diff", "HEAD", "--unified=0", "--", ".tool-versions"],
+      {
+        cwd: root,
+      },
+    );
+    if (/^[+-]bun /m.test(diff))
+      yield* run(["nix", "run", ".#update-bun", "--", "--version=skip"], {
+        cwd: root,
+        capture: true,
+      });
+  }
+
   const pinUpdates = [
     { input: ".github/renovate/package.json", update: updateRenovatePatch },
-    { input: "tools/setup/setup.sh", update: updateBunBootstrap },
-    { input: "tools/setup/setup.ts", update: updateHomebrewBootstrap },
+    { input: "data/homebrew/installer.json", update: updateHomebrewBootstrap },
     {
       input: "packages/rex/sources.json",
       update: () => updateNixPackage("rex"),
@@ -44,15 +56,7 @@ const updatePins = Effect.fn(function* (changed: Set<string>) {
       update: () => updateNixPackage("super-engineering"),
     },
     {
-      input: "nix/overlays/upstream/upstream.nix",
-      update: () =>
-        run(["nix", "run", ".#update-bun", "--", "--version=skip"], {
-          cwd: root,
-          capture: true,
-        }),
-    },
-    {
-      input: "nix/overlays/applications.nix",
+      input: "data/nix/helium-darwin.json",
       update: () =>
         run(["nix", "run", ".#update-helium-darwin", "--", "--version=skip"], {
           cwd: root,

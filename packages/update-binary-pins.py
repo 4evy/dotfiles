@@ -14,11 +14,16 @@ from pathlib import Path
 GITHUB_SHA256_DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 
 
-def replace_once(pattern, replacement, content):
-    result, count = re.subn(pattern, lambda _: replacement, content)
-    if count != 1:
-        raise ValueError(f"Expected one pin matching {pattern!r}, found {count}")
-    return result
+def write_pin(path, updated):
+    if updated == path.read_text():
+        return
+    with tempfile.NamedTemporaryFile(
+        "w", prefix=f".{path.name}.", dir=path.parent, delete_on_close=False
+    ) as output:
+        output.write(updated)
+        os.fchmod(output.fileno(), stat.S_IMODE(path.stat().st_mode))
+        output.close()
+        Path(output.name).replace(path)
 
 
 def main():
@@ -31,29 +36,24 @@ def main():
     if not environment.get("GH_TOKEN") and environment.get("RENOVATE_TOKEN"):
         environment["GH_TOKEN"] = environment["RENOVATE_TOKEN"]
     if args.package == "bun":
-        path = Path("nix/overlays/upstream/upstream.nix")
+        path = Path("data/nix/bun-assets.tsv")
         repository, prefix = "oven-sh/bun", "bun-v"
-        start, end = "  bun = ", "\n  solaar ="
+        versions = Path(".tool-versions")
+        version_text = versions.read_text()
+        [current] = re.findall(r"^bun (\S+)$", version_text, re.MULTILINE)
         assets = {
-            "aarch64-darwin": "bun-darwin-aarch64.zip",
-            "aarch64-linux": "bun-linux-aarch64.zip",
-            "x86_64-linux": "bun-linux-x64-baseline.zip",
+            platform: f"{archive}.zip"
+            for platform, archive, _ in (
+                row.split("\t") for row in path.read_text().splitlines()
+            )
         }
     else:
-        path = Path("nix/overlays/applications.nix")
+        path = Path("data/nix/helium-darwin.json")
         repository, prefix = "imputnet/helium-macos", ""
-        start, end = "  heliumDarwin = ", "\n  hostGraphics ="
-        assets = {"aarch64-darwin": "helium_{version}_arm64-macos.dmg"}
-
-    content = path.read_text()
-    if content.count(start) != 1 or content.count(end) != 1:
-        raise ValueError(f"Cannot locate the owned {args.package} override")
-    before, section = content.split(start, 1)
-    section, after = section.split(end, 1)
-    current = re.findall(r'version = "([^"]+)";', section)
-    if len(current) != 1:
-        raise ValueError("Expected one version in the owned override")
-    version = current[0] if args.version == "skip" else args.version
+        pin = json.loads(path.read_text())
+        current = pin["version"]
+        assets = {"aarch64-darwin": pin["asset"]}
+    version = current if args.version == "skip" else args.version
     endpoint = "latest" if version is None else f"tags/{prefix}{version}"
     release = json.loads(
         subprocess.check_output(
@@ -71,7 +71,7 @@ def main():
     if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", version):
         raise ValueError(f"Unexpected binary release version: {version}")
 
-    section = replace_once(r'version = "[^"]+";', f'version = "{version}";', section)
+    hashes = {}
     for platform, asset in assets.items():
         filename = asset.format(version=version)
         matches = [entry for entry in release["assets"] if entry["name"] == filename]
@@ -102,25 +102,24 @@ def main():
                 )
                 with archive.open("rb") as source:
                     raw_hash = hashlib.file_digest(source, "sha256").digest()
-        hash_value = "sha256-" + base64.b64encode(raw_hash).decode()
-        if args.package == "bun":
-            pattern = rf'{re.escape(platform)} = "sha256-[^"]+";'
-            replacement = f'{platform} = "{hash_value}";'
-        else:
-            pattern = r'hash = "sha256-[^"]+";'
-            replacement = f'hash = "{hash_value}";'
-        section = replace_once(pattern, replacement, section)
+        hashes[platform] = raw_hash
 
-    updated = before + start + section + end + after
-    if updated == content:
-        return
-    with tempfile.NamedTemporaryFile(
-        "w", prefix=f".{path.name}.", dir=path.parent, delete_on_close=False
-    ) as output:
-        output.write(updated)
-        os.fchmod(output.fileno(), stat.S_IMODE(path.stat().st_mode))
-        output.close()
-        Path(output.name).replace(path)
+    if args.package == "bun":
+        write_pin(
+            path,
+            "".join(
+                f"{platform}\t{asset.removesuffix('.zip')}\t{hashes[platform].hex()}\n"
+                for platform, asset in assets.items()
+            ),
+        )
+        write_pin(
+            versions,
+            re.sub(r"^bun \S+$", f"bun {version}", version_text, flags=re.MULTILINE),
+        )
+    else:
+        pin["version"] = version
+        pin["hash"] = "sha256-" + base64.b64encode(hashes["aarch64-darwin"]).decode()
+        write_pin(path, json.dumps(pin, indent=2) + "\n")
 
 
 if __name__ == "__main__":
