@@ -6,7 +6,9 @@
 }:
 let
   modules = ai-app-modules.overrideAttrs (old: {
-    patches = (old.patches or [ ]) ++ [ ./omp-process-name.patch ];
+    patches = (old.patches or [ ]) ++ [
+      ./omp-process-name.patch
+    ];
     passthru = (old.passthru or { }) // {
       updateScript = dotfilesPackageUpdaters.flakeInputs [ "ai" ];
     };

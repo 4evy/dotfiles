@@ -38,6 +38,9 @@ let
       };
     });
   inherit (aiPackages) ai-tools;
+  aiRuntime = ai-tools.override {
+    ai-javascript = aiJavaScript;
+  };
   inherit (hyper-window-tiling) gnome kde;
   aiJavaScript = callPackage ../../../packages/ai/javascript.nix {
     inherit (aiPackages) ai-app-modules ai-javascript;
@@ -101,9 +104,7 @@ packages
     aiPackages
     // {
       ai-javascript = aiJavaScript;
-      ai-tools = ai-tools.override {
-        ai-javascript = aiJavaScript;
-      };
+      ai-tools = aiRuntime;
     }
   );
   bun2nix = withInputs [ "bun2nix" ] inputs.bun2nix.packages.${stdenv.hostPlatform.system}.default;
