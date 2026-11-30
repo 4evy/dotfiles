@@ -15,6 +15,6 @@
   },
   "dependencies": {
     "@dotfiles/runtime": "workspace:*",
-    "effect": "4.1.6"
+    "effect": "4.1.7"
   }
 }

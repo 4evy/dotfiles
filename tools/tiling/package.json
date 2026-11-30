@@ -18,9 +18,9 @@
     "typecheck": "bun run tsc --noEmit -p tsconfig.json && bun run tsc --noEmit -p scripts/tsconfig.json"
   },
   "dependencies": {
-    "@effect/platform-bun": "4.1.6",
+    "@effect/platform-bun": "4.1.7",
     "@optique/core": "1.4.0",
-    "effect": "4.1.6",
+    "effect": "4.1.7",
     "kwin-api": "6.8.1"
   },
   "devDependencies": {
