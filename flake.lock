@@ -204,11 +204,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795974300,
-        "narHash": "sha256-EDe6JtnNv87zZO1JbQ2GC517qfe+NZjUjON0Xj1h3IQ=",
+        "lastModified": 1796027763,
+        "narHash": "sha256-KvwJujUJBhZIrAjA8waIaBvrZi5FvmpueZ+tJwW1hmI=",
         "owner": "euvlok",
         "repo": "pkgs",
-        "rev": "751267d57597bd1b38cf16887b69ecbb63f654b3",
+        "rev": "008640b5129a169a6722eb311bf259f72734c48f",
         "type": "github"
       },
       "original": {
@@ -286,11 +286,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795817280,
-        "narHash": "sha256-1pa5tFqUKFkUtAap+wqET93Zvjc11lSN6EUeCXpk4yY=",
+        "lastModified": 1796006757,
+        "narHash": "sha256-etbb30xGGTeky3uxUzCBcdxU0FF3tBSZW4FRy/c7YvQ=",
         "owner": "feel-co",
         "repo": "hjem",
-        "rev": "d18b69ac5007602089b91714c194ce77dab7d10a",
+        "rev": "fa81f6cd4e5b8b99553643c9f018202f6ffe6a2d",
         "type": "github"
       },
       "original": {
@@ -364,11 +364,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795964878,
-        "narHash": "sha256-sCsENcOPO00iNk6aqdjQ/I+8uSpfW4Zgz0GzXPyQ1zw=",
+        "lastModified": 1795982266,
+        "narHash": "sha256-sk9MIB3cgpVih+Pj6K2ipWOLRliZpcFeZ2nq/p8mYNM=",
         "owner": "4evy",
         "repo": "nixcord",
-        "rev": "b555ac69f174512fae7cbc9492656befe5089e74",
+        "rev": "e1d94ed4466138631f6b8b9615d57184b32d110f",
         "type": "github"
       },
       "original": {
@@ -409,11 +409,11 @@
     },
     "nixpkgs-unstable": {
       "locked": {
-        "lastModified": 1795960922,
-        "narHash": "sha256-kfo45s8tjSEn6xFZJ49DWxaY8AX1VP1aHENeabXsEsE=",
-        "rev": "7d8de1ad0d6ea99246c8ddbaa88f88c3b38be2a8",
+        "lastModified": 1796023865,
+        "narHash": "sha256-koE0EPbZ8akjKQvl/lhcnCwdqN2Opg9qxTStDOVEjog=",
+        "rev": "38b4bf96a34a9343e8fb5ae7f87037cf04873548",
         "type": "tarball",
-        "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1132612.7d8de1ad0d6e/nixexprs.tar.zst"
+        "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1133059.38b4bf96a34a/nixexprs.tar.zst"
       },
       "original": {
         "type": "tarball",
@@ -435,11 +435,11 @@
     },
     "nixpkgs_3": {
       "locked": {
-        "lastModified": 1795761588,
-        "narHash": "sha256-ezVcMHqgm9JpcUJTp2LqhdBJ52vlvU2Xkl9SobPzJFk=",
-        "rev": "78cc855faf4382e44b781c23bf9f456b924ef0e2",
+        "lastModified": 1795911899,
+        "narHash": "sha256-SBSMjrMszjivAkz/ppocNu6AF7GIxCeLJvV/V5C1fTg=",
+        "rev": "e713fda5ec9fad59317d86214b1ee646a11896ea",
         "type": "tarball",
-        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1131287.78cc855faf43/nixexprs.tar.zst"
+        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1132319.e713fda5ec9f/nixexprs.tar.zst"
       },
       "original": {
         "type": "tarball",
@@ -672,11 +672,11 @@
     "source-kmscon": {
       "flake": false,
       "locked": {
-        "lastModified": 1795779484,
-        "narHash": "sha256-4yVbDSyTl5X1g4CvcrojHB7wtG5K1pxMaeas01fXv20=",
+        "lastModified": 1796042107,
+        "narHash": "sha256-VK2oDSGOdWi0HphVtmlu4KKzduy47ncw9mhrhLdIrwc=",
         "owner": "kmscon",
         "repo": "kmscon",
-        "rev": "5abbc3d5dba90b5e33f5276db716c319134c4943",
+        "rev": "2ed8da902a58c59f30398be1f43301c302f1ccc0",
         "type": "github"
       },
       "original": {
@@ -916,11 +916,11 @@
         "systems": "systems_2"
       },
       "locked": {
-        "lastModified": 1795965783,
-        "narHash": "sha256-066+G2ouR64XI43CtzEae9Ll+4zfJuX2QnUGnOx+IW4=",
+        "lastModified": 1796042406,
+        "narHash": "sha256-jHNaaLmInwosZzGK4J62c1xuKQOQX4VG7Qlz4iU7iX4=",
         "owner": "vicinaehq",
         "repo": "vicinae",
-        "rev": "40888d7f1d6d86d4eed9359105dc1d788990faa9",
+        "rev": "41e761197ddf9d9b1d415d82094165a4531d117b",
         "type": "github"
       },
       "original": {
