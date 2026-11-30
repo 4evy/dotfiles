@@ -5,13 +5,21 @@
   perSystem =
     { pkgs, system, ... }:
     let
-      upstream = inputs.ghidra-nix.packages.${system};
+      # Share Darwin's SDK and compiler closure; keep Linux source builds pinned
+      darwinPkgs = inputs.nixpkgs.legacyPackages.${system};
+      inherit (pkgs.stdenv.hostPlatform) isDarwin;
+      upstream =
+        if isDarwin then
+          import inputs.ghidra-nix { pkgs = darwinPkgs; }
+        else
+          inputs.ghidra-nix.packages.${system};
       # Evaluate the portable module only for packages, not home activation
       profile = inputs.ai.inputs.home-manager.lib.homeManagerConfiguration {
         inherit pkgs;
         modules = [
           inputs.ghidra-nix.homeManagerModules.default
           {
+            _module.args.ghidraPkgs = lib.modules.mkIf isDarwin darwinPkgs;
             home = {
               # This package-only profile uses the host's unstable Nixpkgs
               enableNixpkgsReleaseCheck = false;

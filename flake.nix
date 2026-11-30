@@ -210,7 +210,7 @@
     flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
     flake-parts.url = "github:hercules-ci/flake-parts";
 
-    # Keep Ghidra's source builds independent of system nixpkgs updates
+    # Linux uses Ghidra's independent build pin; Darwin shares the host SDK
     ghidra-nix = {
       inputs.flake-parts.follows = "flake-parts";
       url = "github:4evy/ghidra-nix";
