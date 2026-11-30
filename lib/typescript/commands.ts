@@ -28,9 +28,10 @@ export function requireCommands(...names: string[]) {
 }
 
 function commandFailure(argv: readonly string[], result: CommandResult): DotfilesError {
+  const command = argv.values().map(shellQuote).join(" ");
   const details = result.stderr.trim() || result.stdout.trim();
   return new DotfilesError(
-    `Command failed (${result.code}): ${argv.map(shellQuote).join(" ")}${details ? `\n${details}` : ""}`,
+    `Command failed (${result.code}): ${command}${details ? `\n${details}` : ""}`,
   );
 }
 
