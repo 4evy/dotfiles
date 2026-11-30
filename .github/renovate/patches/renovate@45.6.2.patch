@@ -31,7 +31,7 @@ index 6f01335..d796e57 100644
      autoMergeAllowed
      mergeCommitAllowed
 diff --git a/dist/modules/platform/github/index.js b/dist/modules/platform/github/index.js
-index c5abb6d..8be6128 100644
+index 0b41fff..dd79063 100644
 --- a/dist/modules/platform/github/index.js
 +++ b/dist/modules/platform/github/index.js
 @@ -409,7 +409,10 @@ async function initRepo({ repository, forkCreation, forkOrg, forkToken, gitUrl,
@@ -91,7 +91,7 @@ index c5abb6d..8be6128 100644
  	const base = targetBranch;
  	const head = `${config.repository.split("/")[0]}:${sourceBranch}`;
 diff --git a/dist/util/git/index.js b/dist/util/git/index.js
-index 7aab38e..964c4e2 100644
+index 05ab9b6..4f9845b 100644
 --- a/dist/util/git/index.js
 +++ b/dist/util/git/index.js
 @@ -621,6 +621,8 @@ async function resetHardFromRemote(remoteAndBranch) {
@@ -155,7 +155,7 @@ index 7aab38e..964c4e2 100644
  	await git.raw([
  		"update-ref",
 diff --git a/dist/workers/repository/update/pr/index.js b/dist/workers/repository/update/pr/index.js
-index 91222b8..ccb25a2 100644
+index 22798f9..b9eb6fd 100644
 --- a/dist/workers/repository/update/pr/index.js
 +++ b/dist/workers/repository/update/pr/index.js
 @@ -71,6 +71,16 @@ function addPullRequestNoteIfAttestationHasBeenLost(upgrade, currentReleaseHasAt
