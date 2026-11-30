@@ -31,13 +31,6 @@ files = [
   ] },
   { source = ".codex/themes/catppuccin-custom-dark.tmTheme", nixGenerated = true },
   { source = ".codex/themes/catppuccin-custom-light.tmTheme", nixGenerated = true },
-  { source = ".config/antigravity/app.json", nixGenerated = true },
-  ".config/antigravity/cli.json",
-  { source = ".config/antigravity/shared/rules", target = ".gemini/AGENTS.md", symlink = true },
-  { source = ".config/antigravity/skills/commit", target = ".gemini/config/skills/commit" },
-  { source = ".config/antigravity/skills/rebase", target = ".gemini/config/skills/rebase" },
-  { source = ".config/antigravity/skills/commit", target = ".gemini/antigravity-cli/skills/commit" },
-  { source = ".config/antigravity/skills/rebase", target = ".gemini/antigravity-cli/skills/rebase" },
   { source = ".config/atuin/config.toml", nixGenerated = true },
   { source = ".config/atuin/themes/catppuccin-custom-dark.toml", nixGenerated = true },
   { source = ".config/atuin/themes/catppuccin-custom-light.toml", nixGenerated = true },
@@ -294,15 +287,6 @@ systems = ["darwin"]
 [[hooks]]
 name = "90_external_cli.sh"
 command = ["@HOME@/.local/lib/external/external.sh"]
-onChange = false
-
-[[hooks]]
-name = "antigravity_settings.sh"
-onChange = false
-
-[[hooks]]
-name = "antigravity_mirror.sh"
-command = ["bun", "@REPOSITORY@/home/applications/antigravity/mirror.ts"]
 onChange = false
 
 [[hooks]]

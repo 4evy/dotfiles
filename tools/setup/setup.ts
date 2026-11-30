@@ -438,8 +438,6 @@ const workstation = Effect.gen(function* () {
     installUserland,
     installNix,
     configureHost,
-    installAntigravity: () =>
-      command([process.execPath, join(root, "tools/setup/antigravity.ts")]),
     applyDotfiles: () => command(["just", "dotfiles", "apply"]),
     refreshPackages: () =>
       packagesSwitched ? command(["just", "hjem", "_refresh"]) : Effect.void,
@@ -489,11 +487,6 @@ const setupSteps: Step[] = [
     name: "userland",
     description: "Install Homebrew tools and Rust",
     action: (host) => host.installUserland(),
-  },
-  {
-    name: "antigravity",
-    description: "Install Antigravity App and CLI",
-    action: (host) => host.installAntigravity(),
   },
   ...(macOS ? [] : [hostStep]),
   {
