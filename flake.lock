@@ -21,7 +21,7 @@
       },
       "locked": {
         "lastModified": 1796054700,
-        "narHash": "sha256-aBPK5SanYlEX7VhkObQGQ6DWESyf6zGjvuMnVsTrEl8=",
+        "narHash": "sha256-vgBaDGH5CNOH1dAfdipdLbsRlmwCLr81/ItkJ9XTWys=",
         "owner": "4evy",
         "repo": "ai",
         "rev": "82f46e1aa6d559beb7c9e73ad1c21ed7bd51c0db",
@@ -409,11 +409,11 @@
     },
     "nixpkgs-unstable": {
       "locked": {
-        "lastModified": 1796023865,
-        "narHash": "sha256-koE0EPbZ8akjKQvl/lhcnCwdqN2Opg9qxTStDOVEjog=",
-        "rev": "38b4bf96a34a9343e8fb5ae7f87037cf04873548",
+        "lastModified": 1796045536,
+        "narHash": "sha256-g8Xis6Nv2lcMwtIKKhgY7O6C4f3g4AMrla4rNS5nYq0=",
+        "rev": "cd05d7df697f3d156a9136ba8dbff32930a90d68",
         "type": "tarball",
-        "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1133059.38b4bf96a34a/nixexprs.tar.zst"
+        "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1133328.cd05d7df697f/nixexprs.tar.zst"
       },
       "original": {
         "type": "tarball",
