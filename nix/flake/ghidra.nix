@@ -13,6 +13,8 @@
           inputs.ghidra-nix.homeManagerModules.default
           {
             home = {
+              # This package-only profile uses the host's unstable Nixpkgs
+              enableNixpkgsReleaseCheck = false;
               homeDirectory = "/var/empty";
               stateVersion = "26.05";
               username = "ghidra";
