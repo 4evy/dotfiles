@@ -89,7 +89,8 @@ function resolve(runner: Runner, requested: string, env: Variables) {
     const skipPaths = runner.skip_env.flatMap((key) =>
       (env[key] ?? "").split(delimiter),
     );
-    skipPaths.push(process.execPath);
+    // The Nix launcher supplies its own path in argv0, not the Bun interpreter
+    skipPaths.push(process.argv0);
     const requestedPath = yield* candidate(requested, skipPaths, env);
     if (requestedPath) return requestedPath;
     for (const program of runner.programs.length ? runner.programs : [runner.name]) {

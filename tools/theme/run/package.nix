@@ -3,6 +3,7 @@
   bun,
   bun2nix,
   lib,
+  makeBinaryWrapper,
   dotfilesPackageUpdaters,
 }:
 let
@@ -28,13 +29,12 @@ stdenvNoCC.mkDerivation {
   nativeBuildInputs = [
     bun
     bun2nix.hook
+    makeBinaryWrapper
   ];
   dontRunLifecycleScripts = true;
   dontUseBunBuild = true;
   dontUseBunCheck = true;
   dontUseBunInstall = true;
-  # Stripping would discard the JavaScript embedded after Bun's native image
-  dontStrip = true;
   bunInstallFlags = [
     "--frozen-lockfile"
     "--offline"
@@ -45,15 +45,18 @@ stdenvNoCC.mkDerivation {
 
   buildPhase = ''
     runHook preBuild
-    bun build --compile --minify \
-      --no-compile-autoload-dotenv --no-compile-autoload-bunfig \
-      tools/theme/run/main.ts --outfile theme-run
+    bun build --target=bun --format=esm --minify \
+      tools/theme/run/main.ts --outfile theme-run.js
     runHook postBuild
   '';
 
   installPhase = ''
     runHook preInstall
-    install -Dm755 theme-run "$out/bin/theme-run"
+    install -Dm644 theme-run.js "$out/libexec/theme-run.js"
+    makeWrapper ${lib.meta.getExe bun} "$out/bin/theme-run" \
+      --argv0 "$out/bin/theme-run" \
+      --add-flags "--no-env-file --config=/dev/null" \
+      --add-flag "$out/libexec/theme-run.js"
     runHook postInstall
   '';
 

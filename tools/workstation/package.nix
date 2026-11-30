@@ -32,12 +32,10 @@ let
     ])
   ];
 in
-# Bun embeds its own runtime, so bundling does not need a C/C++ toolchain
 stdenvNoCC.mkDerivation {
   pname = "workstation";
   inherit (metadata) version;
   src = workspace.mkSource [
-    ./build.ts
     ./tsconfig.json
     ../../tsconfig.json
     ./src
@@ -59,8 +57,6 @@ stdenvNoCC.mkDerivation {
   dontUseBunBuild = true;
   dontUseBunCheck = true;
   dontUseBunInstall = true;
-  # The executable carries Bun's bundled JavaScript after its native image
-  dontStrip = true;
   bunInstallFlags = [
     "--frozen-lockfile"
     "--offline"
@@ -71,15 +67,18 @@ stdenvNoCC.mkDerivation {
 
   buildPhase = ''
     runHook preBuild
-    bun run --cwd tools/workstation build
+    bun build --target=bun --format=esm --minify \
+      tools/workstation/src/cli.ts --outfile workstation.js
     bun -e 'import { commandNames } from "./tools/workstation/src/registry.ts"; console.log(commandNames.join("\n"))' > commands
     runHook postBuild
   '';
 
   installPhase = ''
     runHook preInstall
-    install -Dm755 tools/workstation/dist/workstation "$out/libexec/workstation"
-    makeWrapper "$out/libexec/workstation" "$out/bin/workstation" --inherit-argv0 ${lib.strings.escapeShellArgs wrapperArgs}
+    install -Dm644 workstation.js "$out/libexec/workstation.js"
+    makeWrapper ${lib.meta.getExe bun} "$out/bin/workstation" --inherit-argv0 \
+      --add-flags "--no-env-file --config=/dev/null" \
+      --add-flag "$out/libexec/workstation.js" ${lib.strings.escapeShellArgs wrapperArgs}
     while IFS= read -r command; do
       ln -s workstation "$out/bin/$command"
     done < commands
