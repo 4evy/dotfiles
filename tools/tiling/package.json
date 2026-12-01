@@ -28,6 +28,6 @@
     "@girs/gnome-shell": "51.0.1",
     "@types/bun": "1.4.5",
     "fallow": "3.51.0",
-    "typescript": "7.1.0-dev.20261127.1"
+    "typescript": "7.1.0-dev.20261128.1"
   }
 }

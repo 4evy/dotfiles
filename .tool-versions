@@ -1,5 +1,5 @@
 bun 1.4.5
-nodejs 26.13.1
+nodejs 26.14.0
 uv 0.13.10
 just 1.59.0
 actionlint 1.7.12
