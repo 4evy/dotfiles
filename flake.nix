@@ -130,7 +130,7 @@
 
     source-oh-my-zsh = {
       flake = false;
-      url = "github:ohmyzsh/ohmyzsh/f8277e5043302a15094bedffcaca48e497fbcbac";
+      url = "github:ohmyzsh/ohmyzsh/8ba0ed4edeee39d4a00796279362a131056ad809";
     };
     source-zsh-autosuggestions = {
       flake = false;
@@ -190,7 +190,7 @@
 
     source-toshy = {
       flake = false;
-      url = "github:RedBearAK/Toshy/Toshy_v26.11.0";
+      url = "github:RedBearAK/Toshy/Toshy_v26.12.0";
     };
 
     bun2nix = {

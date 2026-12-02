@@ -768,33 +768,33 @@
     "source-oh-my-zsh": {
       "flake": false,
       "locked": {
-        "lastModified": 1795972183,
-        "narHash": "sha256-yKyX31jrn5gV1DMiGvDeOaWDVnu+nIaiuo0OQErmDh4=",
+        "lastModified": 1796236207,
+        "narHash": "sha256-XeNtsek52mUcxnMlEJzYwCaTwBzKkoT6N5rzFKQ0w7g=",
         "owner": "ohmyzsh",
         "repo": "ohmyzsh",
-        "rev": "f8277e5043302a15094bedffcaca48e497fbcbac",
+        "rev": "8ba0ed4edeee39d4a00796279362a131056ad809",
         "type": "github"
       },
       "original": {
         "owner": "ohmyzsh",
         "repo": "ohmyzsh",
-        "rev": "f8277e5043302a15094bedffcaca48e497fbcbac",
+        "rev": "8ba0ed4edeee39d4a00796279362a131056ad809",
         "type": "github"
       }
     },
     "source-toshy": {
       "flake": false,
       "locked": {
-        "lastModified": 1793962639,
-        "narHash": "sha256-gyUpQ18qSppxthXY4fWet0bN7yFv8APjd5IBgFBONoA=",
+        "lastModified": 1796132231,
+        "narHash": "sha256-o6FxgSFcUVY2JXpWqyUv/+w077sl+59Ra46A6Be6Vbs=",
         "owner": "RedBearAK",
         "repo": "Toshy",
-        "rev": "c76b5ec702e188a793c542e940d4e066d838c654",
+        "rev": "bd8dbdfe80b374ca2bb0696d611f840df54984de",
         "type": "github"
       },
       "original": {
         "owner": "RedBearAK",
-        "ref": "Toshy_v26.11.0",
+        "ref": "Toshy_v26.12.0",
         "repo": "Toshy",
         "type": "github"
       }
