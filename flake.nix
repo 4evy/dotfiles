@@ -91,7 +91,7 @@
           nixpkgs-regression.follows = "";
         };
       };
-      url = "https://flakehub.com/f/DeterminateSystems/determinate/=3.24.3";
+      url = "https://flakehub.com/f/DeterminateSystems/determinate/=3.24.5";
     };
 
     darwin = {
@@ -130,7 +130,7 @@
 
     source-oh-my-zsh = {
       flake = false;
-      url = "github:ohmyzsh/ohmyzsh/0714031cf8da9fcb14662af317de5d4feb93319f";
+      url = "github:ohmyzsh/ohmyzsh/2dee1cb94f5221de0bc13f4f3fa3680d58207f9e";
     };
     source-zsh-autosuggestions = {
       flake = false;
