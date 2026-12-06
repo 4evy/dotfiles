@@ -22,6 +22,7 @@ let
   inherit (patched) kanata;
   inherit (inputs.nixcord.packages.${system}) discord equicord;
   heliumPin = lib.trivial.importJSON ../../data/nix/helium-darwin.json;
+  inherit (import ../../data/nix/applications.nix) mitosGrammars;
   heliumDarwin = upstreamHelium.overrideAttrs (
     finalAttrs: old: {
       inherit (heliumPin) version;
@@ -145,7 +146,7 @@ in
           let
             inherit (grammarPrev) haskell;
           in
-          {
+          lib.attrsets.optionalAttrs (grammarPrev ? haskell) {
             haskell = haskell.overrideAttrs (old: {
               env = (old.env or { }) // {
                 NIX_CFLAGS_COMPILE = (old.env.NIX_CFLAGS_COMPILE or "") + " -fno-strict-aliasing";
@@ -158,7 +159,7 @@ in
         )
       ];
       /**
-        Exclude grammars whose GitLab repositories reject anonymous fetches.
+        Build the selected grammars, excluding sources that reject public fetches.
 
         # Inputs
 
@@ -177,7 +178,8 @@ in
       */
       includeGrammarIf =
         grammar:
-        !(lib.lists.elem grammar.name [
+        (mitosGrammars == null || lib.lists.elem grammar.name mitosGrammars)
+        && !(lib.lists.elem grammar.name [
           "lpf"
           "blueprint"
           "t32"
