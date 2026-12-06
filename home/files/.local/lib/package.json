@@ -13,7 +13,7 @@
     "@effect/platform-bun": "4.2.0",
     "@optique/core": "1.4.0",
     "effect": "4.2.0",
-    "tsrs": "7.1.0-beta.tsrs7",
+    "tsrs": "7.1.0-beta.tsrs9",
     "vscode-jsonrpc": "10.0.2"
   },
   "overrides": {

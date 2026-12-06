@@ -1,16 +1,16 @@
 {
   "server": {
-    "version": "1.0.2-snapshot.3024",
-    "rev": "12ce71760c4761c2025b5007fee631df9ff88044",
-    "supportHash": "sha256-U67PCwZoLrB+VI0tMx8FLWVpM1kne939gooQi5a2Ifg="
+    "version": "1.0.2-snapshot.3043",
+    "rev": "bd4cbe45526d180fbe123b4c3d354d0a4d0d10d8",
+    "supportHash": "sha256-ThDJM/2uAe6utb4ik9K8uJFqkhwX/tVCk1r+u4300Oo="
   },
   "app": {
     "version": "1.0.1",
-    "build": "2302"
+    "build": "2309"
   },
   "hashes": {
-    "aarch64-darwin": "sha256-K8jXsMp6WFBAKvPsq9I+sTccQPVMsCTYz5+28SIZnvI=",
-    "aarch64-linux": "sha256-mdYlZLWEcEPy0BuTZ3tPYygnGK91mTJ81QMcJfUgyFQ=",
-    "x86_64-linux": "sha256-WdNTw5uvx5XtgpUEWvhlDNP8pLRO2UjjA9eWo3KSCM8="
+    "aarch64-darwin": "sha256-HOo+cDo9Fuhl8E5kdECpfyvqpJ1ixPOoNlYXCNQnPPU=",
+    "aarch64-linux": "sha256-fEb9rozKP8Vh0zk6JOtxqthqkBRiKLVFfxLHuQc5sy0=",
+    "x86_64-linux": "sha256-V2JKh3RLM4uCYSBjGyeInIC+ncS/gwc3iJew3PIzB8c="
   }
 }

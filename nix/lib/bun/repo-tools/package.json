@@ -6,6 +6,6 @@
   "dependencies": {
     "@dotfiles/core": "workspace:*",
     "@optique/core": "1.4.0",
-    "effect": "4.1.7"
+    "effect": "4.2.0"
   }
 }
