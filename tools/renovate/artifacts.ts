@@ -1,6 +1,5 @@
 import { join } from "node:path";
 import { output, run } from "@dotfiles/core/commands";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { writeIfChanged, writeJson } from "@dotfiles/core/files";
 import { runMain } from "@dotfiles/core/runtime";
 import { Effect, FileSystem, Schema } from "effect";
@@ -101,7 +100,7 @@ const updateRootPins = Effect.fn(function* () {
   const manifest = yield* readManifest(rootPath);
   const pins = yield* dependencyPins(manifest.devDependencies);
   const { fallow } = pins;
-  if (!fallow) return yield* Effect.fail(new DotfilesError("Missing Fallow version"));
+  if (!fallow) return yield* Effect.fail(new Error("Missing Fallow version"));
 
   if (pins["fallow-type-aware"] !== fallow)
     yield* writeJson(rootPath, {
@@ -124,11 +123,9 @@ const updateRootPins = Effect.fn(function* () {
   const schema = /https:\/\/biomejs\.dev\/schemas\/[^/]+\/schema\.json/g;
   const [binding, duplicate] = content.matchAll(schema);
   if (!binding || duplicate)
-    return yield* Effect.fail(
-      new DotfilesError("Expected one Biome schema version binding"),
-    );
+    return yield* Effect.fail(new Error("Expected one Biome schema version binding"));
   const version = pins["@biomejs/biome"];
-  if (!version) return yield* Effect.fail(new DotfilesError("Missing Biome version"));
+  if (!version) return yield* Effect.fail(new Error("Missing Biome version"));
   yield* writeIfChanged(
     path,
     content.replace(schema, () => `https://biomejs.dev/schemas/${version}/schema.json`),

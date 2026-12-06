@@ -1,6 +1,6 @@
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { run } from "@dotfiles/core/commands";
-import { DotfilesError, UsageError } from "@dotfiles/core/errors";
+import { UsageError } from "@dotfiles/core/errors";
 import { object } from "@optique/core/constructs";
 import { formatMessage } from "@optique/core/message";
 import { map } from "@optique/core/modifiers";
@@ -72,17 +72,13 @@ const recordTarget = Effect.fn("jjDiff.recordTarget")(function* (path: string) {
   const parsed = yield* Schema.decodeUnknownEffect(recordMetadata)(
     yield* fs.readFileString(path),
   ).pipe(
-    Effect.mapError(
-      () => new DotfilesError(`Record metadata has no target path: ${path}`),
-    ),
+    Effect.mapError(() => new Error(`Record metadata has no target path: ${path}`)),
   );
   const target = parsed.paths[0];
   if (!target)
-    return yield* Effect.fail(
-      new DotfilesError(`Record metadata has no target path: ${path}`),
-    );
+    return yield* Effect.fail(new Error(`Record metadata has no target path: ${path}`));
   if (!safeRelativePath(target))
-    return yield* Effect.fail(new DotfilesError(`Unsafe record target: ${target}`));
+    return yield* Effect.fail(new Error(`Unsafe record target: ${target}`));
   return target;
 });
 const materializeRecords = Effect.fn("jjDiff.materializeRecords")(function* (
@@ -100,7 +96,7 @@ const materializeRecords = Effect.fn("jjDiff.materializeRecords")(function* (
   );
   if (encryptedExists)
     return yield* Effect.fail(
-      new DotfilesError(`Temporary encrypted vault already exists: ${encrypted}`),
+      new Error(`Temporary encrypted vault already exists: ${encrypted}`),
     );
   yield* Effect.uninterruptible(
     Effect.gen(function* () {
@@ -146,7 +142,7 @@ const cleanup = Effect.fn("jjDiff.cleanup")(function* (workspaces: string[]) {
     );
   if (failures.length)
     return yield* Effect.fail(
-      new DotfilesError(`Failed to remove plaintext workspace: ${failures.join(", ")}`),
+      new Error(`Failed to remove plaintext workspace: ${failures.join(", ")}`),
     );
 });
 function rewritePaths(patch: string, left: string, right: string): string {
@@ -173,7 +169,7 @@ const captureDiffCommand = Effect.fn("jjDiff.captureCommand")(function* (
           stdout: "pipe",
           stderr: "pipe",
         }),
-      catch: (cause) => new DotfilesError(`Could not run ${argv[0]}`, { cause }),
+      catch: (cause) => new Error(`Could not run ${argv[0]}`, { cause }),
     }),
     (child) =>
       Effect.tryPromise({
@@ -185,7 +181,7 @@ const captureDiffCommand = Effect.fn("jjDiff.captureCommand")(function* (
           ]);
           return { code, stdout, stderr };
         },
-        catch: (cause) => new DotfilesError(`Could not run ${argv[0]}`, { cause }),
+        catch: (cause) => new Error(`Could not run ${argv[0]}`, { cause }),
       }),
     (child) =>
       Effect.promise(async () => {
@@ -218,7 +214,7 @@ const gitDiff = Effect.fn("jjDiff.gitDiff")(function* (
   ]);
   if (![0, GIT_DIFF_CHANGED_EXIT_CODE].includes(result.code))
     return yield* Effect.fail(
-      new DotfilesError(
+      new Error(
         `Failed to generate diff${result.stderr.trim() ? `: ${result.stderr.trim()}` : ""}`,
       ),
     );
@@ -260,7 +256,7 @@ const diffstat = Effect.fn("jjDiff.diffstat")(function* (
   );
   if (result.code !== 0)
     return yield* Effect.fail(
-      new DotfilesError(
+      new Error(
         `Failed to generate diffstat${result.stderr.trim() ? `: ${result.stderr.trim()}` : ""}`,
       ),
     );

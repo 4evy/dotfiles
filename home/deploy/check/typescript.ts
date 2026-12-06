@@ -1,6 +1,5 @@
 import { dirname, extname, join, resolve } from "node:path";
 import { output, run } from "@dotfiles/core/commands";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { runMain } from "@dotfiles/core/runtime";
 import { readJsonFile } from "@dotfiles/home/schema";
 import { Effect, FileSystem, Schema } from "effect";
@@ -63,9 +62,7 @@ runMain(
       if (!scriptExtensions[extension] && extension !== ".json") continue;
       const target = file.slice(DEPLOYED_SOURCE_PREFIX.length);
       if (sources.has(target))
-        return yield* Effect.fail(
-          new DotfilesError(`Duplicate staged path: ${target}`),
-        );
+        return yield* Effect.fail(new Error(`Duplicate staged path: ${target}`));
       const original = join(root, file);
       if (!(yield* fs.exists(original))) continue;
       sources.set(target, file);

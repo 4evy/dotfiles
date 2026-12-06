@@ -2,7 +2,6 @@
 import { homedir, userInfo } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { type RunOptions, run } from "@dotfiles/core/commands";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { isExecutable } from "@dotfiles/core/files";
 import { download } from "@dotfiles/core/http";
 import { type RuntimeServices, runMain } from "@dotfiles/core/runtime";
@@ -13,15 +12,7 @@ import { runParser } from "@optique/core/facade";
 import { map, multiple, withDefault } from "@optique/core/modifiers";
 import { argument, command, flag, option } from "@optique/core/primitives";
 import { choice } from "@optique/core/valueparser";
-import {
-  Effect,
-  FileSystem,
-  type PlatformError,
-  Schedule,
-  type Scope,
-  Terminal,
-} from "effect";
-import type { HttpClientError } from "effect/http";
+import { Effect, FileSystem, Schedule, type Scope, Terminal } from "effect";
 import { bootcFarstepProfile } from "./farstep.ts";
 import { darwinBundleCommand } from "./homebrew.ts";
 
@@ -52,20 +43,18 @@ const workstationBrewPrefix = Effect.fn(function* (nixos: boolean) {
   if (process.platform === "darwin") {
     if (process.arch !== "arm64")
       return yield* Effect.fail(
-        new DotfilesError("Use a native Apple Silicon terminal, not Rosetta"),
+        new Error("Use a native Apple Silicon terminal, not Rosetta"),
       );
     return "/opt/homebrew";
   }
   if (process.platform === "linux") {
     if (!nixos && !(yield* fs.exists("/usr/bin/bootc")))
       return yield* Effect.fail(
-        new DotfilesError("Linux workstation setup supports only BlueBuild and NixOS"),
+        new Error("Linux workstation setup supports only BlueBuild and NixOS"),
       );
     return "/home/linuxbrew/.linuxbrew";
   }
-  return yield* Effect.fail(
-    new DotfilesError(`Unsupported platform: ${process.platform}`),
-  );
+  return yield* Effect.fail(new Error(`Unsupported platform: ${process.platform}`));
 });
 
 const workstation = Effect.gen(function* () {
@@ -116,9 +105,7 @@ const workstation = Effect.gen(function* () {
     }).pipe(
       Effect.flatMap((result) =>
         options.check !== false && result.code !== 0
-          ? Effect.fail(
-              new DotfilesError(`${args[0]} exited with status ${result.code}`),
-            )
+          ? Effect.fail(new Error(`${args[0]} exited with status ${result.code}`))
           : Effect.succeed(result),
       ),
     );
@@ -154,7 +141,7 @@ const workstation = Effect.gen(function* () {
           process.stderr.write(`[sudo] password for ${userInfo().username}: `);
         });
         return yield* terminal.readLine.pipe(
-          Effect.mapError(() => new DotfilesError("Sudo password input closed")),
+          Effect.mapError(() => new Error("Sudo password input closed")),
         );
       }),
     );
@@ -162,7 +149,7 @@ const workstation = Effect.gen(function* () {
 
   const password = Effect.gen(function* () {
     if (!(yield* which("sudo")))
-      return yield* Effect.fail(new DotfilesError("Privileged tasks require sudo"));
+      return yield* Effect.fail(new Error("Privileged tasks require sudo"));
     const validate = (value: string) =>
       succeeds(["sudo", "-S", "-k", "-p", "", "-v"], `${value}\n`);
     let value = env.DOTFILES_SUDO_PASSWORD;
@@ -174,14 +161,14 @@ const workstation = Effect.gen(function* () {
     if (value !== undefined && (yield* validate(value))) return value;
     if (!process.stdin.isTTY)
       return yield* Effect.fail(
-        new DotfilesError("Sudo authentication is required; run interactively"),
+        new Error("Sudo authentication is required; run interactively"),
       );
     for (let attempt = 0; attempt < sudoPasswordAttempts; attempt++) {
       value = yield* promptPassword;
       if (yield* validate(value)) return value;
       yield* Effect.sync(() => console.error("Sorry, try again"));
     }
-    return yield* Effect.fail(new DotfilesError("Failed to validate sudo credentials"));
+    return yield* Effect.fail(new Error("Failed to validate sudo credentials"));
   });
 
   const ensureSudo = Effect.gen(function* () {
@@ -198,8 +185,7 @@ const workstation = Effect.gen(function* () {
         { mode: privateExecutableMode },
       );
       const sudo = env.DOTFILES_REAL_SUDO ?? (yield* which("sudo"));
-      if (!sudo)
-        return yield* Effect.fail(new DotfilesError("Privileged tasks require sudo"));
+      if (!sudo) return yield* Effect.fail(new Error("Privileged tasks require sudo"));
       // Both sudo calls share the wrapper's parent-PID authentication ticket
       yield* fs.writeFileString(
         join(directory, "sudo"),
@@ -245,7 +231,7 @@ const workstation = Effect.gen(function* () {
             .toLowerCase();
           if (!/^[0-9a-f]{64}$/.test(checksum))
             return yield* Effect.fail(
-              new DotfilesError("Homebrew installer requires a valid SHA-256 checksum"),
+              new Error("Homebrew installer requires a valid SHA-256 checksum"),
             );
           yield* log("Downloading the Homebrew installer");
           const content = yield* download(url, (response) => response.arrayBuffer).pipe(
@@ -257,7 +243,7 @@ const workstation = Effect.gen(function* () {
           );
           if (Bun.CryptoHasher.hash("sha256", content, "hex") !== checksum)
             return yield* Effect.fail(
-              new DotfilesError("Homebrew installer checksum mismatch"),
+              new Error("Homebrew installer checksum mismatch"),
             );
           yield* fs.writeFile(installer, content);
           yield* log(`Installing Homebrew into ${brewPrefix}`);
@@ -268,7 +254,7 @@ const workstation = Effect.gen(function* () {
       );
     }
     if (!(yield* isExecutable(brew)))
-      return yield* Effect.fail(new DotfilesError(`Homebrew did not create ${brew}`));
+      return yield* Effect.fail(new Error(`Homebrew did not create ${brew}`));
   });
 
   const prepareHomebrew = () =>
@@ -277,16 +263,12 @@ const workstation = Effect.gen(function* () {
         const version = yield* output(["sw_vers", "-productVersion"]);
         if (Number(version.split(".")[0]) < minimumMacOSMajor)
           return yield* Effect.fail(
-            new DotfilesError(
-              `macOS ${minimumMacOSMajor}+ is required; found ${version}`,
-            ),
+            new Error(`macOS ${minimumMacOSMajor}+ is required; found ${version}`),
           );
       }
       yield* ensureHomebrew;
       if ((yield* output([join(brewPrefix, "bin/brew"), "--prefix"])) !== brewPrefix)
-        return yield* Effect.fail(
-          new DotfilesError("Homebrew reported an unexpected prefix"),
-        );
+        return yield* Effect.fail(new Error("Homebrew reported an unexpected prefix"));
     });
 
   const installUv = () =>
@@ -365,7 +347,7 @@ const workstation = Effect.gen(function* () {
       "--print-out-paths",
     ]);
     const nixEnv = yield* which("nix-env");
-    if (!nixEnv) return yield* Effect.fail(new DotfilesError("Nix is missing nix-env"));
+    if (!nixEnv) return yield* Effect.fail(new Error("Nix is missing nix-env"));
     yield* command([
       "sudo",
       nixEnv,
@@ -458,11 +440,7 @@ type Step = {
   description: string;
   action: (
     host: Workstation,
-  ) => Effect.Effect<
-    unknown,
-    DotfilesError | PlatformError.PlatformError | HttpClientError.HttpClientError,
-    RuntimeServices | Scope.Scope
-  >;
+  ) => Effect.Effect<unknown, Error, RuntimeServices | Scope.Scope>;
   nixos?: boolean;
 };
 const homebrewStep: Step = {
@@ -547,7 +525,7 @@ if (import.meta.main) {
     Effect.gen(function* () {
       if (process.geteuid?.() === 0)
         return yield* Effect.fail(
-          new DotfilesError("Do not run as root; privileged tasks use sudo"),
+          new Error("Do not run as root; privileged tasks use sudo"),
         );
       const host = yield* workstation;
       for (const step of selected.steps) {

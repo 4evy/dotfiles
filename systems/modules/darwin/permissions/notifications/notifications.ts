@@ -1,6 +1,5 @@
 import { join } from "node:path";
 import { output, run } from "@dotfiles/core/commands";
-import { DotfilesError } from "@dotfiles/core/errors";
 import policy from "@dotfiles/repo/data/macos/permissions";
 import { Effect, FileSystem, Schema } from "effect";
 
@@ -43,14 +42,11 @@ const waitForExit = Effect.fn(function* (pid: number) {
           throw cause;
         }
       },
-      catch: (cause) =>
-        new DotfilesError(`Could not observe usernoted PID ${pid}`, { cause }),
+      catch: (cause) => new Error(`Could not observe usernoted PID ${pid}`, { cause }),
     });
     if (exited) return;
     if (performance.now() >= deadline)
-      return yield* Effect.fail(
-        new DotfilesError("Old notification daemon did not exit"),
-      );
+      return yield* Effect.fail(new Error("Old notification daemon did not exit"));
     yield* Effect.sleep(daemonExitPollMs);
   }
 });
@@ -69,7 +65,7 @@ export const notificationPermissions = Effect.fn(function* (
   const version = yield* output(["/usr/bin/sw_vers", "-productVersion"]);
   if (Number(version.split(".")[0]) !== settings.majorVersion)
     return yield* Effect.fail(
-      new DotfilesError(`Notification encoding is not verified for macOS ${version}`),
+      new Error(`Notification encoding is not verified for macOS ${version}`),
     );
   const helper =
     process.env.DOTFILES_NOTIFICATIONS_HELPER ??
@@ -77,9 +73,7 @@ export const notificationPermissions = Effect.fn(function* (
   const fs = yield* FileSystem.FileSystem;
   if (!(yield* fs.exists(helper)))
     return yield* Effect.fail(
-      new DotfilesError(
-        "Native notification helper is missing. Run just setup permissions",
-      ),
+      new Error("Native notification helper is missing. Run just setup permissions"),
     );
   const container = settings.container.replaceAll("{home}", home);
   const request = {
@@ -111,9 +105,7 @@ export const notificationPermissions = Effect.fn(function* (
   if (mode !== "apply" || initial.pending === 0) return initial.pending;
   if (!(yield* fs.exists(settings.agent)))
     return yield* Effect.fail(
-      new DotfilesError(
-        "Cannot stop usernoted without its original launch-agent plist",
-      ),
+      new Error("Cannot stop usernoted without its original launch-agent plist"),
     );
 
   const service = `gui/${uid}/${settings.service}`;
@@ -129,7 +121,7 @@ export const notificationPermissions = Effect.fn(function* (
         );
         if (remaining.code !== 0 && remaining.code !== 1)
           return yield* Effect.fail(
-            new DotfilesError("Cannot verify notification daemon shutdown"),
+            new Error("Cannot verify notification daemon shutdown"),
           );
         for (const pid of remaining.stdout.trim().split(/\s+/).filter(Boolean))
           yield* waitForExit(Number(pid));
@@ -154,7 +146,7 @@ export const notificationPermissions = Effect.fn(function* (
         const persisted = yield* inspect("inspect");
         if (persisted.pending !== 0)
           return yield* Effect.fail(
-            new DotfilesError("Notification authorization did not persist"),
+            new Error("Notification authorization did not persist"),
           );
         const text = yield* output([helper, "verify"], {
           input: JSON.stringify({ ...request, baseline }),
@@ -163,7 +155,7 @@ export const notificationPermissions = Effect.fn(function* (
         const verified = yield* Schema.decodeEffect(verificationSchema)(text);
         if (verified.outOfScopeChanges !== 0)
           return yield* Effect.fail(
-            new DotfilesError("Unrelated notification preferences changed"),
+            new Error("Unrelated notification preferences changed"),
           );
         console.log(`Applied ${verified.managedChanges} scoped notification grants`);
       }),
@@ -183,7 +175,7 @@ export const notificationPermissions = Effect.fn(function* (
   const restarted = yield* inspect("inspect");
   if (restarted.pending !== 0)
     return yield* Effect.fail(
-      new DotfilesError("Notification grants changed after daemon restart"),
+      new Error("Notification grants changed after daemon restart"),
     );
   return 0;
 });

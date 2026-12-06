@@ -3,7 +3,6 @@ import { Buffer } from "node:buffer";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { run } from "@dotfiles/core/commands";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { download } from "@dotfiles/core/http";
 import { runMain } from "@dotfiles/core/runtime";
 import { runParser } from "@optique/core/facade";
@@ -94,8 +93,7 @@ const wrapperConfig = Effect.fn("heliumWrapperConfig")(function* (path: string) 
   const contents = yield* fs.readFileString(path);
   const parsed = yield* Effect.try({
     try: () => Bun.TOML.parse(contents),
-    catch: (error) =>
-      new DotfilesError(`Invalid Helium wrapper configuration: ${error}`),
+    catch: (error) => new Error(`Invalid Helium wrapper configuration: ${error}`),
   });
   return (yield* Schema.decodeUnknownEffect(WrapperConfigSchema)(parsed)).browser;
 });
@@ -111,7 +109,7 @@ const profileAvailable = Effect.fn("heliumProfileAvailable")(function* () {
     stdin: "ignore",
   });
   if (running.code !== 0 && running.code !== 1)
-    return yield* Effect.fail(new DotfilesError("Could not inspect Helium processes"));
+    return yield* Effect.fail(new Error("Could not inspect Helium processes"));
   return running.code === 1;
 });
 
@@ -124,9 +122,7 @@ const prepareProfile = Effect.fn("heliumPrepareProfile")(function* (
   const fs = yield* FileSystem.FileSystem;
   let profile = config.paths[platform]?.profile_dir;
   if (!profile)
-    return yield* Effect.fail(
-      new DotfilesError(`Missing Helium ${platform} profile path`),
-    );
+    return yield* Effect.fail(new Error(`Missing Helium ${platform} profile path`));
   for (const [key, value] of Object.entries(variables))
     profile = profile.replaceAll(`\${${key}}`, value);
   yield* fs.makeDirectory(profile, { recursive: true });

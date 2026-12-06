@@ -1,7 +1,6 @@
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { output, run } from "@dotfiles/core/commands";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { Effect, Exit, FileSystem, Predicate } from "effect";
 import { split } from "shellwords-ts";
 import {
@@ -11,6 +10,7 @@ import {
   marshalJSON,
   parseJSON,
   pathExists,
+  RecordValidationError,
   readUTF8,
   removeEmptyDirectory,
   replaceTextFile,
@@ -20,10 +20,10 @@ import {
   writePrivate,
 } from "./files.ts";
 import {
-  type CollectionSet,
   equalCollections,
   indexName,
   layoutVersion,
+  type RecordItem,
   type RecordRef,
   recordCount,
   records,
@@ -80,7 +80,7 @@ const searchIgnoreBlock = delimitedBlock(
 
 function sourcePathFor(v: Vault, target: string): string {
   if (!validRelativePath(target))
-    throw new DotfilesError("record target must be a safe relative path");
+    throw new RecordValidationError("record target must be a safe relative path");
   return join(v.source, target);
 }
 
@@ -111,7 +111,7 @@ function* recordSourceFiles(v: Vault, current: RecordRef): Generator<SourceFile>
     variant++
   ) {
     const body = variant < 0 ? item.body : item.variants?.[variant]?.body;
-    if (body === undefined) throw new DotfilesError("missing record variant");
+    if (body === undefined) throw new RecordValidationError("missing record variant");
     for (const target of item.paths) {
       yield {
         path: variantSourcePath(v, current, target, variant),
@@ -122,17 +122,19 @@ function* recordSourceFiles(v: Vault, current: RecordRef): Generator<SourceFile>
   }
 }
 
-function sourceFiles(v: Vault, value: CollectionSet): SourceFile[] {
+function sourceFiles(v: Vault, value: Record<string, RecordItem[]>): SourceFile[] {
   const seen = new Set<string>();
   const result: SourceFile[] = [];
   for (const current of records(value)) {
     for (const source of recordSourceFiles(v, current)) {
       if (seen.has(source.path))
-        throw new DotfilesError(
+        throw new RecordValidationError(
           `${current.collection} record ${indexName(current.index)} has a duplicate source path`,
         );
       if (source.path === v.marker || source.path === v.searchIgnore)
-        throw new DotfilesError("plaintext records must not overlap records metadata");
+        throw new RecordValidationError(
+          "plaintext records must not overlap records metadata",
+        );
       seen.add(source.path);
       result.push(source);
     }
@@ -172,14 +174,14 @@ export function unpackSource(v: Vault) {
     }
     if (conflicts.length)
       return yield* Effect.fail(
-        new DotfilesError(
+        new Error(
           `refusing to overwrite changed plaintext records: ${conflicts.join(", ")}`,
         ),
       );
     yield* validateSourceParents(v.marker);
     if ((yield* pathExists(v.marker)) && !(yield* isRegular(v.marker)))
       return yield* Effect.fail(
-        new DotfilesError(`records marker must be a regular file: ${v.marker}`),
+        new Error(`records marker must be a regular file: ${v.marker}`),
       );
     // Resolve every conflict and calculate all metadata before changing Git excludes
     const overlay = yield* planSearchIgnore(v, sources);
@@ -325,7 +327,7 @@ export function editWorkspace(v: Vault, collection = "", index = "") {
             ? join(root, collection, ...(index ? [indexName(Number(index))] : []))
             : root;
           if (!(yield* isDirectory(target)))
-            return yield* Effect.fail(new DotfilesError("record does not exist"));
+            return yield* Effect.fail(new Error("record does not exist"));
           const editor = yield* validate(() =>
             editorCommand(process.env.VISUAL ?? process.env.EDITOR ?? ""),
           );
@@ -348,11 +350,12 @@ export function editWorkspace(v: Vault, collection = "", index = "") {
 
 function editorCommand(setting: string): string[] {
   const words = split(setting);
-  if (!words.length) throw new DotfilesError("VISUAL or EDITOR must name an editor");
+  if (!words.length)
+    throw new RecordValidationError("VISUAL or EDITOR must name an editor");
   return words;
 }
 
-function collectionsWithSourceBodies(v: Vault, value: CollectionSet) {
+function collectionsWithSourceBodies(v: Vault, value: Record<string, RecordItem[]>) {
   return Effect.gen(function* () {
     const updated = structuredClone(value);
     for (const current of records(updated)) {
@@ -370,22 +373,20 @@ function collectionsWithSourceBodies(v: Vault, value: CollectionSet) {
           yield* validateSourceParents(path);
           const label = relative(v.repository, path);
           if (!(yield* isRegular(path)))
-            return yield* Effect.fail(
-              new DotfilesError(`missing plaintext record: ${label}`),
-            );
+            return yield* Effect.fail(new Error(`missing plaintext record: ${label}`));
           unique.add(yield* readUTF8(path, `plaintext record ${label}`));
         }
         yield* validate(() => {
           const entry = variant < 0 ? item : item.variants?.[variant];
-          if (!entry) throw new DotfilesError("missing record variant");
+          if (!entry) throw new RecordValidationError("missing record variant");
           if (unique.size === 2 && unique.has(entry.body)) unique.delete(entry.body);
           if (unique.size !== 1)
-            throw new DotfilesError(
+            throw new RecordValidationError(
               `plaintext copies for ${current.collection} record ${indexName(current.index)} contain conflicting edits`,
             );
           const body = unique.values().next().value;
           if (body === undefined)
-            throw new DotfilesError("missing plaintext record body");
+            throw new RecordValidationError("missing plaintext record body");
           entry.body = body;
         });
       }
@@ -395,7 +396,7 @@ function collectionsWithSourceBodies(v: Vault, value: CollectionSet) {
   });
 }
 
-function checkMaterialized(v: Vault, value: CollectionSet) {
+function checkMaterialized(v: Vault, value: Record<string, RecordItem[]>) {
   return Effect.gen(function* () {
     yield* requireUnpackedMarker(v);
     const sources = yield* validate(() => sourceFiles(v, value));
@@ -406,7 +407,7 @@ function checkMaterialized(v: Vault, value: CollectionSet) {
     yield* validateSearchIgnore(v, sources);
     if (!equalCollections(yield* collectionsWithSourceBodies(v, value), value))
       return yield* Effect.fail(
-        new DotfilesError(
+        new Error(
           "plaintext records differ from the encrypted vault, run `just records pack`",
         ),
       );
@@ -423,7 +424,7 @@ function concealSourceFiles(v: Vault, sources: SourceFile[]) {
         Buffer.compare(yield* fs.readFile(source.path), Buffer.from(source.body)) !== 0
       )
         return yield* Effect.fail(
-          new DotfilesError(
+          new Error(
             `refusing to remove unverified plaintext record: ${relative(v.repository, source.path)}`,
           ),
         );
@@ -461,9 +462,7 @@ function pruneSourceDirectories(v: Vault, paths: string[]) {
 
 function runGit(v: Vault, ...args: string[]) {
   return output(["git", "-C", v.repository, ...args], { stdin: "ignore" }).pipe(
-    Effect.mapError(
-      (cause) => new DotfilesError(`git command failed: ${cause.message}`),
-    ),
+    Effect.mapError((cause) => new Error(`git command failed: ${cause.message}`)),
   );
 }
 
@@ -498,7 +497,7 @@ function planLocalExcludes(v: Vault, paths: string[]) {
     const path = yield* localExcludePath(v);
     if (!(yield* isDirectory(dirname(path))))
       return yield* Effect.fail(
-        new DotfilesError(`git exclude directory does not exist: ${dirname(path)}`),
+        new Error(`git exclude directory does not exist: ${dirname(path)}`),
       );
     const [content, mode] = yield* readOptionalTextFile(path);
     return {
@@ -515,19 +514,17 @@ function validateLocalExcludes(v: Vault, paths: string[]) {
     const exclude = yield* localExcludePath(v);
     if (!(yield* isRegular(exclude)))
       return yield* Effect.fail(
-        new DotfilesError("missing local Git exclude file, run `just records unpack`"),
+        new Error("missing local Git exclude file, run `just records unpack`"),
       );
     const content = yield* fs.readFileString(exclude);
     if (content !== localExcludeBlock.replace(content, localExcludeEntries(v, paths)))
       return yield* Effect.fail(
-        new DotfilesError(
-          "local Git exclude block is stale, run `just records unpack`",
-        ),
+        new Error("local Git exclude block is stale, run `just records unpack`"),
       );
     yield* verifyGitExcludes(v, paths).pipe(
       Effect.mapError(
         () =>
-          new DotfilesError(
+          new Error(
             "plaintext records are not excluded from Git, run `just records unpack`",
           ),
       ),
@@ -559,12 +556,12 @@ function planSearchIgnore(v: Vault, sources: SourceFile[]) {
     );
     if (tracked.code === 0)
       return yield* Effect.fail(
-        new DotfilesError(`refusing to modify tracked ripgrep ignore file: ${label}`),
+        new Error(`refusing to modify tracked ripgrep ignore file: ${label}`),
       );
     yield* validateSourceParents(v.searchIgnore);
     if ((yield* pathExists(v.searchIgnore)) && !(yield* isRegular(v.searchIgnore)))
       return yield* Effect.fail(
-        new DotfilesError(`ripgrep ignore overlay must be a regular file: ${label}`),
+        new Error(`ripgrep ignore overlay must be a regular file: ${label}`),
       );
     const [content, mode] = yield* readOptionalTextFile(v.searchIgnore);
     return { body: searchIgnoreContent(v, content, sources), mode };
@@ -575,15 +572,11 @@ function validateSearchIgnore(v: Vault, sources: SourceFile[]) {
   return Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     if (!(yield* isRegular(v.searchIgnore)))
-      return yield* Effect.fail(
-        new DotfilesError("missing local ripgrep ignore overlay"),
-      );
+      return yield* Effect.fail(new Error("missing local ripgrep ignore overlay"));
     const content = yield* fs.readFileString(v.searchIgnore);
     if (content !== searchIgnoreContent(v, content, sources))
       return yield* Effect.fail(
-        new DotfilesError(
-          "local ripgrep ignore overlay is stale, run `just records unpack`",
-        ),
+        new Error("local ripgrep ignore overlay is stale, run `just records unpack`"),
       );
   });
 }
@@ -606,7 +599,7 @@ function writeMarker(v: Vault) {
     if (!(yield* pathExists(v.marker))) return yield* writePrivate(v.marker, content);
     if (!(yield* isRegular(v.marker)))
       return yield* Effect.fail(
-        new DotfilesError(`records marker must be a regular file: ${v.marker}`),
+        new Error(`records marker must be a regular file: ${v.marker}`),
       );
     yield* replaceTextFile(v.marker, content, privateFileMode);
     yield* fs.chmod(v.marker, privateFileMode);
@@ -617,7 +610,7 @@ function requireUnpackedMarker(v: Vault) {
   return Effect.gen(function* () {
     if (!(yield* isRegular(v.marker)))
       return yield* Effect.fail(
-        new DotfilesError("records are not unpacked, run `just records unpack` first"),
+        new Error("records are not unpacked, run `just records unpack` first"),
       );
     const content = yield* readUTF8(v.marker, "records marker");
     const marker = yield* validate(() => parseJSON(content, "records marker"));
@@ -626,14 +619,14 @@ function requireUnpackedMarker(v: Vault) {
       Object.keys(marker).some((key) => key !== "version") ||
       marker.version !== layoutVersion
     )
-      return yield* Effect.fail(new DotfilesError("unsupported records marker"));
+      return yield* Effect.fail(new Error("unsupported records marker"));
   });
 }
 
 function resolveEditorTarget(
   v: Vault,
   target: string,
-  value: CollectionSet,
+  value: Record<string, RecordItem[]>,
   home: string,
 ): string {
   const candidate = resolve(target);
@@ -649,7 +642,7 @@ function resolveEditorTarget(
       : target;
   for (const current of records(value))
     if (current.record.paths.includes(normalized)) return sourcePathFor(v, normalized);
-  throw new DotfilesError(`unknown record path: ${target}`);
+  throw new RecordValidationError(`unknown record path: ${target}`);
 }
 
 function readOptionalTextFile(path: string) {

@@ -1,5 +1,4 @@
 import { run } from "@dotfiles/core/commands";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { runMain } from "@dotfiles/core/runtime";
 import { Effect } from "effect";
 import { root } from "./paths.ts";
@@ -36,7 +35,7 @@ if (import.meta.main)
       const [name, ...args] = Bun.argv.slice(2);
       if (!name)
         return yield* Effect.fail(
-          new DotfilesError("Usage: bun tools/renovate/nix.ts PACKAGE [ARGUMENTS...]"),
+          new Error("Usage: bun tools/renovate/nix.ts PACKAGE [ARGUMENTS...]"),
         );
       yield* updateNixPackage(name, args);
     }),

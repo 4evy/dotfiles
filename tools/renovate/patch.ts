@@ -1,6 +1,5 @@
 import { join } from "node:path";
 import { output, run } from "@dotfiles/core/commands";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { writeIfChanged, writeJson } from "@dotfiles/core/files";
 import { download } from "@dotfiles/core/http";
 import { Effect, FileSystem, Schema } from "effect";
@@ -25,9 +24,7 @@ export const updateRenovatePatch = Effect.fn(function* () {
     .values()
     .filter(([name]) => name.startsWith(patchedPackagePrefix));
   if (!previousPatch || duplicate)
-    return yield* Effect.fail(
-      new DotfilesError("Expected one commits-only Renovate patch"),
-    );
+    return yield* Effect.fail(new Error("Expected one commits-only Renovate patch"));
   const [previous, patchPath] = previousPatch;
   if (previous === `${patchedPackagePrefix}${version}`) return;
 

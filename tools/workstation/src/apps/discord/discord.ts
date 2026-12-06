@@ -1,7 +1,7 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { run } from "@dotfiles/core/commands";
-import { DotfilesError, UsageError } from "@dotfiles/core/errors";
+import { UsageError } from "@dotfiles/core/errors";
 import { isExecutable, writeJson } from "@dotfiles/core/files";
 import { configHome } from "@dotfiles/core/paths";
 import { shellWords } from "@dotfiles/core/shell";
@@ -76,7 +76,7 @@ const configureGPU = Effect.fn("configureGPU")(function* (directory: string) {
   const settings = yield* Schema.decodeUnknownEffect(
     Schema.fromJsonString(settingsSchema),
   )(input).pipe(
-    Effect.mapError(() => new DotfilesError(`Invalid Discord settings JSON: ${path}`)),
+    Effect.mapError(() => new Error(`Invalid Discord settings JSON: ${path}`)),
   );
   yield* writeJson(
     path,
@@ -107,9 +107,7 @@ export const discord = Effect.fn("discord")(function* (args: string[]) {
   if (!parsed.success)
     return yield* Effect.fail(new UsageError(formatMessage(parsed.error)));
   if (process.platform === "darwin")
-    return yield* Effect.fail(
-      new DotfilesError("Discord on macOS is managed by Nixcord"),
-    );
+    return yield* Effect.fail(new Error("Discord on macOS is managed by Nixcord"));
   const fs = yield* FileSystem.FileSystem;
   const state = process.env.XDG_STATE_HOME ?? join(homedir(), ".local/state");
   const executable = yield* Effect.findFirst(
@@ -123,7 +121,7 @@ export const discord = Effect.fn("discord")(function* (args: string[]) {
   if (Option.isNone(executable)) {
     if (parsed.value.configureOnly) return 0;
     return yield* Effect.fail(
-      new DotfilesError("Nix-managed Discord was not found, run just nix"),
+      new Error("Nix-managed Discord was not found, run just nix"),
     );
   }
   const config = yield* configHome();
@@ -133,8 +131,7 @@ export const discord = Effect.fn("discord")(function* (args: string[]) {
   const text = (yield* fs.exists(path)) ? yield* fs.readFileString(path) : "";
   const flags = yield* Effect.try({
     try: () => shellWords(text),
-    catch: (error) =>
-      error instanceof DotfilesError ? error : new DotfilesError(String(error)),
+    catch: (error) => (error instanceof Error ? error : new Error(String(error))),
   });
   return (yield* run([executable.value, ...flags, ...args], { check: false })).code;
 });

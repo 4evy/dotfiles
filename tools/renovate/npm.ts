@@ -1,4 +1,3 @@
-import { DotfilesError } from "@dotfiles/core/errors";
 import { download } from "@dotfiles/core/http";
 import { Effect, FileSystem, Schema } from "effect";
 
@@ -21,8 +20,6 @@ export const downloadArchive = Effect.fn(function* (
   );
   const digest = Bun.CryptoHasher.hash(archiveIntegrityAlgorithm, archive, "base64");
   if (`${archiveIntegrityAlgorithm}-${digest}` !== dist.integrity)
-    return yield* Effect.fail(
-      new DotfilesError(`${name} archive integrity check failed`),
-    );
+    return yield* Effect.fail(new Error(`${name} archive integrity check failed`));
   return archive;
 });

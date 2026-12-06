@@ -1,7 +1,6 @@
 import { Database } from "bun:sqlite";
 import { join } from "node:path";
 import { output, run } from "@dotfiles/core/commands";
-import { DotfilesError } from "@dotfiles/core/errors";
 import policy from "@dotfiles/repo/data/macos/permissions";
 import { Effect, FileSystem } from "effect";
 import type { Client } from "../clients.ts";
@@ -39,7 +38,7 @@ const unixSeconds = () => Math.floor(Date.now() / millisecondsPerSecond);
 const attempt = <A>(action: () => A) =>
   Effect.try({
     try: action,
-    catch: (cause) => new DotfilesError(String(cause)),
+    catch: (cause) => new Error(String(cause)),
   });
 
 export const userDatabase = Effect.fn(function* (uid: string, home: string) {
@@ -61,9 +60,7 @@ export const userDatabase = Effect.fn(function* (uid: string, home: string) {
   }
   if (yield* fs.exists(traditional)) return traditional;
   return yield* Effect.fail(
-    new DotfilesError(
-      "No existing user TCC database found. Log in as the target user first",
-    ),
+    new Error("No existing user TCC database found. Log in as the target user first"),
   );
 });
 
@@ -132,7 +129,7 @@ export const inspect = Effect.fn(function* (
   const systemPath = yield* fs.realPath(policy.databases.system);
   if (systemPath === (yield* fs.realPath(userPath)))
     return yield* Effect.fail(
-      new DotfilesError("System and user TCC database paths resolve to the same file"),
+      new Error("System and user TCC database paths resolve to the same file"),
     );
   const baseline = yield* attempt(() => createBaseline(mode === "apply"));
 
@@ -239,7 +236,7 @@ const applyChanges = Effect.fn(function* (
           committed.length === 0
             ? "No TCC database committed"
             : `Already committed: ${committed.join(", ")}`;
-        return new DotfilesError(
+        return new Error(
           `${plan.path}: ${error.message}. ${previous}. Daemons not refreshed`,
         );
       }),
@@ -262,7 +259,7 @@ const refreshDaemons = Effect.fn(function* (committed: string[], uid: string) {
     const pids = yield* findDaemons(owner);
     if (pids.code !== 0 && pids.code !== pgrepNoMatches)
       return yield* Effect.fail(
-        new DotfilesError(
+        new Error(
           `TCC committed, but could not find the daemon for UID ${owner}: ${pids.stderr.trim()}`,
         ),
       );
@@ -271,7 +268,7 @@ const refreshDaemons = Effect.fn(function* (committed: string[], uid: string) {
       yield* run(["/bin/kill", "-TERM", ...values], { capture: true }).pipe(
         Effect.mapError(
           (error) =>
-            new DotfilesError(
+            new Error(
               `TCC committed, but daemon refresh failed for UID ${owner}: ${error.message}`,
             ),
         ),

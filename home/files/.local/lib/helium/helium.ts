@@ -7,7 +7,6 @@ import {
   ChildProcessSpawner,
   Config,
   Console,
-  Data,
   Effect,
   FileSystem,
   HttpClient,
@@ -39,9 +38,6 @@ const CacheEntry = Schema.fromJsonString(
 const decodeCacheEntry = Schema.decodeUnknownOption(CacheEntry);
 const BrowserMetadata = Schema.Struct({ "User-Agent": Schema.String });
 const decodeBrowserMetadata = HttpClientResponse.schemaBodyJson(BrowserMetadata);
-class HeliumError extends Data.TaggedError("HeliumError")<{
-  readonly message: string;
-}> {}
 
 const readBrowserVersion = Effect.fn(function* (launcher: string) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -65,17 +61,13 @@ const readBrowserVersion = Effect.fn(function* (launcher: string) {
       );
       if (code !== 0)
         return yield* Effect.fail(
-          new HeliumError({
-            message: `Helium version check failed${stderr.trim() ? `: ${stderr.trim()}` : ""}`,
-          }),
+          new Error(
+            `Helium version check failed${stderr.trim() ? `: ${stderr.trim()}` : ""}`,
+          ),
         );
       const version = stdout.trim();
       if (!version)
-        return yield* Effect.fail(
-          new HeliumError({
-            message: "Helium version check returned no output",
-          }),
-        );
+        return yield* Effect.fail(new Error("Helium version check returned no output"));
       return version;
     }),
   );
@@ -155,20 +147,16 @@ const probeUserAgent = Effect.fn(function* (launcher: string) {
         }),
         Effect.raceFirst(
           Effect.flatMap(browser.exitCode, (code) =>
-            Effect.fail(
-              new HeliumError({
-                message: `Helium exited with status ${code}`,
-              }),
-            ),
+            Effect.fail(new Error(`Helium exited with status ${code}`)),
           ),
         ),
         Effect.timeoutOrElse({
           duration: START_TIMEOUT_MS,
           orElse: () =>
             Effect.fail(
-              new HeliumError({
-                message: `Helium did not expose a DevTools port within ${START_TIMEOUT_MS / MS_PER_SECOND} seconds`,
-              }),
+              new Error(
+                `Helium did not expose a DevTools port within ${START_TIMEOUT_MS / MS_PER_SECOND} seconds`,
+              ),
             ),
         }),
       );
@@ -176,18 +164,12 @@ const probeUserAgent = Effect.fn(function* (launcher: string) {
         const response = yield* client.get(`http://127.0.0.1:${port}/json/version`);
         yield* HttpClientResponse.filterStatusOk(response).pipe(
           Effect.mapError(
-            () =>
-              new HeliumError({
-                message: `Helium DevTools returned HTTP ${response.status}`,
-              }),
+            () => new Error(`Helium DevTools returned HTTP ${response.status}`),
           ),
         );
         const metadata = yield* decodeBrowserMetadata(response).pipe(
           Effect.mapError(
-            () =>
-              new HeliumError({
-                message: "Helium DevTools did not return a user agent",
-              }),
+            () => new Error("Helium DevTools did not return a user agent"),
           ),
         );
         return metadata["User-Agent"];
@@ -211,9 +193,7 @@ runMain(
     const launcher = Bun.which("helium-browser");
     if (!launcher)
       return yield* Effect.fail(
-        new HeliumError({
-          message: "helium-browser is not installed or is missing from PATH",
-        }),
+        new Error("helium-browser is not installed or is missing from PATH"),
       );
     const browserVersion = yield* readBrowserVersion(launcher);
     const cacheHome = yield* Config.String("XDG_CACHE_HOME").pipe(

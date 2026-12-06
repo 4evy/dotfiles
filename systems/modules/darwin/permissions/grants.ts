@@ -1,4 +1,3 @@
-import { DotfilesError } from "@dotfiles/core/errors";
 import policy from "@dotfiles/repo/data/macos/permissions";
 import type { Client } from "./clients.ts";
 import {
@@ -84,7 +83,7 @@ function explicitProviderTargets(): Target[] {
       (type !== null && (!Number.isSafeInteger(type) || type < 0)) ||
       (requirementHex !== null && !/^(?:[0-9a-fA-F]{2})+$/.test(requirementHex))
     )
-      throw new DotfilesError(
+      throw new Error(
         `Invalid FileProviderDomain target: ${JSON.stringify(identifier)}`,
       );
     return {
@@ -134,7 +133,7 @@ function collectGrant(
 ) {
   const { service, client, clientType, target } = grantKey(grant);
   if (grant.target && (target === tccNoTarget || target === tccAnyTarget))
-    throw new DotfilesError(`Reserved TCC target: ${describeGrant(grant)}`);
+    throw new Error(`Reserved TCC target: ${describeGrant(grant)}`);
   // The native primary key excludes both signing requirements and target type
   const key = JSON.stringify([service, client, clientType, target]);
   const previous = plan.grants.getOrInsert(key, grant);
@@ -150,9 +149,7 @@ function collectGrant(
       grant.target?.requirement ?? null,
     )
   ) {
-    throw new DotfilesError(
-      `Conflicting TCC plan for ${describeGrant(grant)} in ${plan.path}`,
-    );
+    throw new Error(`Conflicting TCC plan for ${describeGrant(grant)} in ${plan.path}`);
   }
 }
 

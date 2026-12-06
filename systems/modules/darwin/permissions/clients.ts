@@ -1,6 +1,5 @@
 import { basename, isAbsolute, join, resolve } from "node:path";
 import { output, run } from "@dotfiles/core/commands";
-import { DotfilesError } from "@dotfiles/core/errors";
 import policy from "@dotfiles/repo/data/macos/permissions";
 import { Effect, FileSystem, Schema } from "effect";
 import { tccClientTypes } from "./schema.ts";
@@ -72,7 +71,7 @@ const identity = Effect.fn(function* (
   const expression = requirement.stdout.split("designated => ")[1]?.trim();
   if (!expression) {
     if (!requirement.stderr.includes("code object is not signed at all"))
-      return yield* Effect.fail(new DotfilesError(`No code identity: ${path}`));
+      return yield* Effect.fail(new Error(`No code identity: ${path}`));
     // Unsigned apps can only be trusted by executable path, not bundle ID
     const executable = bundle
       ? join(
@@ -107,7 +106,7 @@ const identity = Effect.fn(function* (
       ? requirement.stderr.match(/^Executable=(.+)$/m)?.[1]
       : (bundleIdentifier ?? path);
   if (!identifier)
-    return yield* Effect.fail(new DotfilesError(`No executable identity: ${path}`));
+    return yield* Effect.fail(new Error(`No executable identity: ${path}`));
   return {
     identifier,
     type: bundleIdentifier
@@ -138,7 +137,7 @@ const homebrewCasks = Effect.fn(function* (expand: ExpandPath, user: string) {
   for (const file of policy.applications.homebrew.brewfiles) {
     const manifest = expand(file);
     if (!(yield* fs.exists(manifest)))
-      return yield* Effect.fail(new DotfilesError(`Missing app manifest: ${manifest}`));
+      return yield* Effect.fail(new Error(`Missing app manifest: ${manifest}`));
     const casks = yield* output([
       ...brew,
       "bundle",

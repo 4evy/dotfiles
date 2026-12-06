@@ -1,5 +1,3 @@
-import { DotfilesError } from "@dotfiles/core/errors";
-
 class ShellLexer {
   readonly words: string[] = [];
   #word = "";
@@ -25,7 +23,7 @@ class ShellLexer {
   #escaped(text: string, index: number): number {
     const next = text[index + 1];
     if (next === undefined)
-      throw new DotfilesError("Flags end with an incomplete escape");
+      throw new SyntaxError("Flags end with an incomplete escape");
     this.#append(
       this.#quote && next !== this.#quote && next !== "\\" ? `\\${next}` : next,
     );
@@ -56,7 +54,7 @@ class ShellLexer {
   }
 
   finish(): string[] {
-    if (this.#quote) throw new DotfilesError("Flags contain an unclosed quote");
+    if (this.#quote) throw new SyntaxError("Flags contain an unclosed quote");
     this.#flush();
     return this.words;
   }

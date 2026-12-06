@@ -1,6 +1,5 @@
 import { join } from "node:path";
 import { output, run } from "@dotfiles/core/commands";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { writeJson } from "@dotfiles/core/files";
 import { runMain } from "@dotfiles/core/runtime";
 import { Effect, FileSystem, Schema } from "effect";
@@ -41,9 +40,7 @@ export const updateOmpDependencies = Effect.fn(function* () {
       if (!name.startsWith("@oh-my-pi/")) continue;
       const version = dependencies[name];
       if (!version)
-        return yield* Effect.fail(
-          new DotfilesError(`The AI runtime does not declare ${name}`),
-        );
+        return yield* Effect.fail(new Error(`The AI runtime does not declare ${name}`));
       values[name] = version;
     }
     updated[key] = values;

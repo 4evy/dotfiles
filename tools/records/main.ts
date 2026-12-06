@@ -1,4 +1,3 @@
-import { DotfilesError } from "@dotfiles/core/errors";
 import { type RuntimeServices, runMain } from "@dotfiles/core/runtime";
 import { or, seq } from "@optique/core/constructs";
 import { runParser } from "@optique/core/facade";
@@ -6,7 +5,7 @@ import { message } from "@optique/core/message";
 import { map, optional } from "@optique/core/modifiers";
 import { argument, command, constant, option } from "@optique/core/primitives";
 import { string } from "@optique/core/valueparser";
-import { Effect, Exit, type PlatformError } from "effect";
+import { Effect, Exit } from "effect";
 import { deploy } from "./deploy.ts";
 import { writeOutput } from "./files.ts";
 import {
@@ -20,9 +19,7 @@ import {
 import { Vault } from "./vault.ts";
 import { packWorkspace, unpackWorkspace } from "./workspace.ts";
 
-type Operation = (
-  vault: Vault,
-) => Effect.Effect<void, DotfilesError | PlatformError.PlatformError, RuntimeServices>;
+type Operation = (vault: Vault) => Effect.Effect<void, Error, RuntimeServices>;
 
 function selectOperation(args: string[]) {
   let stdout = "";
@@ -131,7 +128,7 @@ function selectOperation(args: string[]) {
 const main = Effect.gen(function* () {
   const selection = yield* Effect.try({
     try: () => selectOperation(process.argv.slice(2)),
-    catch: () => new DotfilesError("parse records command failed"),
+    catch: () => new Error("parse records command failed"),
   });
   if (selection.stdout) yield* writeOutput("stdout", selection.stdout);
   if (selection.stderr) yield* writeOutput("stderr", selection.stderr);

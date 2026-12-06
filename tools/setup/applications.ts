@@ -1,7 +1,6 @@
 #!/usr/bin/env bun
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { writeIfChanged } from "@dotfiles/core/files";
 import { runMain } from "@dotfiles/core/runtime";
 import rustdeskOptions from "@dotfiles/repo/data/rustdesk/options";
@@ -26,7 +25,7 @@ export const updateTomlOptions = Effect.fn(function* (
   const original = exists ? yield* fs.readFileString(path) : "";
   const parsed = yield* Effect.try({
     try: () => Bun.TOML.parse(original),
-    catch: (error) => new DotfilesError(`Invalid application TOML: ${error}`),
+    catch: (error) => new Error(`Invalid application TOML: ${error}`),
   });
   const config = yield* Schema.decodeUnknownEffect(object)(parsed);
   const options =
@@ -43,7 +42,7 @@ export const updateTomlOptions = Effect.fn(function* (
         ...config,
         options: { ...options, ...values },
       }),
-    catch: (error) => new DotfilesError(`Cannot serialize application TOML: ${error}`),
+    catch: (error) => new Error(`Cannot serialize application TOML: ${error}`),
   });
   yield* writeIfChanged(path, content, mode);
 });

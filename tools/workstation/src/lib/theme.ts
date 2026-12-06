@@ -1,4 +1,3 @@
-import { DotfilesError } from "@dotfiles/core/errors";
 import document from "@dotfiles/home/palette";
 import { Schema } from "effect";
 
@@ -18,6 +17,6 @@ export const palettes =
 
 export function color(palette: Palette, role: string): string {
   const value = palette[role];
-  if (!value) throw new DotfilesError(`Palette has no ${role} color`);
+  if (!value) throw new Error(`Palette has no ${role} color`);
   return value;
 }

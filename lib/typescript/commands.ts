@@ -1,7 +1,6 @@
 import { exitCode } from "@dotfiles/runtime/process";
-import { Duration, Effect, Stdio, Stream } from "effect";
+import { Cause, Duration, Effect, PlatformError, Stdio, Stream } from "effect";
 import { ChildProcess } from "effect/process";
-import { DotfilesError } from "./errors.ts";
 
 export type RunOptions = {
   check?: boolean;
@@ -22,15 +21,15 @@ export function requireCommands(...names: string[]) {
   return Effect.suspend(() => {
     const missing = names.find((name) => !Bun.which(name));
     return missing
-      ? Effect.fail(new DotfilesError(`Required command is not available: ${missing}`))
+      ? Effect.fail(new Error(`Required command is not available: ${missing}`))
       : Effect.void;
   });
 }
 
-function commandFailure(argv: readonly string[], result: CommandResult): DotfilesError {
+function commandFailure(argv: readonly string[], result: CommandResult): Error {
   const command = argv.values().map(shellQuote).join(" ");
   const details = result.stderr.trim() || result.stdout.trim();
-  return new DotfilesError(
+  return new Error(
     `Command failed (${result.code}): ${command}${details ? `\n${details}` : ""}`,
   );
 }
@@ -64,8 +63,7 @@ export function run(argv: readonly string[], options: RunOptions = {}) {
   const program = Effect.scoped(
     Effect.gen(function* () {
       const [command, ...args] = argv;
-      if (!command)
-        return yield* Effect.fail(new DotfilesError("run requires a command"));
+      if (!command) return yield* Effect.fail(new Error("run requires a command"));
       const stderr = options.stderr ?? (options.capture ? "pipe" : "inherit");
       const redirect = !options.capture && options.outputMode === "stderr";
       const child = yield* ChildProcess.make(
@@ -75,7 +73,7 @@ export function run(argv: readonly string[], options: RunOptions = {}) {
       ).pipe(
         // Bun can throw before the platform establishes its native error channel
         Effect.catchDefect((cause) =>
-          Effect.fail(new DotfilesError(`Could not run ${command}`, { cause })),
+          Effect.fail(new Error(`Could not run ${command}`, { cause })),
         ),
       );
       const stdout = options.capture
@@ -108,7 +106,7 @@ export function run(argv: readonly string[], options: RunOptions = {}) {
             duration: Duration.seconds(options.timeout),
             orElse: () =>
               Effect.fail(
-                new DotfilesError(
+                new Cause.TimeoutError(
                   `Command timed out after ${options.timeout} seconds: ${argv[0]}`,
                 ),
               ),
@@ -116,11 +114,9 @@ export function run(argv: readonly string[], options: RunOptions = {}) {
         );
   return timed.pipe(
     Effect.mapError((cause) =>
-      cause instanceof DotfilesError
-        ? cause
-        : new DotfilesError(`Could not run ${argv[0]}: ${cause.message}`, {
-            cause,
-          }),
+      PlatformError.isPlatformError(cause)
+        ? new Error(`Could not run ${argv[0]}: ${cause.message}`, { cause })
+        : cause,
     ),
   );
 }

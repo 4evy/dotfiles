@@ -1,6 +1,5 @@
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
-import { DotfilesError } from "@dotfiles/core/errors";
 import codexConfig from "@dotfiles/home/data/codex/config";
 import ompConfig from "@dotfiles/home/data/omp/config";
 import keybindings from "@dotfiles/home/data/omp/keybindings";
@@ -12,8 +11,6 @@ import {
   readJsonFile,
 } from "@dotfiles/home/schema";
 import { Effect, FileSystem, Predicate, Schema } from "effect";
-
-type Configuration = Record<string, unknown>;
 
 const privateDirectoryMode = 0o700;
 const privateFileMode = 0o600;
@@ -34,20 +31,23 @@ const ExportManifestSchema = Schema.Struct({
 const formats = {
   toml: {
     parse: Bun.TOML.parse,
-    stringify: (value: Configuration) => Bun.TOML.stringify(value),
+    stringify: (value: Record<string, unknown>) => Bun.TOML.stringify(value),
   },
   yaml: {
     parse: Bun.YAML.parse,
-    stringify: (value: Configuration) => Bun.YAML.stringify(value),
+    stringify: (value: Record<string, unknown>) => Bun.YAML.stringify(value),
   },
   json: {
     parse: JSON.parse,
-    stringify: (value: Configuration) =>
+    stringify: (value: Record<string, unknown>) =>
       `${JSON.stringify(value, null, jsonIndentSpaces)}\n`,
   },
 };
 
-function merge(left: Configuration, right: Configuration): Configuration {
+function merge(
+  left: Record<string, unknown>,
+  right: Record<string, unknown>,
+): Record<string, unknown> {
   for (const [key, value] of Object.entries(right)) {
     const previous = left[key];
     left[key] =
@@ -63,9 +63,11 @@ type ConfigRule = {
   preserveCurrent?: boolean;
   onlyIfCurrentExists?: boolean;
   // Shallow replacements in the export, before merging with current state
-  managedOverrides?: Configuration;
+  managedOverrides?: Record<string, unknown>;
   // Deep-merged last, after both current state and the managed export
-  overrides?: Configuration | ((managed: Configuration) => Configuration);
+  overrides?:
+    | Record<string, unknown>
+    | ((managed: Record<string, unknown>) => Record<string, unknown>);
 };
 
 // Native-shaped preferences live in home/data, while merge policy stays here
@@ -118,7 +120,7 @@ const readConfiguration = Effect.fn("readAiConfiguration")(function* (
   const text = yield* fs.readFileString(path);
   const value = yield* Effect.try({
     try: () => formats[format].parse(text) as unknown,
-    catch: (error) => new DotfilesError(`Invalid AI configuration ${path}: ${error}`),
+    catch: (error) => new Error(`Invalid AI configuration ${path}: ${error}`),
   });
   return yield* Schema.decodeUnknownEffect(ConfigurationSchema)(
     emptyIfNull && value == null ? {} : value,
@@ -148,8 +150,7 @@ const renderConfiguration = Effect.fn("renderAiConfiguration")(function* (
   return yield* Effect.try({
     try: () =>
       formats[rule.format].stringify(overrides ? merge(config, overrides) : config),
-    catch: (error) =>
-      new DotfilesError(`Could not render AI configuration ${path}: ${error}`),
+    catch: (error) => new Error(`Could not render AI configuration ${path}: ${error}`),
   });
 });
 
@@ -165,7 +166,7 @@ const prepareExportedFile = Effect.fn("prepareExportedAiFile")(function* (
     file.path.split("/").some((part) => ["", ".", ".."].includes(part))
   )
     return yield* Effect.fail(
-      new DotfilesError("The AI config export contains an invalid destination"),
+      new Error("The AI config export contains an invalid destination"),
     );
   const target = join(destination, file.path);
   yield* fs.makeDirectory(dirname(target), {

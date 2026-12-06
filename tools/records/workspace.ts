@@ -1,5 +1,4 @@
 import { basename, dirname, join, resolve } from "node:path";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { Effect, FileSystem } from "effect";
 import {
   isDirectory,
@@ -8,12 +7,12 @@ import {
   marshalPrettyJSON,
   parseJSONObject,
   pathExists,
+  RecordValidationError,
   readUTF8,
   validate,
   writePrivate,
 } from "./files.ts";
 import {
-  type CollectionSet,
   collectionNames,
   decodeRecord,
   equalCollections,
@@ -88,19 +87,19 @@ function prepareDestination(v: Vault, destination: string) {
         !(yield* directoryEmpty(path).pipe(Effect.orElseSucceed(() => false)))
       )
         return yield* Effect.fail(
-          new DotfilesError(`workspace must be an empty directory: ${path}`),
+          new Error(`workspace must be an empty directory: ${path}`),
         );
       return { root: yield* existingWorkspace(v, path), created: false };
     }
     if (!(yield* isDirectory(dirname(path))))
       return yield* Effect.fail(
-        new DotfilesError(`workspace parent does not exist: ${dirname(path)}`),
+        new Error(`workspace parent does not exist: ${dirname(path)}`),
       );
     const parent = yield* fs.realPath(dirname(path));
     const root = join(parent, basename(path));
     if (isWithin(v.repository, root))
       return yield* Effect.fail(
-        new DotfilesError("plaintext workspaces must be outside the repository"),
+        new Error("plaintext workspaces must be outside the repository"),
       );
     return { root, created: true };
   });
@@ -112,28 +111,20 @@ export function existingWorkspace(v: Vault, source: string) {
     let path = resolve(source);
     const info = yield* fs
       .lstat(path)
-      .pipe(
-        Effect.mapError(
-          () => new DotfilesError(`workspace is not a directory: ${path}`),
-        ),
-      );
+      .pipe(Effect.mapError(() => new Error(`workspace is not a directory: ${path}`)));
     if (info.type === "SymbolicLink")
-      return yield* Effect.fail(
-        new DotfilesError(`workspace must not be a symlink: ${path}`),
-      );
+      return yield* Effect.fail(new Error(`workspace must not be a symlink: ${path}`));
     if (info.type !== "Directory")
-      return yield* Effect.fail(
-        new DotfilesError(`workspace is not a directory: ${path}`),
-      );
+      return yield* Effect.fail(new Error(`workspace is not a directory: ${path}`));
     path = yield* fs.realPath(path);
     if (isWithin(v.repository, path))
       return yield* Effect.fail(
-        new DotfilesError("plaintext workspaces must be outside the repository"),
+        new Error("plaintext workspaces must be outside the repository"),
       );
     const resolvedInfo = yield* fs.lstat(path);
     if ((resolvedInfo.mode & groupAndOtherPermissionBits) !== 0)
       return yield* Effect.fail(
-        new DotfilesError("workspace permissions must not grant group or other access"),
+        new Error("workspace permissions must not grant group or other access"),
       );
     return path;
   });
@@ -141,7 +132,10 @@ export function existingWorkspace(v: Vault, source: string) {
 
 type WorkspaceEntry = { path: string; body?: string };
 
-function planWorkspace(root: string, value: CollectionSet): WorkspaceEntry[] {
+function planWorkspace(
+  root: string,
+  value: Record<string, RecordItem[]>,
+): WorkspaceEntry[] {
   validateCollections(value);
   const plan: WorkspaceEntry[] = [
     {
@@ -153,7 +147,7 @@ function planWorkspace(root: string, value: CollectionSet): WorkspaceEntry[] {
     const collectionRoot = join(root, collection);
     plan.push({ path: collectionRoot });
     const items = value[collection];
-    if (!items) throw new DotfilesError(`missing collection: ${collection}`);
+    if (!items) throw new RecordValidationError(`missing collection: ${collection}`);
     for (const [index, item] of items.entries()) {
       const recordRoot = join(collectionRoot, indexName(index));
       const metadata = {
@@ -188,7 +182,7 @@ function writeWorkspacePlan(plan: WorkspaceEntry[]) {
   });
 }
 
-export function writeWorkspace(root: string, value: CollectionSet) {
+export function writeWorkspace(root: string, value: Record<string, RecordItem[]>) {
   return validate(() => planWorkspace(root, value)).pipe(
     Effect.flatMap(writeWorkspacePlan),
   );
@@ -202,20 +196,20 @@ export function readWorkspace(root: string) {
     const format = yield* parseJSONObject(formatPath, "workspace format");
     if (Object.keys(format).some((key) => key !== "collections" && key !== "version"))
       return yield* Effect.fail(
-        new DotfilesError("workspace format is not valid JSON (unknown field)"),
+        new Error("workspace format is not valid JSON (unknown field)"),
       );
     if (
       format.version !== formatVersion ||
       !Array.isArray(format.collections) ||
       !equalNames(format.collections, collectionNames)
     )
-      return yield* Effect.fail(new DotfilesError("unsupported workspace format"));
-    const result: CollectionSet = {};
+      return yield* Effect.fail(new Error("unsupported workspace format"));
+    const result: Record<string, RecordItem[]> = {};
     for (const collection of collectionNames) {
       const collectionRoot = join(root, collection);
       if (!(yield* isDirectory(collectionRoot)))
         return yield* Effect.fail(
-          new DotfilesError(`missing collection directory: ${collection}`),
+          new Error(`missing collection directory: ${collection}`),
         );
       const entries = (yield* fs.readDirectory(collectionRoot)).sort();
       const items: RecordItem[] = [];
@@ -223,7 +217,7 @@ export function readWorkspace(root: string) {
         const recordRoot = join(collectionRoot, name);
         if (name !== indexName(index) || !(yield* isDirectory(recordRoot)))
           return yield* Effect.fail(
-            new DotfilesError(
+            new Error(
               `${collection} record directories must be contiguous and zero-padded`,
             ),
           );
@@ -246,9 +240,7 @@ function readWorkspaceRecord(root: string, collection: string, index: number) {
     );
     const bodyPath = join(root, bodyFilename);
     if (!(yield* isRegular(bodyPath)))
-      return yield* Effect.fail(
-        new DotfilesError(`${label} body must be a regular file`),
-      );
+      return yield* Effect.fail(new Error(`${label} body must be a regular file`));
     metadata.body = yield* readUTF8(bodyPath, `${label} body`);
     return yield* validate(() => decodeRecord(metadata, collection, index));
   });
@@ -259,7 +251,7 @@ function assertEntries(directory: string, expected: readonly string[]) {
     const fs = yield* FileSystem.FileSystem;
     if (!equalNames(yield* fs.readDirectory(directory), expected))
       return yield* Effect.fail(
-        new DotfilesError(`unexpected files in protected workspace: ${directory}`),
+        new Error(`unexpected files in protected workspace: ${directory}`),
       );
   });
 }
@@ -278,13 +270,13 @@ export function directoryEmpty(path: string) {
 
 export function validateEditTarget(collection: string, index: string): void {
   if (index !== "" && collection === "")
-    throw new DotfilesError("an index requires a collection");
+    throw new RecordValidationError("an index requires a collection");
   if (collection !== "" && !collectionNames.includes(collection))
-    throw new DotfilesError(`unknown collection: ${collection}`);
+    throw new RecordValidationError(`unknown collection: ${collection}`);
   if (index === "") return;
   if (/^[+-]?\d+$/.test(index)) {
     const value = BigInt(index);
     if (value >= 0n && value <= maxRecordIndex) return;
   }
-  throw new DotfilesError("record index must be a non-negative integer");
+  throw new RecordValidationError("record index must be a non-negative integer");
 }

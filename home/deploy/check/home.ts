@@ -1,7 +1,6 @@
 #!/usr/bin/env bun
 import { basename, extname, isAbsolute, join, resolve } from "node:path";
 import { run } from "@dotfiles/core/commands";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { type RuntimeServices, runMain } from "@dotfiles/core/runtime";
 import { buildHjemOutput } from "@dotfiles/home/nix";
 import { HooksSchema, ManifestSchema, readJsonFile } from "@dotfiles/home/schema";
@@ -18,7 +17,7 @@ const HJEM_HOOK_PREFIX = "hjem-hook-";
 type Validator = (
   contents: string,
   path: string,
-) => Effect.Effect<unknown, DotfilesError, RuntimeServices>;
+) => Effect.Effect<unknown, Error, RuntimeServices>;
 const bash: Validator = (_, path) => run(["bash", "-n", path], { cwd: repository });
 const zsh: Validator = (_, path) => run(["zsh", "-n", path], { cwd: repository });
 const transpiler = new Bun.Transpiler();
@@ -28,7 +27,7 @@ const syntax =
   (contents) =>
     Effect.try({
       try: () => parse(contents),
-      catch: (error) => new DotfilesError(String(error)),
+      catch: (error) => new Error(String(error)),
     });
 const transpile = (loader: Bun.JavaScriptLoader) =>
   syntax((contents) => transpiler.transformSync(contents, loader));
@@ -101,10 +100,9 @@ const checkGeneratedFile = Effect.fn("checkGeneratedFile")(function* (
   yield* validate(contents, source).pipe(
     Effect.mapError(
       (cause) =>
-        new DotfilesError(
-          `Generated Hjem target: ${target} from ${source} (${platform})`,
-          { cause },
-        ),
+        new Error(`Generated Hjem target: ${target} from ${source} (${platform})`, {
+          cause,
+        }),
     ),
   );
   return true;

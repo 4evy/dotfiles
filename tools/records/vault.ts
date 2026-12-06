@@ -1,6 +1,5 @@
 import { basename, dirname, join, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { exitCode } from "@dotfiles/runtime/process";
 import { Effect, FileSystem, Predicate, Stream } from "effect";
 import { ChildProcess } from "effect/process";
@@ -10,6 +9,7 @@ import {
   isRegular,
   marshalJSON,
   parseJSON,
+  RecordValidationError,
   replaceTextFile,
   validate,
   writeOutput,
@@ -42,15 +42,13 @@ export interface RecordItem {
   variants?: RecordVariant[];
 }
 
-export type CollectionSet = Record<string, RecordItem[]>;
-
 export interface RecordRef {
   collection: string;
   index: number;
   record: RecordItem;
 }
 
-export function* records(value: CollectionSet): Generator<RecordRef> {
+export function* records(value: Record<string, RecordItem[]>): Generator<RecordRef> {
   for (const collection of collectionNames) {
     for (const [index, record] of (value[collection] ?? []).entries()) {
       yield { collection, index, record };
@@ -117,7 +115,7 @@ export function decodeRecord(
   const schema = Object.hasOwn(collectionSchemas, collection)
     ? collectionSchemas[collection]
     : undefined;
-  if (!schema) throw new DotfilesError(`unknown collection: ${collection}`);
+  if (!schema) throw new RecordValidationError(`unknown collection: ${collection}`);
   const result = v.safeParse(schema, value, { abortEarly: true });
   if (!result.success) {
     // Report schema paths and constraints, never private values or messages
@@ -125,7 +123,9 @@ export function decodeRecord(
     const location =
       failure.type === "strict_object" ? failure.path?.slice(0, -1) : failure.path;
     const path = location?.map((item) => String(item.key)).join("/") ?? "";
-    throw new DotfilesError(`${label} invalid field /${path} (${failure.type})`);
+    throw new RecordValidationError(
+      `${label} invalid field /${path} (${failure.type})`,
+    );
   }
   return result.output;
 }
@@ -135,7 +135,7 @@ function validateVariants(record: RecordItem, collection: string, index: number)
   for (const variant of record.variants ?? []) {
     const selector = `${variant.system}\0${variant.hostname ?? ""}`;
     if (selectors.has(selector)) {
-      throw new DotfilesError(
+      throw new RecordValidationError(
         `${recordLabel(collection, index)} has duplicate platform variants`,
       );
     }
@@ -143,34 +143,37 @@ function validateVariants(record: RecordItem, collection: string, index: number)
   }
 }
 
-export function validateCollections(value: CollectionSet): void {
+export function validateCollections(value: Record<string, RecordItem[]>): void {
   const keys = Object.keys(value);
   if (
     keys.length !== collectionNameSet.size ||
     keys.some((key) => !collectionNameSet.has(key))
   ) {
-    throw new DotfilesError(
+    throw new RecordValidationError(
       `manifest must contain exactly ${collectionNames.join(", ")}`,
     );
   }
   for (const collection of collectionNames) {
     const items = value[collection];
     if (!Array.isArray(items))
-      throw new DotfilesError(`${collection} manifest must be an array`);
+      throw new RecordValidationError(`${collection} manifest must be an array`);
     const targets = new Set<string>();
     for (const [index, item] of items.entries()) {
       const record = decodeRecord(item, collection, index);
       validateVariants(record, collection, index);
       for (const target of record.paths) {
         if (targets.has(target))
-          throw new DotfilesError(`${collection} destinations must be unique`);
+          throw new RecordValidationError(`${collection} destinations must be unique`);
         targets.add(target);
       }
     }
   }
 }
 
-export function equalCollections(left: CollectionSet, right: CollectionSet): boolean {
+export function equalCollections(
+  left: Record<string, RecordItem[]>,
+  right: Record<string, RecordItem[]>,
+): boolean {
   const keys = Object.keys(left);
   if (keys.length !== Object.keys(right).length) return false;
   return keys.every((collection) => {
@@ -197,7 +200,7 @@ export function equalCollections(left: CollectionSet, right: CollectionSet): boo
   });
 }
 
-export function recordCount(value: CollectionSet): number {
+export function recordCount(value: Record<string, RecordItem[]>): number {
   return Object.values(value).reduce((count, items) => count + items.length, 0);
 }
 
@@ -243,7 +246,7 @@ export class Vault {
         .realPath(configured ?? (yield* defaultRepository()))
         .pipe(
           Effect.map(resolve),
-          Effect.mapError(() => new DotfilesError("resolve records repository failed")),
+          Effect.mapError(() => new Error("resolve records repository failed")),
         );
       return new Vault({
         repository,
@@ -278,21 +281,21 @@ export class Vault {
       return yield* validate(() => {
         const items = parseJSON(output, "encrypted manifest");
         if (!Predicate.isObject(items))
-          throw new DotfilesError("encrypted manifest must be an object");
-        const result: CollectionSet = {};
+          throw new RecordValidationError("encrypted manifest must be an object");
+        const result: Record<string, RecordItem[]> = {};
         for (const collection of collectionNames) {
           if (!Object.hasOwn(items, collection))
-            throw new DotfilesError(
+            throw new RecordValidationError(
               `encrypted manifest is missing a collection (${collection})`,
             );
           const manifest = items[collection];
           if (typeof manifest !== "string")
-            throw new DotfilesError(
+            throw new RecordValidationError(
               `encrypted ${collection} manifest must be a string`,
             );
           const rawRecords = parseJSON(manifest, "encrypted manifest");
           if (!Array.isArray(rawRecords))
-            throw new DotfilesError(`${collection} manifest must be an array`);
+            throw new RecordValidationError(`${collection} manifest must be an array`);
           result[collection] = rawRecords.map((record, index) =>
             decodeRecord(record, collection, index),
           );
@@ -303,7 +306,7 @@ export class Vault {
     });
   }
 
-  packCollections(value: CollectionSet) {
+  packCollections(value: Record<string, RecordItem[]>) {
     return Effect.gen({ self: this }, function* () {
       const encoded = yield* validate(() => {
         validateCollections(value);
@@ -323,7 +326,7 @@ export class Vault {
     });
   }
 
-  private replaceVault(encodedItems: string, expected: CollectionSet) {
+  private replaceVault(encodedItems: string, expected: Record<string, RecordItem[]>) {
     return Effect.scoped(
       Effect.gen({ self: this }, function* () {
         const fs = yield* FileSystem.FileSystem;
@@ -351,9 +354,7 @@ export class Vault {
         );
         const roundTrip = yield* this.decryptCollections(scratch);
         if (!equalCollections(roundTrip, expected))
-          return yield* Effect.fail(
-            new DotfilesError("encrypted vault did not round-trip"),
-          );
+          return yield* Effect.fail(new Error("encrypted vault did not round-trip"));
         yield* replaceTextFile(this.file, yield* fs.readFile(scratch), info.mode);
       }),
     );
@@ -397,25 +398,23 @@ export class Vault {
           // SOPS diagnostics can contain malformed decrypted values
           stderr: "ignore",
         }).pipe(
-          Effect.catchDefect(() =>
-            Effect.fail(new DotfilesError("sops command failed")),
-          ),
+          Effect.catchDefect(() => Effect.fail(new Error("sops command failed"))),
         );
         const result = yield* Effect.all(
           { code: exitCode(child), chunks: Stream.runCollect(child.stdout) },
           { concurrency: "unbounded" },
         );
         if (result.code !== 0)
-          return yield* Effect.fail(new DotfilesError("sops command failed"));
+          return yield* Effect.fail(new Error("sops command failed"));
         return yield* Effect.try({
           try: () =>
             new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
               Buffer.concat(result.chunks),
             ),
-          catch: () => new DotfilesError("sops command failed"),
+          catch: () => new Error("sops command failed"),
         });
       }),
-    ).pipe(Effect.mapError(() => new DotfilesError("sops command failed")));
+    ).pipe(Effect.mapError(() => new Error("sops command failed")));
   }
 }
 

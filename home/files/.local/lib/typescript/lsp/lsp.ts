@@ -1,7 +1,6 @@
 import {
   ChildProcess,
   ChildProcessSpawner,
-  Data,
   Effect,
   exitCode,
   Option,
@@ -89,12 +88,7 @@ export class DiagnosticFilter<E = never, R = never> {
     });
 }
 
-class LspError extends Data.TaggedError("LspError")<{
-  readonly message: string;
-  readonly cause?: unknown;
-}> {}
-const protocolError = (cause: unknown) =>
-  new LspError({ message: String(cause), cause });
+const protocolError = (cause: unknown) => new Error(String(cause), { cause });
 
 function asBuffer(bytes: Uint8Array): Buffer {
   return Buffer.isBuffer(bytes)

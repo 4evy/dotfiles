@@ -2,7 +2,6 @@
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { run } from "@dotfiles/core/commands";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { writeIfChanged } from "@dotfiles/core/files";
 import { runMain } from "@dotfiles/core/runtime";
 import { object } from "@optique/core/constructs";
@@ -57,9 +56,7 @@ export const readSlices = Effect.fn(function* (sliceDir: string) {
     .filter((entry) => entry.endsWith(".py"))
     .sort();
   if (entries.length === 0)
-    return yield* Effect.fail(
-      new DotfilesError(`No Toshy slice files found in ${sliceDir}`),
-    );
+    return yield* Effect.fail(new Error(`No Toshy slice files found in ${sliceDir}`));
   const slices: Record<string, string> = {};
   for (const entry of entries) {
     const content = yield* fs.readFileString(join(sliceDir, entry));
@@ -90,19 +87,17 @@ export const mergeSlices = Effect.fn(function* (
   const resetSlices = options.resetSlices ?? [];
   if (resetSlices.length > 0) {
     if (options.upstreamConfig === undefined)
-      return yield* Effect.fail(
-        new DotfilesError("--reset-slice requires --upstream-config"),
-      );
+      return yield* Effect.fail(new Error("--reset-slice requires --upstream-config"));
     const upstreamSlices = extractSlices(options.upstreamConfig);
     for (const name of resetSlices) {
       if (Object.hasOwn(replacements, name))
         return yield* Effect.fail(
-          new DotfilesError(`Slice ${name} cannot be both reset and dotfiles-managed`),
+          new Error(`Slice ${name} cannot be both reset and dotfiles-managed`),
         );
       const upstreamSlice = upstreamSlices[name];
       if (upstreamSlice === undefined)
         return yield* Effect.fail(
-          new DotfilesError(`Upstream config is missing Toshy slice: ${name}`),
+          new Error(`Upstream config is missing Toshy slice: ${name}`),
         );
       replacements[name] = upstreamSlice;
     }
@@ -123,9 +118,7 @@ export const mergeSlices = Effect.fn(function* (
     .sort();
   if (missing.length > 0)
     return yield* Effect.fail(
-      new DotfilesError(
-        `Config is missing Toshy slice marker(s): ${missing.join(", ")}`,
-      ),
+      new Error(`Config is missing Toshy slice marker(s): ${missing.join(", ")}`),
     );
   return merged;
 });
@@ -257,7 +250,7 @@ export const provisionToshy = Effect.fn(function* () {
     });
   if ((yield* statIfExists(runtime))?.type !== "Directory")
     return yield* Effect.fail(
-      new DotfilesError("Rebuild NixOS before provisioning Toshy's user files"),
+      new Error("Rebuild NixOS before provisioning Toshy's user files"),
     );
 
   const source = join(runtime, "share/toshy/source");
@@ -331,7 +324,7 @@ export const provisionToshy = Effect.fn(function* () {
     !(yield* fs.readLink(device)).startsWith("/dev/input/event")
   )
     return yield* Effect.fail(
-      new DotfilesError("Kanata has not published its virtual input device"),
+      new Error("Kanata has not published its virtual input device"),
     );
 });
 

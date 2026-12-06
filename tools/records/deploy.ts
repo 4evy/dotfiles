@@ -1,25 +1,19 @@
 import { homedir, hostname } from "node:os";
 import { dirname, isAbsolute, join, normalize, resolve } from "node:path";
-import { DotfilesError } from "@dotfiles/core/errors";
-import { Effect, FileSystem } from "effect";
+import { Effect, FileSystem, PlatformError } from "effect";
 import {
   isWithin,
   marshalJSON,
   parseJSONObject,
   pathExists,
   pathInfo,
+  RecordValidationError,
   replaceTextFile,
   validate,
   validateDirectoryChain,
   validatePathOverlaps,
 } from "./files.ts";
-import {
-  type CollectionSet,
-  type RecordItem,
-  records,
-  type Vault,
-  validRelativePath,
-} from "./vault.ts";
+import { type RecordItem, records, type Vault, validRelativePath } from "./vault.ts";
 
 const deploymentManifestVersion = 3;
 const deploymentManifestFilename = ".manifest.json";
@@ -52,9 +46,7 @@ export function deploy(v: Vault, directory = "") {
     const root = resolve(directory || join(state, "hjem", "records"));
     if (isWithin("/nix/store", root) || isWithin(v.repository, root))
       return yield* Effect.fail(
-        new DotfilesError(
-          "runtime records must stay outside the repository and Nix store",
-        ),
+        new Error("runtime records must stay outside the repository and Nix store"),
       );
     const value = yield* v.decryptCollections();
     const system =
@@ -85,7 +77,7 @@ export function deploy(v: Vault, directory = "") {
 }
 
 function planDeployment(
-  value: CollectionSet,
+  value: Record<string, RecordItem[]>,
   root: string,
   home: string,
   system: string,
@@ -103,11 +95,11 @@ function planDeployment(
     const mode = item.executable ? privateExecutableMode : privateFileMode;
     for (const target of item.paths) {
       if (!validRelativePath(target)) {
-        throw new DotfilesError("record target must be a safe relative path");
+        throw new RecordValidationError("record target must be a safe relative path");
       }
       const path = join(root, target);
       if (destinations.has(path)) {
-        throw new DotfilesError("runtime record destinations must not overlap");
+        throw new RecordValidationError("runtime record destinations must not overlap");
       }
       destinations.add(path);
       files.push({ path, body, mode });
@@ -133,7 +125,7 @@ function privateDirectory(path: string) {
     yield* fs.makeDirectory(path, { recursive: true, mode: privateDirectoryMode });
     if ((yield* fs.realPath(path)) !== path)
       return yield* Effect.fail(
-        new DotfilesError("runtime record directories must not contain symlinks"),
+        new Error("runtime record directories must not contain symlinks"),
       );
     yield* fs.chmod(path, privateDirectoryMode);
   });
@@ -142,9 +134,7 @@ function privateDirectory(path: string) {
 function privateSubdirectories(root: string, path: string) {
   return Effect.gen(function* () {
     if (!isWithin(root, path))
-      return yield* Effect.fail(
-        new DotfilesError("runtime record directory escapes its root"),
-      );
+      return yield* Effect.fail(new Error("runtime record directory escapes its root"));
     const directories: string[] = [];
     for (let current = path; current !== root; current = dirname(current))
       directories.push(current);
@@ -162,14 +152,12 @@ function validateDeploymentDirectory(path: string) {
 function validateDeploymentFile(root: string, path: string) {
   return Effect.gen(function* () {
     if (path === root || !isWithin(root, path))
-      return yield* Effect.fail(
-        new DotfilesError("runtime record path escapes its root"),
-      );
+      return yield* Effect.fail(new Error("runtime record path escapes its root"));
     yield* validateDeploymentDirectory(dirname(path));
     const info = yield* pathInfo(path);
     if (info !== undefined && info.type !== "File")
       return yield* Effect.fail(
-        new DotfilesError(`runtime record destination must be a regular file: ${path}`),
+        new Error(`runtime record destination must be a regular file: ${path}`),
       );
   });
 }
@@ -188,9 +176,9 @@ function validateDeployment(root: string, manifestPath: string, plan: Deployment
       "previous runtime records manifest",
     ).pipe(
       Effect.mapError((error) =>
-        error instanceof DotfilesError
-          ? new DotfilesError("invalid previous runtime records manifest")
-          : error,
+        PlatformError.isPlatformError(error)
+          ? error
+          : new Error("invalid previous runtime records manifest"),
       ),
     );
     const sources = yield* validate(() => previousSources(previous, manifestPath));
@@ -208,9 +196,9 @@ function previousSources(
     (previous.version !== undefined && !Number.isInteger(previous.version)) ||
     (previous.files != null && !Array.isArray(previous.files))
   )
-    throw new DotfilesError("invalid previous runtime records manifest");
+    throw new RecordValidationError("invalid previous runtime records manifest");
   if (previous.version !== deploymentManifestVersion)
-    throw new DotfilesError("unsupported previous runtime records manifest");
+    throw new RecordValidationError("unsupported previous runtime records manifest");
   const seen = new Set<string>();
   for (const entry of (previous.files ?? []) as unknown[]) {
     if (
@@ -222,7 +210,7 @@ function previousSources(
       ) ||
       Object.values(entry).some((field) => typeof field !== "string")
     )
-      throw new DotfilesError("invalid previous runtime records manifest");
+      throw new RecordValidationError("invalid previous runtime records manifest");
     const old = entry as Record<string, string>;
     const source = old.source ?? "";
     if (
@@ -232,7 +220,7 @@ function previousSources(
       source === manifestPath ||
       seen.has(source)
     )
-      throw new DotfilesError("invalid previous runtime records source");
+      throw new RecordValidationError("invalid previous runtime records source");
     seen.add(source);
   }
   return [...seen];

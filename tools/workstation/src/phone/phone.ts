@@ -3,7 +3,6 @@ import { networkInterfaces } from "node:os";
 import { dirname } from "node:path";
 import type { CommandResult } from "@dotfiles/core/commands";
 import { requireCommands, run } from "@dotfiles/core/commands";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { ensureDirectory, writeJson } from "@dotfiles/core/files";
 import { cachePath } from "@dotfiles/core/paths";
 import { Console, Effect, FileSystem, Schema } from "effect";
@@ -63,16 +62,16 @@ const resolveTailscaleIP = Effect.fn("resolveTailscaleIP")(function* (name: stri
   });
   if (result.code !== 0)
     return yield* Effect.fail(
-      new DotfilesError(`Tailscale IP lookup failed: ${detail(result)}`),
+      new Error(`Tailscale IP lookup failed: ${detail(result)}`),
     );
   const addresses = yield* Effect.try({
     try: () => result.stdout.trim().split(/\r?\n/).filter(Boolean).map(normalizeIP),
-    catch: () => new DotfilesError("Tailscale IP lookup returned invalid data"),
+    catch: () => new Error("Tailscale IP lookup returned invalid data"),
   });
   const address = addresses.find(isIPv4) ?? addresses[0];
   if (!address)
     return yield* Effect.fail(
-      new DotfilesError(`Tailscale did not report a valid IP for ${name}`),
+      new Error(`Tailscale did not report a valid IP for ${name}`),
     );
   return address;
 });
@@ -186,10 +185,10 @@ const openPorts = Effect.fn("openPhonePorts")(function* (xml: string) {
           ["nmaprun.host", "nmaprun.host.ports.port"].includes(path.toString()),
       }).parse(xml);
     },
-    catch: () => new DotfilesError("Invalid Nmap scan output"),
+    catch: () => new Error("Invalid Nmap scan output"),
   });
   const scan = yield* Schema.decodeUnknownEffect(scanSchema)(parsed).pipe(
-    Effect.mapError(() => new DotfilesError("Invalid Nmap scan output")),
+    Effect.mapError(() => new Error("Invalid Nmap scan output")),
   );
   const ports = new Set<number>();
   for (const host of scan.nmaprun?.host ?? [])
@@ -197,7 +196,7 @@ const openPorts = Effect.fn("openPhonePorts")(function* (xml: string) {
       if (port.protocol === "tcp" && port.state?.state === "open")
         ports.add(
           yield* Schema.decodeUnknownEffect(portNumberSchema)(port.portid).pipe(
-            Effect.mapError(() => new DotfilesError("Invalid Nmap scan output")),
+            Effect.mapError(() => new Error("Invalid Nmap scan output")),
           ),
         );
   return [...ports];
@@ -222,7 +221,7 @@ const scanOpenPorts = Effect.fn("scanPhonePorts")(function* (host: string) {
   );
   if (result.code !== 0)
     return yield* Effect.fail(
-      new DotfilesError(`Nmap port discovery failed: ${detail(result)}`),
+      new Error(`Nmap port discovery failed: ${detail(result)}`),
     );
   return yield* openPorts(result.stdout);
 });
@@ -233,9 +232,7 @@ const adb = (args: string[], timeout = ADB_COMMAND_TIMEOUT_SECONDS) =>
 const devices = Effect.fn("phoneDevices")(function* () {
   const result = yield* adb(["devices", "-l"]);
   if (result.code !== 0)
-    return yield* Effect.fail(
-      new DotfilesError(`ADB devices failed: ${detail(result)}`),
-    );
+    return yield* Effect.fail(new Error(`ADB devices failed: ${detail(result)}`));
   return parseDevices(result.stdout);
 });
 
@@ -265,7 +262,7 @@ const makeStable = Effect.fn("stabilizePhoneConnection")(function* (
   );
   if (result.code !== 0)
     return yield* Effect.fail(
-      new DotfilesError(`Could not enable stable ADB: ${detail(result)}`),
+      new Error(`Could not enable stable ADB: ${detail(result)}`),
     );
   for (let attempt = 0; attempt < ADB_RECONNECT_ATTEMPTS; attempt++) {
     yield* Effect.sleep(ADB_RECONNECT_DELAY);
@@ -273,7 +270,7 @@ const makeStable = Effect.fn("stabilizePhoneConnection")(function* (
     if (connected) return connected;
   }
   return yield* Effect.fail(
-    new DotfilesError(`Could not reconnect to ${stable} after enabling ADB`),
+    new Error(`Could not reconnect to ${stable} after enabling ADB`),
   );
 });
 
@@ -291,7 +288,7 @@ const discover = Effect.fn("discoverPhone")(function* (
     if (connected) return yield* makeStable(config, connected, host);
   }
   return yield* Effect.fail(
-    new DotfilesError(
+    new Error(
       multipleOnline
         ? "More than one ADB device is connected and none matches the target"
         : "Could not reach ADB; enable Wireless debugging or connect the phone over USB, then retry",
@@ -305,9 +302,7 @@ const connectPhone = Effect.fn("connectPhone")(function* (
 ) {
   const started = yield* adb(["start-server"], ADB_START_SERVER_TIMEOUT_SECONDS);
   if (started.code !== 0)
-    return yield* Effect.fail(
-      new DotfilesError(`Could not start ADB: ${detail(started)}`),
-    );
+    return yield* Effect.fail(new Error(`Could not start ADB: ${detail(started)}`));
   const stable = endpoint(host, config.port);
   let firstTarget: string | undefined;
   for (const [serial, state] of yield* devices()) {
@@ -347,7 +342,7 @@ const preferLAN = Effect.fn("preferPhoneLAN")(function* (
   const networks = yield* Effect.try({
     try: localIPv4Networks,
     catch: (error) =>
-      new DotfilesError(
+      new Error(
         `Could not inspect local networks: ${error instanceof Error ? error.message : String(error)}`,
       ),
   });
@@ -449,7 +444,7 @@ export const phoneMirror = Effect.fn("phoneMirror")(function* (args: string[]) {
     !environment.DISPLAY
   )
     return yield* Effect.fail(
-      new DotfilesError(
+      new Error(
         "No graphical Linux session found; run from the desktop or export DISPLAY/WAYLAND_DISPLAY",
       ),
     );

@@ -1,7 +1,6 @@
 #!/usr/bin/env bun
 import { join } from "node:path";
 import { requireCommands, run } from "@dotfiles/core/commands";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { runMain } from "@dotfiles/core/runtime";
 import { object } from "@optique/core/constructs";
 import { message } from "@optique/core/message";
@@ -45,7 +44,7 @@ export const ensureSigningIdentity = Effect.fn(function* (
   if (yield* signingIdentityAvailable(identity, keychain)) return false;
   if (!(yield* fs.exists(keychain)) || (yield* fs.stat(keychain)).type !== "File")
     return yield* Effect.fail(
-      new DotfilesError(`code-signing keychain does not exist: ${keychain}`),
+      new Error(`code-signing keychain does not exist: ${keychain}`),
     );
   yield* Effect.scoped(
     Effect.gen(function* () {
@@ -113,7 +112,7 @@ basicConstraints = critical, CA:false
   );
   if (!(yield* signingIdentityAvailable(identity, keychain)))
     return yield* Effect.fail(
-      new DotfilesError(`created code-signing identity is invalid: ${identity}`),
+      new Error(`created code-signing identity is invalid: ${identity}`),
     );
   return true;
 });
@@ -158,7 +157,7 @@ export const signBundle = Effect.fn(function* (
   const fs = yield* FileSystem.FileSystem;
   if (!(yield* fs.exists(bundle)) || (yield* fs.stat(bundle)).type !== "Directory")
     return yield* Effect.fail(
-      new DotfilesError(`application bundle does not exist: ${bundle}`),
+      new Error(`application bundle does not exist: ${bundle}`),
     );
   yield* run(
     [
@@ -185,9 +184,7 @@ export const signBundle = Effect.fn(function* (
   });
   if (!(yield* bundleAuthorityMatches(bundle, identity)))
     return yield* Effect.fail(
-      new DotfilesError(
-        `bundle did not retain code-signing identity ${identity}: ${bundle}`,
-      ),
+      new Error(`bundle did not retain code-signing identity ${identity}: ${bundle}`),
     );
 });
 
@@ -218,7 +215,7 @@ if (import.meta.main)
             Bun.argv.slice(2),
             message`Sign an application bundle with the local identity`,
           ),
-        catch: (cause) => new DotfilesError(String(cause)),
+        catch: (cause) => new Error(String(cause)),
       });
       if (!values) return;
       const { bundle } = values;

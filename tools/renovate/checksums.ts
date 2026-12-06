@@ -1,6 +1,5 @@
 import { join } from "node:path";
 import { output, run } from "@dotfiles/core/commands";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { writeIfChanged, writeJson } from "@dotfiles/core/files";
 import { download } from "@dotfiles/core/http";
 import { Effect, FileSystem, Schema } from "effect";
@@ -41,7 +40,7 @@ function replaceOnce(
 
 // TOML/YAML parsers and pure pin rewrites throw, so adapt those boundaries only
 const transform = <A>(f: () => A) =>
-  Effect.try({ try: f, catch: (cause) => new DotfilesError(String(cause)) });
+  Effect.try({ try: f, catch: (cause) => new Error(String(cause)) });
 const githubEnvironment =
   !process.env.GH_TOKEN && process.env.RENOVATE_TOKEN
     ? { GH_TOKEN: process.env.RENOVATE_TOKEN }
@@ -198,10 +197,10 @@ export const updateMise = Effect.fn(function* () {
     .values()
     .filter((step) => step.env?.MISE_VERSION !== undefined);
   if (!installer || duplicateInstaller)
-    return yield* Effect.fail(new DotfilesError("Expected one mise install step"));
+    return yield* Effect.fail(new Error("Expected one mise install step"));
   const version = installer.env?.MISE_VERSION;
   if (typeof version !== "string" || !/^v\S+$/.test(version))
-    return yield* Effect.fail(new DotfilesError("Missing mise bootstrap version"));
+    return yield* Effect.fail(new Error("Missing mise bootstrap version"));
   const checksums = yield* checksumsAt("jdx/mise", version);
   const updated = yield* transform(() => {
     let updated = content;
@@ -250,23 +249,21 @@ export const updateBrowser = Effect.fn(function* () {
     .values()
     .filter((entry) => entry.id === twpExtensionId);
   if (!pin || duplicatePin)
-    return yield* Effect.fail(new DotfilesError("Expected one browser TWP CRX pin"));
+    return yield* Effect.fail(new Error("Expected one browser TWP CRX pin"));
   const version = pin.version;
   // Retain the pinned Chromium variant rather than switching MV2/MV3 assets
   const variant = (yield* transform(() => new URL(pin.url))).pathname.match(
     /\/TWP_[^/]+?_(Chromium[^/]*)\.crx$/,
   )?.[1];
   if (!variant)
-    return yield* Effect.fail(
-      new DotfilesError("Unsupported browser TWP CRX asset name"),
-    );
+    return yield* Effect.fail(new Error("Unsupported browser TWP CRX asset name"));
   const release = yield* releaseAt(twpRepository, `v${version}`);
   const [asset, duplicateAsset] = release.assets
     .values()
     .filter((asset) => asset.name === `TWP_${version}_${variant}.crx`);
   if (!asset || duplicateAsset)
     return yield* Effect.fail(
-      new DotfilesError(`Expected one ${variant} CRX asset for TWP ${version}`),
+      new Error(`Expected one ${variant} CRX asset for TWP ${version}`),
     );
   const url = asset.browser_download_url;
   const bytes = yield* releaseAsset(twpRepository, `v${version}`, asset.name);
@@ -300,7 +297,6 @@ export const updateBrowser = Effect.fn(function* () {
     });
     updated = updated.replace(block, () => replacement);
   }
-  if (!found)
-    return yield* Effect.fail(new DotfilesError("Missing browser TWP CRX table"));
+  if (!found) return yield* Effect.fail(new Error("Missing browser TWP CRX table"));
   yield* writeIfChanged(path, updated);
 });

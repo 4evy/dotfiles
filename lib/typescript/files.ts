@@ -2,7 +2,6 @@ import { constants } from "node:fs";
 import { access, open } from "node:fs/promises";
 import { basename, dirname, join, normalize } from "node:path";
 import { Effect, FileSystem } from "effect";
-import { DotfilesError } from "./errors.ts";
 
 const DEFAULT_FILE_MODE = 0o644;
 // Include setuid, setgid, and sticky bits when validating and preserving modes
@@ -24,16 +23,16 @@ function safePath(path: string): string {
     ["/", ".", ".."].includes(normalized) ||
     [".", ".."].includes(basename(path))
   )
-    throw new DotfilesError(`Refusing unsafe path: ${path}`);
+    throw new Error(`Refusing unsafe path: ${path}`);
   return normalized;
 }
 
 function octalMode(value: number | string): number {
   if (typeof value === "string" && !/^[0-7]+$/.test(value))
-    throw new DotfilesError(`Mode must be octal: ${value}`);
+    throw new Error(`Mode must be octal: ${value}`);
   const mode = typeof value === "number" ? value : Number.parseInt(value, 8);
   if (!Number.isInteger(mode) || mode < 0 || mode > PERMISSION_BITS)
-    throw new DotfilesError(`Mode must be a permission mode: ${value}`);
+    throw new Error(`Mode must be a permission mode: ${value}`);
   return mode;
 }
 
@@ -63,7 +62,7 @@ export function ensureDirectory(path: string, mode?: number | string) {
   }).pipe(
     Effect.mapError(
       (cause) =>
-        new DotfilesError(`Could not create ${path}: ${cause.message}`, {
+        new Error(`Could not create ${path}: ${cause.message}`, {
           cause,
         }),
     ),
@@ -136,7 +135,7 @@ export function writeIfChanged(
   }).pipe(
     Effect.mapError(
       (cause) =>
-        new DotfilesError(`Could not write ${path}: ${cause.message}`, {
+        new Error(`Could not write ${path}: ${cause.message}`, {
           cause,
         }),
     ),

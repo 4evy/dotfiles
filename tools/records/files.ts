@@ -1,6 +1,5 @@
 import { rmdir } from "node:fs/promises";
 import { dirname, isAbsolute, relative, sep } from "node:path";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { writeAtomicFile, writeExclusiveFile } from "@dotfiles/core/files";
 import { Effect, FileSystem, Predicate, Stdio, Stream } from "effect";
 import { visit } from "jsonc-parser";
@@ -10,13 +9,16 @@ const executableBits = 0o111;
 const permissionBits = 0o777;
 const jsonIndentSpaces = 2;
 
+// Only our validation diagnostics are safe to print for private records
+export class RecordValidationError extends Error {}
+
 export function validate<A>(calculation: () => A) {
   return Effect.try({
     try: calculation,
     catch: (cause) =>
-      cause instanceof DotfilesError
+      cause instanceof RecordValidationError
         ? cause
-        : new DotfilesError("invalid records data"),
+        : new Error("invalid records data"),
   });
 }
 
@@ -45,7 +47,7 @@ export function validateDirectoryChain(path: string, message: string) {
     for (const directory of directories.reverse()) {
       const info = yield* pathInfo(directory);
       if (info !== undefined && info.type !== "Directory")
-        return yield* Effect.fail(new DotfilesError(message));
+        return yield* Effect.fail(new Error(message));
     }
   });
 }
@@ -80,14 +82,14 @@ export function validatePathOverlaps(
 ): void {
   for (const path of paths) {
     for (let parent = dirname(path); parent !== root; parent = dirname(parent)) {
-      if (paths.has(parent)) throw new DotfilesError(message);
+      if (paths.has(parent)) throw new RecordValidationError(message);
     }
   }
 }
 
 export function writePrivate(path: string, content: string | Uint8Array) {
   return writeExclusiveFile(path, content, privateFileMode).pipe(
-    Effect.mapError(() => new DotfilesError(`could not write private file: ${path}`)),
+    Effect.mapError(() => new Error(`could not write private file: ${path}`)),
   );
 }
 
@@ -97,7 +99,7 @@ export function replaceTextFile(
   mode: number,
 ) {
   return writeAtomicFile(path, content, mode & permissionBits).pipe(
-    Effect.mapError(() => new DotfilesError(`could not replace file: ${path}`)),
+    Effect.mapError(() => new Error(`could not replace file: ${path}`)),
   );
 }
 
@@ -105,7 +107,7 @@ export function removeEmptyDirectory(path: string) {
   // FileSystem.remove uses rm, which cannot remove only an empty directory
   return Effect.tryPromise({
     try: () => rmdir(path),
-    catch: () => new DotfilesError(`could not remove empty directory: ${path}`),
+    catch: () => new Error(`could not remove empty directory: ${path}`),
   });
 }
 
@@ -113,12 +115,12 @@ export function readUTF8(path: string, label: string) {
   return Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     if (!(yield* isRegular(path)))
-      return yield* Effect.fail(new DotfilesError(`missing ${label}`));
+      return yield* Effect.fail(new Error(`missing ${label}`));
     const content = yield* fs.readFile(path);
     return yield* Effect.try({
       try: () =>
         new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(content),
-      catch: () => new DotfilesError(`${label} is not valid UTF-8`),
+      catch: () => new Error(`${label} is not valid UTF-8`),
     });
   });
 }
@@ -160,7 +162,7 @@ export function parseJSON(content: string, label: string): unknown {
       // Native parse diagnostics can include private values
     }
   }
-  throw new DotfilesError(`${label} is not valid UTF-8 JSON`);
+  throw new RecordValidationError(`${label} is not valid UTF-8 JSON`);
 }
 
 export function parseJSONObject(path: string, label: string) {
@@ -169,7 +171,7 @@ export function parseJSONObject(path: string, label: string) {
     return yield* validate(() => {
       const value = parseJSON(content, label);
       if (!Predicate.isObject(value))
-        throw new DotfilesError(`${label} must be an object`);
+        throw new RecordValidationError(`${label} must be an object`);
       return value;
     });
   });
@@ -186,7 +188,8 @@ function sortObjectKeys(_key: string, value: unknown): unknown {
 
 function marshal(value: unknown, indent?: number): string {
   const encoded = JSON.stringify(value, sortObjectKeys, indent);
-  if (encoded === undefined) throw new DotfilesError("value cannot be encoded as JSON");
+  if (encoded === undefined)
+    throw new RecordValidationError("value cannot be encoded as JSON");
   return encoded;
 }
 

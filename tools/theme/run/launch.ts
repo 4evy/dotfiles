@@ -1,5 +1,4 @@
 import { delimiter, isAbsolute, join } from "node:path";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { statExecutable } from "@dotfiles/core/files";
 import { exitCode } from "@dotfiles/runtime/process";
 import { Effect, FileSystem, Option } from "effect";
@@ -11,7 +10,6 @@ import {
   type Runner,
   readFile,
   type Theme,
-  type Variables,
 } from "./config.ts";
 import { replaceProcess, signalHandlers, spawn } from "./process.ts";
 import { detect } from "./theme.ts";
@@ -28,12 +26,12 @@ const themePlaceholder = "{theme}";
 
 interface Prepared {
   args: string[];
-  environment: Variables;
+  environment: Record<string, string>;
   temporaryPath: string;
 }
 export interface Invocation {
   argv: string[];
-  environment: Variables;
+  environment: Record<string, string>;
   temporaryPath: string;
 }
 
@@ -43,7 +41,7 @@ export function executionStatus(error: unknown): number {
     : commandNotExecutableStatus;
 }
 
-function expandPath(value: string, env: Variables): string {
+function expandPath(value: string, env: Record<string, string>): string {
   return value.startsWith("~/") && env.HOME ? join(env.HOME, value.slice(2)) : value;
 }
 
@@ -63,7 +61,7 @@ function executableCandidate(path: string, skipPaths: string[]) {
   });
 }
 
-function candidate(raw: string, skipPaths: string[], env: Variables) {
+function candidate(raw: string, skipPaths: string[], env: Record<string, string>) {
   return Effect.gen(function* () {
     let value = raw;
     if (raw.startsWith("$")) {
@@ -83,7 +81,7 @@ function candidate(raw: string, skipPaths: string[], env: Variables) {
   });
 }
 
-function resolve(runner: Runner, requested: string, env: Variables) {
+function resolve(runner: Runner, requested: string, env: Record<string, string>) {
   return Effect.gen(function* () {
     if (requested.includes("/")) return requested;
     const skipPaths = runner.skip_env.flatMap((key) =>
@@ -99,7 +97,7 @@ function resolve(runner: Runner, requested: string, env: Variables) {
       if (path) return path;
     }
     return yield* Effect.fail(
-      new DotfilesError("file does not exist", {
+      new Error("file does not exist", {
         cause: Object.assign(new Error("file does not exist"), {
           code: "ENOENT",
         }),
@@ -131,7 +129,7 @@ function usesInterpreter(interpreter: Interpreter, path: string) {
 function configArguments(
   integration: Integration,
   arguments_: string[],
-  env: Variables,
+  env: Record<string, string>,
 ): [string, string[]] {
   let path: string | undefined;
   const filtered: string[] = [];
@@ -180,7 +178,11 @@ function patchAssignment(
   return `${contents}${contents && !contents.endsWith("\n") ? "\n" : ""}${assignment}\n`;
 }
 
-function makeTemporary(integration: Integration, contents: string, env: Variables) {
+function makeTemporary(
+  integration: Integration,
+  contents: string,
+  env: Record<string, string>,
+) {
   return Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     // The scoped platform directory owns uniqueness and cleanup, including failure
@@ -206,7 +208,7 @@ function makeTemporary(integration: Integration, contents: string, env: Variable
 function prepare(
   integration: Integration | undefined,
   extra: string[],
-  env: Variables,
+  env: Record<string, string>,
   mode: Theme,
 ) {
   return Effect.gen(function* () {
@@ -262,7 +264,7 @@ export function prepareInvocation(
   runner: Runner,
   requested: string,
   extra: string[],
-  env: Variables,
+  env: Record<string, string>,
   forcedTheme?: Theme,
 ) {
   return Effect.gen(function* () {
@@ -283,11 +285,11 @@ export function prepareInvocation(
         if (interpreterPath) break;
       }
       if (!interpreterPath)
-        return yield* Effect.fail(new DotfilesError("interpreter not found"));
+        return yield* Effect.fail(new Error("interpreter not found"));
       argv.unshift(interpreterPath);
     }
     argv.push(...runner.default_args, ...prepared.args);
-    const environment: Variables = Object.assign(Object.create(null), env);
+    const environment: Record<string, string> = Object.assign(Object.create(null), env);
     for (const key of runner.env_unset) delete environment[key];
     Object.assign(environment, runner.env, prepared.environment, {
       THEME_RUN_ACTIVE: "1",
@@ -315,7 +317,7 @@ function forwardSignals(pid: number) {
 export function runInvocation(invocation: Invocation) {
   return Effect.gen(function* () {
     const [command, ...args] = invocation.argv;
-    if (!command) return yield* Effect.fail(new DotfilesError("empty command"));
+    if (!command) return yield* Effect.fail(new Error("empty command"));
     if (!invocation.temporaryPath) {
       // Replacement preserves the PID, job control, signals and exit status
       return yield* replaceProcess(command, invocation.argv, invocation.environment);
@@ -343,7 +345,7 @@ export function runInvocation(invocation: Invocation) {
   });
 }
 
-function lookPath(command: string, env: Variables) {
+function lookPath(command: string, env: Record<string, string>) {
   return Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     let permissionDenied = false;
@@ -361,7 +363,7 @@ function lookPath(command: string, env: Variables) {
   });
 }
 
-export function execUnknown(argv: string[], env: Variables) {
+export function execUnknown(argv: string[], env: Record<string, string>) {
   return Effect.gen(function* () {
     const command = argv[0];
     if (!command) return commandNotFoundStatus;

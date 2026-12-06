@@ -1,7 +1,6 @@
 #!/usr/bin/env bun
 import { createInterface } from "node:readline";
 import { output } from "@dotfiles/core/commands";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { runMain } from "@dotfiles/core/runtime";
 import { object, or } from "@optique/core/constructs";
 import { message } from "@optique/core/message";
@@ -38,12 +37,10 @@ const confirmTcc = Effect.fn(function* (user: string) {
         signal.removeEventListener("abort", abort);
       }
     },
-    catch: (cause) => new DotfilesError("Could not confirm TCC changes", { cause }),
+    catch: (cause) => new Error("Could not confirm TCC changes", { cause }),
   });
   if (!confirmed)
-    return yield* Effect.fail(
-      new DotfilesError("TCC changes not approved. No rows inserted"),
-    );
+    return yield* Effect.fail(new Error("TCC changes not approved. No rows inserted"));
 });
 
 type ReconcileOptions = {
@@ -59,22 +56,16 @@ const canInspectTcc = Effect.fn(function* ({
   suppressReminders,
 }: ReconcileOptions) {
   if (writeTcc && (!process.stdin.isTTY || !process.stderr.isTTY))
-    return yield* Effect.fail(
-      new DotfilesError("--tcc requires an interactive terminal"),
-    );
+    return yield* Effect.fail(new Error("--tcc requires an interactive terminal"));
   if (process.platform !== "darwin")
-    return yield* Effect.fail(new DotfilesError("TCC permissions require macOS"));
+    return yield* Effect.fail(new Error("TCC permissions require macOS"));
   if (process.getuid?.() !== rootUid)
-    return yield* Effect.fail(
-      new DotfilesError("Run with sudo to access both TCC databases"),
-    );
+    return yield* Effect.fail(new Error("Run with sudo to access both TCC databases"));
   const sip = yield* output(["/usr/bin/csrutil", "status"]);
   if (!sip.includes("status: disabled.")) {
     if (mode === "check" || writeTcc || suppressReminders)
       return yield* Effect.fail(
-        new DotfilesError(
-          "Cannot inspect private macOS permission stores with SIP enabled",
-        ),
+        new Error("Cannot inspect private macOS permission stores with SIP enabled"),
       );
     console.log("Skipping macOS permissions: SIP is not disabled. No changes made");
     return false;
@@ -84,7 +75,7 @@ const canInspectTcc = Effect.fn(function* ({
 
 const resolveAccount = Effect.fn(function* (user: string) {
   if (!/^[a-zA-Z0-9_-]+$/.test(user) || user === rootUsername)
-    return yield* Effect.fail(new DotfilesError("Expected a non-root local username"));
+    return yield* Effect.fail(new Error("Expected a non-root local username"));
   const account = yield* output([
     "/usr/bin/dscl",
     ".",
@@ -96,7 +87,7 @@ const resolveAccount = Effect.fn(function* (user: string) {
   const home = account.match(/^NFSHomeDirectory: (.+)$/m)?.[1];
   const uid = account.match(/^UniqueID: (\d+)$/m)?.[1];
   if (!home?.startsWith("/") || !uid)
-    return yield* Effect.fail(new DotfilesError(`Could not resolve account: ${user}`));
+    return yield* Effect.fail(new Error(`Could not resolve account: ${user}`));
   return { home, uid };
 });
 
@@ -163,7 +154,7 @@ const reconcile = Effect.fn(function* (options: ReconcileOptions) {
     changes.persistentDrift + approvalCount + notificationCount > 0
   )
     return yield* Effect.fail(
-      new DotfilesError(
+      new Error(
         `${changes.persistentDrift} persistent TCC decisions missing or conflicting, ${approvalCount} selected screen capture reminders and ${notificationCount} notification grants differ`,
       ),
     );
@@ -205,16 +196,16 @@ if (import.meta.main)
             message`Inspect macOS TCC decisions and reconcile declared notification preferences`,
             message`Declare signed bundle IDs under screenCapture in data/macos/permissions.json. A null reminderKey skips ReplayKit. TCC inserts require review and confirmation with --tcc. ReplayKit can alert again after inactivity`,
           ),
-        catch: (cause) => new DotfilesError(String(cause)),
+        catch: (cause) => new Error(String(cause)),
       });
       if (!values) return;
       if (!values.user)
         return yield* Effect.fail(
-          new DotfilesError("Specify --user and at most one check mode"),
+          new Error("Specify --user and at most one check mode"),
         );
       if (values.writeTcc && values.mode !== "apply")
         return yield* Effect.fail(
-          new DotfilesError("--tcc cannot be combined with --check or --dry"),
+          new Error("--tcc cannot be combined with --check or --dry"),
         );
       yield* reconcile({ ...values, user: values.user });
     }),

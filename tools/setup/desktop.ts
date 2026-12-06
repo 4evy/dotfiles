@@ -2,7 +2,6 @@
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { run } from "@dotfiles/core/commands";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { runMain } from "@dotfiles/core/runtime";
 import { desktopOutput, flatpakRefs } from "@dotfiles/workstation/desktop";
 import { Effect, FileSystem } from "effect";
@@ -25,7 +24,7 @@ const gnome = Effect.gen(function* () {
   for (const extension of wanted) {
     if (!extensions.has(extension))
       return yield* Effect.fail(
-        new DotfilesError(
+        new Error(
           `Required system extension ${extension} is missing; rebuild the platform configuration`,
         ),
       );

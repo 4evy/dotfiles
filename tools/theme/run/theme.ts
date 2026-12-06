@@ -1,10 +1,9 @@
 import { closeSync, constants, openSync, readSync, writeSync } from "node:fs";
 import { constants as osConstants } from "node:os";
 import { ReadStream } from "node:tty";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { exitCode } from "@dotfiles/runtime/process";
 import { Data, Deferred, Effect, Stream } from "effect";
-import type { Runtime, Theme, Variables } from "./config.ts";
+import type { Runtime, Theme } from "./config.ts";
 import { signalHandlers, spawn } from "./process.ts";
 
 const backgroundQuery = "\x1b]11;?\x07";
@@ -40,7 +39,7 @@ function modeFromText(runtime: Runtime, text: string): Theme | undefined {
   );
 }
 
-function terminalQueries(runtime: Runtime, env: Variables): string[] {
+function terminalQueries(runtime: Runtime, env: Record<string, string>): string[] {
   for (const identifier of [
     env[runtime.theme_terminal_program_environment] ?? "",
     env.TERM ?? "",
@@ -115,7 +114,7 @@ function openTerminal() {
         throw cause;
       }
     },
-    catch: (cause) => new DotfilesError("cannot open controlling terminal", { cause }),
+    catch: (cause) => new Error("cannot open controlling terminal", { cause }),
   });
 }
 
@@ -158,12 +157,12 @@ function probeTerminal(query: string, timeout: number) {
         let received = "";
         yield* Effect.try({
           try: () => writeSync(terminal.descriptor, query),
-          catch: (cause) => new DotfilesError("terminal query failed", { cause }),
+          catch: (cause) => new Error("terminal query failed", { cause }),
         });
         for (;;) {
           const length = yield* Effect.try({
             try: () => readSync(terminal.descriptor, buffer, 0, buffer.length, null),
-            catch: (cause) => new DotfilesError("terminal read failed", { cause }),
+            catch: (cause) => new Error("terminal read failed", { cause }),
           }).pipe(
             Effect.catch((error) =>
               ["EAGAIN", "EWOULDBLOCK", "EINTR"].includes(
@@ -193,17 +192,23 @@ function probeTerminal(query: string, timeout: number) {
     }),
   ).pipe(
     // Interrupt only after scope cleanup, preserving the native signal status
-    Effect.catchTag("TerminalSignal", () => Effect.interrupt),
+    Effect.catchIf(
+      (error) => error instanceof TerminalSignal,
+      () => Effect.interrupt,
+    ),
     Effect.orElseSucceed(() => undefined),
   );
 }
 
-function runCommandOutput(runtime: Runtime, env: Variables, argv: string[]) {
+function runCommandOutput(
+  runtime: Runtime,
+  env: Record<string, string>,
+  argv: string[],
+) {
   return Effect.scoped(
     Effect.gen(function* () {
       const [command, ...args] = argv;
-      if (!command)
-        return yield* Effect.fail(new DotfilesError("empty helper command"));
+      if (!command) return yield* Effect.fail(new Error("empty helper command"));
       const child = yield* spawn(command, args, {
         env,
         extendEnv: false,
@@ -218,7 +223,7 @@ function runCommandOutput(runtime: Runtime, env: Variables, argv: string[]) {
         return Stream.runForEach(stream, (bytes) => {
           length += bytes.length;
           if (length > runtime.helper_output_limit_bytes)
-            return Effect.fail(new DotfilesError("helper output limit exceeded"));
+            return Effect.fail(new Error("helper output limit exceeded"));
           if (capture) output.push(bytes);
           return Effect.void;
         });
@@ -228,20 +233,22 @@ function runCommandOutput(runtime: Runtime, env: Variables, argv: string[]) {
         { concurrency: "unbounded" },
       );
       if (code !== 0)
-        return yield* Effect.fail(
-          new DotfilesError(`helper exited with status ${code}`),
-        );
+        return yield* Effect.fail(new Error(`helper exited with status ${code}`));
       return Buffer.concat(output).toString();
     }).pipe(
       Effect.timeoutOrElse({
         duration: runtime.helper_timeout_ms,
-        orElse: () => Effect.fail(new DotfilesError("helper command timed out")),
+        orElse: () => Effect.fail(new Error("helper command timed out")),
       }),
     ),
   );
 }
 
-export function detect(runtime: Runtime, env: Variables, withTerminal: boolean) {
+export function detect(
+  runtime: Runtime,
+  env: Record<string, string>,
+  withTerminal: boolean,
+) {
   return Effect.gen(function* () {
     for (const variable of runtime.theme_environment) {
       const mode = modeFromText(runtime, env[variable] ?? "");
@@ -255,7 +262,7 @@ export function detect(runtime: Runtime, env: Variables, withTerminal: boolean) 
     }
     const platform =
       runtime.theme_platforms[process.platform] ?? runtime.theme_platforms["*"];
-    if (!platform) return yield* Effect.fail(new DotfilesError("no platform fallback"));
+    if (!platform) return yield* Effect.fail(new Error("no platform fallback"));
     for (const argv of platform.commands) {
       const text = yield* runCommandOutput(runtime, env, argv).pipe(
         Effect.orElseSucceed(() => ""),

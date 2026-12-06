@@ -2,7 +2,6 @@
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { run } from "@dotfiles/core/commands";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { runMain } from "@dotfiles/core/runtime";
 import { object } from "@optique/core/constructs";
 import { runParser } from "@optique/core/facade";
@@ -128,7 +127,7 @@ if (import.meta.main) {
         return;
       }
       if (!MACOS || process.getuid?.() !== 0)
-        return yield* Effect.fail(new DotfilesError("--user requires root on macOS"));
+        return yield* Effect.fail(new Error("--user requires root on macOS"));
       const { stdout } = yield* run(["/usr/bin/id", "-u", "--", user], {
         capture: true,
       });

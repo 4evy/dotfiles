@@ -2,7 +2,6 @@ import { createHash, type Hash } from "node:crypto";
 import { homedir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { run as runCommand } from "@dotfiles/core/commands";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { runMain } from "@dotfiles/core/runtime";
 import { object, or } from "@optique/core/constructs";
 import { runParser } from "@optique/core/facade";
@@ -111,7 +110,7 @@ function expand(value: string, output: string) {
 const homeTarget = Effect.fn("homeTarget")(function* (path: string) {
   const target = resolve(home, path);
   if (!target.startsWith(`${home}/`))
-    return yield* Effect.fail(new DotfilesError(`Invalid home target: ${path}`));
+    return yield* Effect.fail(new Error(`Invalid home target: ${path}`));
   return target;
 });
 
@@ -124,9 +123,7 @@ const publicFiles = Effect.fn("publicFiles")(function* (output: string) {
     join(output, "public"),
   );
   if (!built)
-    return yield* Effect.fail(
-      new DotfilesError("Nix did not return a Hjem home output"),
-    );
+    return yield* Effect.fail(new Error("Nix did not return a Hjem home output"));
   yield* fs.copyFile(join(built, HOOKS_FILE), join(output, HOOKS_FILE));
   const manifest = yield* readJsonFile(join(built, MANIFEST_FILE), ManifestSchema);
   manifest.files = manifest.files.filter(
@@ -156,7 +153,7 @@ const publicFiles = Effect.fn("publicFiles")(function* (output: string) {
       });
       if (result.code !== 0)
         return yield* Effect.fail(
-          new DotfilesError(
+          new Error(
             `Generator for ${generator.target} failed: ${result.stderr.trim()}`,
           ),
         );
@@ -215,7 +212,7 @@ const preparedAi = Effect.fn("preparedAi")(function* (directory: string) {
   );
   if (metadata.platform && metadata.platform !== process.platform)
     return yield* Effect.fail(
-      new DotfilesError("Prepared AI configuration belongs to another platform"),
+      new Error("Prepared AI configuration belongs to another platform"),
     );
   return yield* Effect.forEach(metadata.files, (entry) =>
     prepareAiEntry(entry, directory),
@@ -417,9 +414,7 @@ const prepareManifest = Effect.fn("prepareManifest")(function* (
   );
   const privateManifest = yield* Schema.decodeUnknownEffect(
     Schema.fromJsonString(ManifestSchema),
-  )(privateText).pipe(
-    Effect.mapError(() => new DotfilesError("Invalid private manifest")),
-  );
+  )(privateText).pipe(Effect.mapError(() => new Error("Invalid private manifest")));
   manifest.files.push(
     ...privateManifest.files,
     ...(managesAi ? yield* preparedAi(join(output, "ai")) : []),
@@ -428,8 +423,7 @@ const prepareManifest = Effect.fn("prepareManifest")(function* (
     const rex = manifest.files.find(
       (entry) => entry.target === join(home, ".local/bin/rex"),
     );
-    if (!rex)
-      return yield* Effect.fail(new DotfilesError("The home manifest is missing Rex"));
+    if (!rex) return yield* Effect.fail(new Error("The home manifest is missing Rex"));
     // Render upstream's Claude hook before Hjem fingerprints its managed settings
     // The activation hook can then update skills without changing managed bytes
     yield* runCommand(
@@ -463,9 +457,7 @@ const resolveAliases = Effect.fn("resolveAliases")(function* (
       const source = byTarget.get(entry.source);
       if (!source) break;
       if (visited.has(entry.source))
-        return yield* Effect.fail(
-          new DotfilesError(`Circular Hjem alias: ${entry.target}`),
-        );
+        return yield* Effect.fail(new Error(`Circular Hjem alias: ${entry.target}`));
       visited.add(entry.source);
       entry.source = source.source;
     }
@@ -476,9 +468,7 @@ const prepareTargets = Effect.fn("prepareTargets")(function* (files: Entry[]) {
   const targets = new Map<string, Entry>();
   for (const entry of files) {
     if (targets.has(entry.target))
-      return yield* Effect.fail(
-        new DotfilesError(`Duplicate Hjem target: ${entry.target}`),
-      );
+      return yield* Effect.fail(new Error(`Duplicate Hjem target: ${entry.target}`));
     targets.set(entry.target, entry);
     entry.clobber = true;
   }
@@ -575,7 +565,7 @@ const main = Effect.fn("applyHome")(function* (managesAi: boolean) {
           .pipe(
             Effect.mapError((error) =>
               error.reason._tag === "AlreadyExists"
-                ? new DotfilesError(`Another Hjem operation holds ${lock}`)
+                ? new Error(`Another Hjem operation holds ${lock}`)
                 : error,
             ),
           ),

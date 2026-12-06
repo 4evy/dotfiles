@@ -1,7 +1,5 @@
-import { DotfilesError } from "@dotfiles/core/errors";
 import { Effect } from "effect";
 import { ChildProcess } from "effect/process";
-import type { Variables } from "./config.ts";
 
 export function signalHandlers(handle: (signal: NodeJS.Signals) => void) {
   return Effect.acquireRelease(
@@ -24,7 +22,7 @@ export function signalHandlers(handle: (signal: NodeJS.Signals) => void) {
 
 function processError(cause: unknown) {
   const message = cause instanceof Error ? cause.message : String(cause);
-  return new DotfilesError(message, {
+  return new Error(message, {
     cause,
   });
 }
@@ -39,7 +37,11 @@ export function spawn(
   );
 }
 
-export function replaceProcess(command: string, argv: string[], env: Variables) {
+export function replaceProcess(
+  command: string,
+  argv: string[],
+  env: Record<string, string>,
+) {
   return Effect.try({
     try: (): never => {
       process.execve?.(command, argv, env);

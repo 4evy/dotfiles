@@ -1,5 +1,4 @@
 #!/usr/bin/env bun
-import { DotfilesError } from "@dotfiles/core/errors";
 import { runMain } from "@dotfiles/core/runtime";
 import { runParser } from "@optique/core/facade";
 import { multiple } from "@optique/core/modifiers";
@@ -36,7 +35,7 @@ if (import.meta.main)
           const contents = yield* fs.readFileString(path);
           yield* Effect.try({
             try: () => validateXML(contents),
-            catch: (error) => new DotfilesError(String(error)),
+            catch: (error) => new Error(String(error)),
           });
         }).pipe(
           Effect.catch((error) =>

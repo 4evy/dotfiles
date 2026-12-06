@@ -1,5 +1,4 @@
 import { basename, delimiter, join } from "node:path";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { Effect, FileSystem } from "effect";
 import { parse } from "smol-toml";
 import * as v from "valibot";
@@ -13,7 +12,6 @@ const temporarySuffix = "XXXXXX";
 const themePlaceholder = "{theme}";
 const configFilename = "config.toml";
 export type Theme = "dark" | "light";
-export type Variables = Record<string, string>;
 type Fragment = v.InferOutput<typeof fragmentSchema>;
 export type Runtime = NonNullable<v.InferOutput<typeof fragmentSchema.entries.runtime>>;
 export type Interpreter = v.InferOutput<
@@ -239,15 +237,13 @@ export function readFile(path: string) {
         length += bytesRead;
       }
       if (length > maxFileBytes)
-        return yield* Effect.fail(
-          new DotfilesError(`file exceeds ${maxFileBytes} bytes`),
-        );
+        return yield* Effect.fail(new Error(`file exceeds ${maxFileBytes} bytes`));
       return buffer.toString("utf8", 0, length);
     }),
   );
 }
 
-function configPaths(env: Variables): string[] {
+function configPaths(env: Record<string, string>): string[] {
   if (env.THEME_RUN_CONFIG !== undefined)
     return env.THEME_RUN_CONFIG.split(delimiter).filter(Boolean);
   if (env.XDG_CONFIG_HOME) return [join(env.XDG_CONFIG_HOME, name, configFilename)];
@@ -303,13 +299,13 @@ export class Manifest {
   readonly interpreters = new Map<string, Interpreter>();
   readonly aliases = new Map<string, string>();
 
-  static load(env: Variables) {
+  static load(env: Record<string, string>) {
     return Effect.gen(function* () {
       const manifest = new Manifest();
       yield* Effect.try({
         try: () => manifest.loadFragment(defaults, "embedded defaults.toml"),
         catch: (cause) =>
-          new DotfilesError(cause instanceof Error ? cause.message : String(cause), {
+          new Error(cause instanceof Error ? cause.message : String(cause), {
             cause,
           }),
       });
@@ -319,7 +315,7 @@ export class Manifest {
             errorCode(cause) === "ENOENT"
               ? Effect.succeed(undefined)
               : Effect.fail(
-                  new DotfilesError(`read ${path}: ${String(cause)}`, {
+                  new Error(`read ${path}: ${String(cause)}`, {
                     cause,
                   }),
                 ),
@@ -329,7 +325,7 @@ export class Manifest {
         yield* Effect.try({
           try: () => manifest.loadFragment(contents, path),
           catch: (cause) =>
-            new DotfilesError(cause instanceof Error ? cause.message : String(cause), {
+            new Error(cause instanceof Error ? cause.message : String(cause), {
               cause,
             }),
         });
@@ -337,7 +333,7 @@ export class Manifest {
       yield* Effect.try({
         try: () => manifest.validate(),
         catch: (cause) =>
-          new DotfilesError(cause instanceof Error ? cause.message : String(cause), {
+          new Error(cause instanceof Error ? cause.message : String(cause), {
             cause,
           }),
       });

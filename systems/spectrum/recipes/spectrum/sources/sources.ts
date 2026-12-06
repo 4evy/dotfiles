@@ -1,7 +1,6 @@
 #!/usr/bin/env bun
 import { join, resolve } from "node:path";
 import { output, requireCommands } from "@dotfiles/core/commands";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { writeJson } from "@dotfiles/core/files";
 import { runMain } from "@dotfiles/core/runtime";
 import { Effect, FileSystem, Schema } from "effect";
@@ -70,7 +69,7 @@ const main = Effect.gen(function* () {
   const base = yield* Schema.decodeUnknownEffect(Base)(
     yield* Effect.try({
       try: () => Bun.YAML.parse(recipe),
-      catch: (cause) => new DotfilesError("Invalid Spectrum recipe", { cause }),
+      catch: (cause) => new Error("Invalid Spectrum recipe", { cause }),
     }),
   );
   const lock = yield* Schema.decodeEffect(Lock)(
@@ -88,7 +87,7 @@ const main = Effect.gen(function* () {
     [];
   if (!owner || !repo)
     return yield* Effect.fail(
-      new DotfilesError(`Invalid Kanata source repository: ${kanata.canonical}`),
+      new Error(`Invalid Kanata source repository: ${kanata.canonical}`),
     );
   const patches = yield* Schema.decodeUnknownEffect(GitHubPin)(patchesPin(lock));
   const directory = join(ROOT, "systems/spectrum/recipes/spectrum/sources");

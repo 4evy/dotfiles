@@ -6,7 +6,6 @@ import { FetchHttpClient, type HttpClient } from "effect/http";
 export {
   Config,
   Console,
-  Data,
   Effect,
   FileSystem,
   Option,

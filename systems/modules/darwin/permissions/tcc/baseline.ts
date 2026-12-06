@@ -2,7 +2,6 @@ import { Database } from "bun:sqlite";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tccSchemaWorkerArgs } from "@dotfiles/core/darwin";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { validateWrites } from "./store.ts";
 
 const daemon = "/System/Library/PrivateFrameworks/TCC.framework/Support/tccd";
@@ -58,8 +57,7 @@ const unsupportedEntryPoints = new Set([
 ]);
 
 function requireLayout(ok: unknown): asserts ok {
-  if (!ok)
-    throw new DotfilesError("Unsupported layout for the installed tccd executable");
+  if (!ok) throw new Error("Unsupported layout for the installed tccd executable");
 }
 
 function readArm64eImage() {
@@ -228,7 +226,7 @@ function runWorker(root: string, argv: string[]) {
     timeout: workerTimeoutMs,
   });
   if (result.exitCode !== 0)
-    throw new DotfilesError(
+    throw new Error(
       `TCC baseline worker failed (${result.signalCode ?? result.exitCode}): ${result.stderr.toString().trim()}`,
     );
 }
@@ -248,7 +246,7 @@ function readCatalog(db: Database): Baseline {
     .query<{ value: number }, []>("SELECT value FROM main.admin WHERE key = 'version'")
     .get()?.value;
   if (version === undefined || !Number.isSafeInteger(version) || version <= 0)
-    throw new DotfilesError(`${db.filename}: invalid TCC schema version`);
+    throw new Error(`${db.filename}: invalid TCC schema version`);
   const catalog = db
     .query<Baseline["catalog"][number], []>(
       "SELECT type, name, tbl_name, sql FROM main.sqlite_schema ORDER BY type, name",
@@ -259,9 +257,7 @@ function readCatalog(db: Database): Baseline {
 
 export function createBaseline(forWrite: boolean): Baseline {
   if (process.platform !== "darwin" || process.arch !== "arm64")
-    throw new DotfilesError(
-      "Native TCC schema initialization requires Apple Silicon macOS",
-    );
+    throw new Error("Native TCC schema initialization requires Apple Silicon macOS");
   const { image, ddl } = makeInitializerBundle();
   const root = mkdtempSync("/private/tmp/dotfiles-tcc-schema.");
   try {
@@ -293,7 +289,7 @@ export function createBaseline(forWrite: boolean): Baseline {
       integrity?.integrity_check !== "ok" ||
       db.query("SELECT 1 FROM main.access LIMIT 1").get()
     )
-      throw new DotfilesError(
+      throw new Error(
         "Native TCC initializer did not produce a valid empty access table",
       );
     if (forWrite) validateWrites(db);
@@ -315,11 +311,11 @@ function normalize(sql: string | null) {
 export function compareSchema(db: Database, baseline: Baseline) {
   const actual = readCatalog(db);
   if (actual.version < baseline.version)
-    throw new DotfilesError(
+    throw new Error(
       `${db.filename}: TCC schema ${actual.version} needs migration to ${baseline.version} by macOS`,
     );
   if (actual.version > baseline.version)
-    throw new DotfilesError(
+    throw new Error(
       `${db.filename}: TCC schema ${actual.version} is newer than the installed tccd baseline ${baseline.version}`,
     );
   const live = new Map(actual.catalog.map((object) => [object.name, object]));
@@ -331,7 +327,7 @@ export function compareSchema(db: Database, baseline: Baseline) {
       object.tbl_name !== expected.tbl_name ||
       normalize(object.sql) !== normalize(expected.sql)
     )
-      throw new DotfilesError(
+      throw new Error(
         `${db.filename}: ${expected.type} ${expected.name} differs from the fresh TCC schema`,
       );
     live.delete(expected.name);
@@ -340,6 +336,6 @@ export function compareSchema(db: Database, baseline: Baseline) {
   // Assume additive objects are compatible unless a trigger can intercept access writes
   for (const { type, tbl_name, name } of live.values()) {
     if (type === "trigger" && tbl_name.toLowerCase() === "access")
-      throw new DotfilesError(`${db.filename}: unexpected access trigger ${name}`);
+      throw new Error(`${db.filename}: unexpected access trigger ${name}`);
   }
 }

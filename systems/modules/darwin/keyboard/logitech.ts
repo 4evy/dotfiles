@@ -1,6 +1,5 @@
 #!/usr/bin/env bun
 import { CString, dlopen, ptr, read } from "bun:ffi";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { runMain } from "@dotfiles/core/runtime";
 import { object } from "@optique/core/constructs";
 import { message } from "@optique/core/message";
@@ -13,8 +12,7 @@ import { parseDarwinOptions } from "../cli.ts";
 const native = <A>(f: () => A) =>
   Effect.try({
     try: f,
-    catch: (cause) =>
-      new DotfilesError(cause instanceof Error ? cause.message : String(cause)),
+    catch: (cause) => new Error(cause instanceof Error ? cause.message : String(cause)),
   });
 
 const SOFTWARE_ID = 0x0b;
@@ -102,8 +100,8 @@ interface Descriptor {
   osFlags: number;
 }
 interface Transport {
-  read(timeoutMs: number): Effect.Effect<Buffer, DotfilesError>;
-  write(data: Buffer): Effect.Effect<void, DotfilesError>;
+  read(timeoutMs: number): Effect.Effect<Buffer, Error>;
+  write(data: Buffer): Effect.Effect<void, Error>;
 }
 
 function wideString(pointer: number | bigint | null): string {
@@ -209,7 +207,7 @@ const request = Effect.fn(function* (
       payload.readUInt16BE(HIDPP.errorRequestOffset) === requestId
     ) {
       return yield* Effect.fail(
-        new DotfilesError(
+        new Error(
           `HID++ feature request 0x${requestId.toString(16).padStart(4, "0")} failed with error 0x${payload[HIDPP.errorCodeOffset]?.toString(16).padStart(2, "0")}`,
         ),
       );
@@ -218,7 +216,7 @@ const request = Effect.fn(function* (
       return payload.subarray(HIDPP.replyParametersOffset);
   }
   return yield* Effect.fail(
-    new DotfilesError(
+    new Error(
       `timed out waiting for HID++ request 0x${requestId.toString(16).padStart(4, "0")}`,
     ),
   );
@@ -261,9 +259,7 @@ const setMultiplatform = Effect.fn(function* (
   const info = yield* request(transport, indexRequest | MULTIPLATFORM_INFO.getInfo);
   if (info.length < MULTIPLATFORM_INFO.minimumBytes)
     return yield* Effect.fail(
-      new DotfilesError(
-        `unexpected MULTIPLATFORM info payload: ${info.toString("hex")}`,
-      ),
+      new Error(`unexpected MULTIPLATFORM info payload: ${info.toString("hex")}`),
     );
   if (
     !(
@@ -318,9 +314,7 @@ const setMultiplatform = Effect.fn(function* (
     updated[MULTIPLATFORM_INFO.currentPlatformOffset] !== desired
   )
     return yield* Effect.fail(
-      new DotfilesError(
-        `MULTIPLATFORM write did not stick: ${updated.toString("hex")}`,
-      ),
+      new Error(`MULTIPLATFORM write did not stick: ${updated.toString("hex")}`),
     );
   console.log("logitech-platform: updated current host platform");
   return true;

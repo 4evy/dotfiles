@@ -1,5 +1,4 @@
 import { join, resolve } from "node:path";
-import { DotfilesError } from "@dotfiles/core/errors";
 
 const root = import.meta.dir;
 
@@ -12,4 +11,4 @@ const result = await Bun.build({
     autoloadBunfig: false,
   },
 });
-if (!result.success) throw new DotfilesError(result.logs.map(String).join("\n"));
+if (!result.success) throw new Error(result.logs.map(String).join("\n"));

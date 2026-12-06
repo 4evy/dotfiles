@@ -1,5 +1,4 @@
 import type { Database } from "bun:sqlite";
-import { DotfilesError } from "@dotfiles/core/errors";
 import policy from "@dotfiles/repo/data/macos/permissions";
 import { type Access, type Grant, type GrantKey, targetType } from "../grants.ts";
 import { tccAnyTarget, tccNoTarget } from "../schema.ts";
@@ -106,13 +105,11 @@ export function validateWrites(db: Database) {
   }
   for (const name of writeColumns) {
     if (!writable.delete(name))
-      throw new DotfilesError(
-        `${db.filename}: access.${name} is not a writable column`,
-      );
+      throw new Error(`${db.filename}: access.${name} is not a writable column`);
   }
   for (const { name, notnull, dflt_value } of writable.values()) {
     if (notnull && (dflt_value === null || /^[\s()]*null[\s()]*$/i.test(dflt_value)))
-      throw new DotfilesError(
+      throw new Error(
         `${db.filename}: access.${name} requires a value with no usable default`,
       );
   }

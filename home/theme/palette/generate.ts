@@ -6,7 +6,6 @@ import {
   flavors,
   version,
 } from "@catppuccin/palette";
-import { DotfilesError } from "@dotfiles/core/errors";
 import { writeJson } from "@dotfiles/core/files";
 import { runMain } from "@dotfiles/core/runtime";
 import {
@@ -304,7 +303,7 @@ if (import.meta.main) {
     Effect.gen(function* () {
       const document = yield* Effect.try({
         try: () => buildPalette({ flavors, version }, roles, parameters),
-        catch: (cause) => new DotfilesError("Could not build palette", { cause }),
+        catch: (cause) => new Error("Could not build palette", { cause }),
       });
       yield* writeJson(resolve(import.meta.dir, "palette.json"), document);
     }),

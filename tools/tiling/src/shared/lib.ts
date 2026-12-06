@@ -1,4 +1,5 @@
 import bindings from "@dotfiles/tiling/bindings" with { type: "json" };
+import type { NonEmptyArray } from "effect/Array";
 import presets from "../../presets.json" with { type: "json" };
 
 const CYCLE_RESET_AFTER_MS = 900;
@@ -21,7 +22,7 @@ export type Binding = {
   kde: { title: string; accelerator: string };
   gnome: { summary: string; accelerator: string };
 } & (
-  | { action: "cycle"; presets: [LayoutPreset, ...LayoutPreset[]] }
+  | { action: "cycle"; presets: NonEmptyArray<LayoutPreset> }
   | { action: "maximize"; presets: [] }
 );
 

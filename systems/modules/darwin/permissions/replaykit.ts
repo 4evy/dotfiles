@@ -1,6 +1,5 @@
 import { join } from "node:path";
 import { run } from "@dotfiles/core/commands";
-import { DotfilesError } from "@dotfiles/core/errors";
 import policy from "@dotfiles/repo/data/macos/permissions";
 import { Effect } from "effect";
 import type { Client } from "./clients.ts";
@@ -57,7 +56,7 @@ export const reconcileCaptureReminders = Effect.fn(function* (
       return false;
     if (code !== 0)
       return yield* Effect.fail(
-        new DotfilesError(`Cannot read ReplayKit approval: ${stderr.trim()}`),
+        new Error(`Cannot read ReplayKit approval: ${stderr.trim()}`),
       );
     // On 26B131, replayd uses LastUsed for the idle reminder and rewrites it
     // during capture. The other dates alone do not imply the reminder is quiet
@@ -93,7 +92,7 @@ export const reconcileCaptureReminders = Effect.fn(function* (
     });
     if (!(yield* isCurrent(key)))
       return yield* Effect.fail(
-        new DotfilesError(`ReplayKit approval did not persist: ${key}`),
+        new Error(`ReplayKit approval did not persist: ${key}`),
       );
   }
   // On 26B131, replayd handles SIGTERM for orderly shutdown and reads the
@@ -105,7 +104,7 @@ export const reconcileCaptureReminders = Effect.fn(function* (
   // An absent process will read the file on its next launch
   if (signal.code !== 0 && (signal.code !== 1 || signal.stderr)) {
     return yield* Effect.fail(
-      new DotfilesError(`Cannot signal ReplayKit: ${signal.stderr.trim()}`),
+      new Error(`Cannot signal ReplayKit: ${signal.stderr.trim()}`),
     );
   }
   console.log(`Updated ${pending.length} ReplayKit reminder records`);
