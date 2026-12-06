@@ -14,7 +14,7 @@ in
   imports = [ ./config.nix ];
 
   options.local.nvidia.enable = mkEnableOption "NVIDIA";
-  options.local.amd.enable = mkEnableOption "AMD";
+  options.local.amd.hip.enable = mkEnableOption "AMD HIP compute libraries under /opt/rocm";
 
   config = mkMerge [
     (mkIf config.local.nvidia.enable {
@@ -37,8 +37,8 @@ in
         };
       };
     })
-    (mkIf config.local.amd.enable {
-      # HIP libraries support - many applications hard-code HIP library paths
+    (mkIf config.local.amd.hip.enable {
+      # Some HIP applications hard-code /opt/rocm; Mesa and PRIME do not need it
       systemd.tmpfiles.settings.rocm =
         let
           rocmEnv = symlinkJoin {
