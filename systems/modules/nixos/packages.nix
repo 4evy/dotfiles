@@ -1,30 +1,40 @@
 {
+  config,
   inputs,
   lib,
   pkgs,
   ...
 }:
 let
-  inherit (lib.attrsets) attrValues;
-  inherit (lib.strings) makeSearchPathOutput;
+  inherit (lib.attrsets)
+    attrNames
+    attrValues
+    catAttrs
+    mergeAttrsList
+    ;
   inherit (pkgs) eupkgs stdenv unstable;
   inherit (unstable)
-    llvmPackages
     luaPackages
     nh
     openssh_hpn
-    openssl
-    rustPlatform
-    zlib
     ;
-  inherit (llvmPackages) libclang;
   packages = import ../../../nix/lib/linux-packages.nix { inherit pkgs; };
-  rustPkgConfigPath = makeSearchPathOutput "dev" "lib/pkgconfig" (attrValues {
-    inherit openssl zlib;
-  });
+  sdks = import ../../../nix/dev/linux-sdks.nix { inherit pkgs; };
+  systemSDKs = map (name: sdks.${name}) config.local.development.systemSDKs;
 in
 {
   _class = "nixos";
+
+  options.local.development.systemSDKs = lib.options.mkOption {
+    type = lib.types.listOf (lib.types.enum (attrNames sdks));
+    default = [ ];
+    example = [ "rust" ];
+    description = ''
+      SDKs to install for system-wide use, including offline builds and
+      editors launched outside a project shell. Each SDK is also available
+      on Linux with `nix develop .#<name>` from this checkout.
+    '';
+  };
 
   config = {
     programs = {
@@ -42,6 +52,7 @@ in
 
     environment.systemPackages = attrValues (
       packages "nixos"
+      // mergeAttrsList (catAttrs "packages" systemSDKs)
       // {
         hjem = inputs.hjem.packages.${stdenv.hostPlatform.system}.hjem;
         inherit (inputs.self.packages.${stdenv.hostPlatform.system}) ghidra-suite;
@@ -57,10 +68,6 @@ in
       }
     );
 
-    environment.sessionVariables = {
-      LIBCLANG_PATH = "${libclang.lib}/lib";
-      PKG_CONFIG_PATH = rustPkgConfigPath;
-      RUST_SRC_PATH = "${rustPlatform.rustLibSrc}";
-    };
+    environment.sessionVariables = mergeAttrsList (catAttrs "env" systemSDKs);
   };
 }

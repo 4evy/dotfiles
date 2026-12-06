@@ -59,6 +59,17 @@
             inherit (pkgs) git just;
           };
         };
-      };
+      }
+      // lib.attrsets.optionalAttrs isLinux (
+        lib.attrsets.mapAttrs (
+          name: sdk:
+          unstable.mkShell {
+            inherit name;
+            packages = lib.attrsets.attrValues sdk.packages;
+            env = sdk.env or { };
+            nativeBuildInputs = sdk.nativeBuildInputs or [ ];
+          }
+        ) (import ./linux-sdks.nix { inherit pkgs; })
+      );
     };
 }

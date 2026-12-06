@@ -131,6 +131,13 @@ in
     dconf.enable = true;
     nvidia.enable = true;
     amd.hip.enable = true;
+    # Retain ad hoc builds and editor tools without entering a project shell
+    development.systemSDKs = [
+      "go"
+      "jvm"
+      "native"
+      "rust"
+    ];
     toshy.enable = true;
     nix.githubTokenFile = config.sops.secrets.github-token.path;
   };
