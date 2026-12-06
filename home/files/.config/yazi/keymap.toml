@@ -8,6 +8,8 @@ prepend_keymap = [
   { on = "<S-Down>", run = "arrow 50%", desc = "Move down half page" },
   { on = "<D-Up>", run = "arrow top", desc = "Move to the top" },
   { on = "<D-Down>", run = "arrow bot", desc = "Move to the bottom" },
+  { on = "<C-Home>", run = "arrow top", desc = "Move to the top" },
+  { on = "<C-End>", run = "arrow bot", desc = "Move to the bottom" },
   { on = "<Right>", run = "plugin smart-enter", desc = "Enter directory or open file" },
 
   { on = [

@@ -173,7 +173,7 @@ files = [
   { source = ".config/yazi/flavors/catppuccin-custom-light.yazi/flavor.toml", nixGenerated = true },
   { source = ".config/yazi/flavors/catppuccin-custom-light.yazi/tmtheme.xml", nixGenerated = true },
   ".config/yazi/init.lua",
-  { source = ".config/yazi/keymap.toml.linux", target = ".config/yazi/keymap.toml", nixGenerated = true, sourceByOS = { darwin = ".config/yazi/keymap.toml.darwin", linux = ".config/yazi/keymap.toml.linux" } },
+  { source = ".config/yazi/keymap.toml", nixGenerated = true },
   { source = ".config/yazi/package.toml", mutable = true },
   ".config/yazi/plugins/system-clipboard.yazi/.luarc.json",
   ".config/yazi/plugins/system-clipboard.yazi/main.lua",
