@@ -48,14 +48,19 @@
         let
           inherit (pkgs) callPackage dotfilesPackageUpdaters writeText;
           runtime = lib.strings.fromJSON runtimeJSON;
+          inherit (import ../../data/nix/applications.nix) fedora;
           configuration = import ../../home/deploy/nix {
             inherit pkgs inputs;
             inherit (runtime) environment;
-            packages = lib.attrsets.attrValues {
-              inherit (inputs.hjem.packages.x86_64-linux) hjem;
-              inherit (self'.packages) dotfiles-nix-tools dotfiles-apps dotfiles-user-tools;
-              chatgpt = callPackage ../../home/files/.local/share/nix/chatgpt/package.nix { };
-            };
+            packages = lib.attrsets.attrValues (
+              {
+                inherit (inputs.hjem.packages.x86_64-linux) hjem;
+                inherit (self'.packages) dotfiles-nix-tools dotfiles-apps dotfiles-user-tools;
+              }
+              // lib.attrsets.optionalAttrs fedora.chatgpt {
+                chatgpt = callPackage ../../home/files/.local/share/nix/chatgpt/package.nix { };
+              }
+            );
           };
         in
         (writeText "hjem-configuration.nix" (lib.generators.toPretty { } configuration)).overrideAttrs {

@@ -5,7 +5,7 @@
   home,
   repository,
   os,
-  platform,
+  includeEquicord,
   environment ? { },
 }:
 let
@@ -325,7 +325,7 @@ lib.lists.map file entries
       "r/rex"
       "72/rex"
     ]
-++ lib.lists.optionals (platform == "linux") (
+++ lib.lists.optionals includeEquicord (
   # Nixcord owns this projection on NixOS. On standalone Linux Equicord
   # writes both files in place, so install writable copies rather than links
   lib.lists.map

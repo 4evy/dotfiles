@@ -13,6 +13,7 @@ let
     writeText
     ;
   home = environment.HOME or "";
+  inherit (import ../../../data/nix/applications.nix) fedora;
 
   /**
     Resolve an XDG directory, falling back to a path relative to `HOME`
@@ -76,15 +77,15 @@ assert lib.asserts.assertMsg (
         target = "fontconfig/conf.d/10-hjem-fonts.conf";
       }
       {
-        source = heliumAppDir;
-        relativeTo = dataHome;
-        target = "hjem/helium";
-      }
-      {
         source = environmentFile;
         relativeTo = configHome;
         target = "environment.d/50-hjem.conf";
       }
-    ];
+    ]
+    ++ lib.lists.optional fedora.helium {
+      source = heliumAppDir;
+      relativeTo = dataHome;
+      target = "hjem/helium";
+    };
   };
 }

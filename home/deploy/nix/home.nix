@@ -38,6 +38,8 @@ let
     if os == "darwin" then "/opt/homebrew" else "/home/linuxbrew/.linuxbrew"
   );
   metadata = import ../../manifest.nix { inherit lib; };
+  inherit (import ../../../data/nix/applications.nix) fedora;
+  selected = entry: platform != "linux" || !(entry ? application) || fedora.${entry.application};
 
   /**
     Check whether an inventory entry applies to the selected platform
@@ -121,7 +123,9 @@ let
       else
         { text = sourceText entry; }
     );
-  fileGroups = lib.lists.partition (entry: entry.nixGenerated or false) metadata.files;
+  fileGroups = lib.lists.partition (entry: entry.nixGenerated or false) (
+    lib.lists.filter selected metadata.files
+  );
   static = lib.lists.filter (
     entry:
     enabled entry
@@ -136,9 +140,9 @@ let
       home
       repository
       os
-      platform
       environment
       ;
+    includeEquicord = platform == "linux" && fedora.discord;
     # An empty systems list has always meant all platforms for templates
     entries = lib.lists.filter (entry: (entry.systems or [ ]) == [ ] || enabled entry) fileGroups.right;
   };
@@ -181,7 +185,7 @@ let
       onchange = entry.onChange or false;
       inputs = lib.lists.map substitute (entry.inputs or [ ]);
     }
-  ) (lib.lists.filter enabled metadata.hooks);
+  ) (lib.lists.filter (entry: enabled entry && selected entry) metadata.hooks);
   manifest = writeText "hjem-manifest.json" (
     lib.strings.toJSON (
       import ./manifest.nix {

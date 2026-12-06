@@ -18,6 +18,7 @@
         stdenv
         ;
       inherit (stdenv.hostPlatform) isDarwin isLinux system;
+      selection = import ../../data/nix/applications.nix;
     in
     {
       packages = {
@@ -59,23 +60,29 @@
             ]
           );
           paths =
-            lib.attrsets.attrValues {
-              inherit (pkgs)
-                helium-browser
-                mitos
-                jj-patched
-                kanata-with-cmd
-                theme-run
-                tweezle
-                yt-dlp-script
-                ;
-            }
+            lib.attrsets.attrValues (
+              {
+                inherit (pkgs)
+                  mitos
+                  jj-patched
+                  kanata-with-cmd
+                  theme-run
+                  tweezle
+                  yt-dlp-script
+                  ;
+              }
+              // lib.attrsets.optionalAttrs (!isLinux || selection.fedora.helium) {
+                inherit (pkgs) helium-browser;
+              }
+            )
             ++ [ config.packages.ghidra-suite ]
             ++ lib.lists.optionals isLinux (
-              lib.attrsets.attrValues {
-                helium-configured = lib.meta.hiPrio helium-configured;
-                inherit (pkgs) nixcord-discord;
-              }
+              lib.attrsets.attrValues (
+                lib.attrsets.optionalAttrs selection.fedora.helium {
+                  helium-configured = lib.meta.hiPrio helium-configured;
+                }
+                // lib.attrsets.optionalAttrs selection.fedora.discord { inherit (pkgs) nixcord-discord; }
+              )
             );
         };
         inherit (aiTools)

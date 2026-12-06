@@ -1,6 +1,7 @@
 version = 1
 
 # A path by itself is installed at the same path relative to HOME
+# Application tags select Fedora files and hooks via data/nix/applications.nix
 files = [
   { source = "Library/Application Support/sh.cider.genten/themes/catppuccin-custom/catppuccin-custom.scss", target = "Library/Application Support/sh.cider.genten/themes/catppuccin-custom/catppuccin-custom-dark.scss", nixGenerated = true, systems = [
     "darwin",
@@ -179,9 +180,9 @@ files = [
   ".config/yazi/plugins/system-clipboard.yazi/main.lua",
   ".config/yazi/theme.toml",
   { source = ".config/yazi/yazi.toml", nixGenerated = true },
-  ".config/zed/keymap.json",
-  ".config/zed/settings.json",
-  { source = ".config/zed/themes/catppuccin-custom.json", nixGenerated = true },
+  { source = ".config/zed/keymap.json", application = "zed" },
+  { source = ".config/zed/settings.json", application = "zed" },
+  { source = ".config/zed/themes/catppuccin-custom.json", application = "zed", nixGenerated = true },
   { source = ".gitconfig", nixGenerated = true },
   ".gitignore_global",
   { source = ".local/lib/rex/scrollback.zsh", systems = [
@@ -194,14 +195,14 @@ files = [
   { source = ".local/lib/sops/sops.sh", executable = true },
   { source = ".local/lib/sops/cache.py", executable = true },
   { source = ".local/lib/just/lsp.ts", executable = true, mutable = true },
-  { source = ".local/lib/helium/helium.ts", executable = true, private = true },
-  { source = ".local/lib/chatgpt/chatgpt.sh", executable = true, private = true, systems = [
+  { source = ".local/lib/helium/helium.ts", application = "helium", executable = true, private = true },
+  { source = ".local/lib/chatgpt/chatgpt.sh", application = "chatgpt", executable = true, private = true, systems = [
     "linux",
   ] },
-  { source = ".local/lib/chatgpt/computer/use.sh", target = ".local/lib/chatgpt/computer-use.sh", executable = true, systems = [
+  { source = ".local/lib/chatgpt/computer/use.sh", target = ".local/lib/chatgpt/computer-use.sh", application = "chatgpt", executable = true, systems = [
     "linux",
   ] },
-  { source = ".local/bin/helium-user-agent", symlink = true },
+  { source = ".local/bin/helium-user-agent", application = "helium", symlink = true },
   { source = ".local/lib/just/launch.sh", target = ".local/bin/dotfiles-just-lsp", executable = true },
   ".local/lib/bun.lock",
   { source = ".local/lib/typescript/lsp/lsp.ts", mutable = true },
@@ -221,7 +222,7 @@ files = [
   { source = ".local/lib/typescript/process.ts", mutable = true },
   { source = ".local/lib/typescript/validation.ts", mutable = true },
   { source = ".local/lib/external/external.sh", executable = true, private = true },
-  { source = ".local/share/applications/discord.desktop", systems = [
+  { source = ".local/share/applications/discord.desktop", application = "discord", systems = [
     "linux",
   ] },
   { source = ".local/share/applications/rustdesk.desktop", systems = [
@@ -230,28 +231,28 @@ files = [
   { source = ".local/share/flatpak/overrides/org.gnome.NautilusPreviewer", systems = [
     "linux",
   ] },
-  { source = ".config/zed/keymap.json", target = ".var/app/dev.zed.Zed/config/zed/keymap.json", mutable = true, systems = [
+  { source = ".config/zed/keymap.json", target = ".var/app/dev.zed.Zed/config/zed/keymap.json", application = "zed", mutable = true, systems = [
     "linux",
   ] },
-  { source = ".config/zed/settings.json", target = ".var/app/dev.zed.Zed/config/zed/settings.json", mutable = true, systems = [
+  { source = ".config/zed/settings.json", target = ".var/app/dev.zed.Zed/config/zed/settings.json", application = "zed", mutable = true, systems = [
     "linux",
   ] },
-  { source = ".config/zed/themes/catppuccin-custom.json", target = ".var/app/dev.zed.Zed/config/zed/themes/catppuccin-custom.json", mutable = true, nixGenerated = true, systems = [
+  { source = ".config/zed/themes/catppuccin-custom.json", target = ".var/app/dev.zed.Zed/config/zed/themes/catppuccin-custom.json", application = "zed", mutable = true, nixGenerated = true, systems = [
     "linux",
   ] },
-  { source = ".local/share/nix/chatgpt/flake.lock", private = true, systems = [
+  { source = ".local/share/nix/chatgpt/flake.lock", application = "chatgpt", private = true, systems = [
     "linux",
   ] },
-  { source = ".local/share/nix/chatgpt/flake.nix", private = true, systems = [
+  { source = ".local/share/nix/chatgpt/flake.nix", application = "chatgpt", private = true, systems = [
     "linux",
   ] },
-  { source = ".local/share/nix/chatgpt/package.nix", private = true, systems = [
+  { source = ".local/share/nix/chatgpt/package.nix", application = "chatgpt", private = true, systems = [
     "linux",
   ] },
-  { source = ".local/share/nix/chatgpt/prepare-bundled-plugins.sh", systems = [
+  { source = ".local/share/nix/chatgpt/prepare-bundled-plugins.sh", application = "chatgpt", systems = [
     "linux",
   ] },
-  { source = ".local/share/nix/chatgpt/update.nix", systems = [
+  { source = ".local/share/nix/chatgpt/update.nix", application = "chatgpt", systems = [
     "linux",
   ] },
   { source = ".omp/agent/package.json", nixGenerated = true },
@@ -268,7 +269,7 @@ files = [
   { source = ".ssh/known_hosts.d/workstations", private = true },
   { source = ".local/share/bash-completion/homebrew/completions", requireCommand = "brew", symlink = true },
   { source = ".local/bin/sops-age-key-1password", symlink = true },
-  { source = ".local/bin/update-chatgpt-nix", symlink = true, systems = [
+  { source = ".local/bin/update-chatgpt-nix", application = "chatgpt", symlink = true, systems = [
     "linux",
   ] },
 ]
@@ -296,11 +297,13 @@ onChange = false
 
 [[hooks]]
 name = "discord_gpu.sh"
+application = "discord"
 onChange = false
 systems = ["linux"]
 
 [[hooks]]
 name = "helium.sh"
+application = "helium"
 command = ["bun", "@REPOSITORY@/home/applications/helium/apply.ts"]
 onChange = false
 
