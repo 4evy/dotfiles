@@ -7,10 +7,14 @@ inputs:
     description: Job-specific build archive namespace, empty to skip store caching.
     required: false
     default: ""
+  cache-checks:
+    description: Space-separated flake check names; defaults to the repository checks.
+    required: false
+    default: ""
 
 outputs:
   cache-hit:
-    description: Whether the complete build archive already exists for this revision.
+    description: Whether an archive exists for these exact Nix outputs.
     value: ${{ steps.cache.outputs.cache-hit }}
 
 runs:
@@ -26,6 +30,25 @@ runs:
           ${{ inputs.cache-scope != '' &&
           format('extra-substituters = file://{0}/nix-build-cache?trusted=true', runner.temp) || '' }}
 
+    - name: Initialize Nix Build Cache
+      if: inputs.cache-scope != ''
+      shell: bash
+      run: |-
+        set -euo pipefail
+        nix copy --to "file://$RUNNER_TEMP/nix-build-cache" --no-recursive --stdin </dev/null
+
+    - name: Identify Nix Build Outputs
+      if: inputs.cache-scope != ''
+      id: outputs
+      shell: bash
+      env:
+        CHECKS: ${{ inputs.cache-checks }}
+      run: |-
+        set -euo pipefail
+        read -r -a checks <<< "$CHECKS"
+        digest=$(just --quiet nix ci cache-key "${checks[@]}")
+        printf 'digest=%s\n' "$digest" >> "$GITHUB_OUTPUT"
+
     # One archive avoids per-store-path GitHub requests and their rate limits
     # Only unsigned build outputs are saved, not the public dependency closure
     - name: Restore Nix Build Cache
@@ -35,15 +58,6 @@ runs:
       with:
         path: ${{ runner.temp }}/nix-build-cache
         key: >-
-          nix-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ inputs.cache-scope }}-${{
-          hashFiles('flake.lock') }}-${{ github.sha }}
-        restore-keys: |
-          nix-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ inputs.cache-scope }}-${{ hashFiles('flake.lock') }}-
-          nix-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ inputs.cache-scope }}-
-
-    - name: Initialize Nix Build Cache
-      if: inputs.cache-scope != ''
-      shell: bash
-      run: |-
-        set -euo pipefail
-        nix copy --to "file://$RUNNER_TEMP/nix-build-cache" --no-recursive --stdin </dev/null
+          nix-build-v2-${{ runner.os }}-${{ runner.arch }}-${{ inputs.cache-scope }}/${{ steps.outputs.outputs.digest }}
+        restore-keys: >-
+          nix-build-v2-${{ runner.os }}-${{ runner.arch }}-${{ inputs.cache-scope }}/

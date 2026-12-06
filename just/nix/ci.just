@@ -2,16 +2,25 @@ import '../module.just'
 import 'system.just'
 
 set default-list
+
+[private]
+repository_checks := ["pre-commit", "treefmt"]
+
 # Evaluate the system configuration before the flake's import-from-derivation
 # checks, then build the repository lint and formatting checks.
 [group('check')]
 check: _eval-system
     nix flake check --keep-going --no-build
-    nix build --no-link --keep-going --print-build-logs \
-      .#checks.{{ nix_system }}.pre-commit .#checks.{{ nix_system }}.treefmt
+    {{ just_command }} nix checks build {{ quote(repository_checks) }}
 
 _eval-system:
     nix eval --raw .#nixosConfigurations.nixos.config.system.build.toplevel.drvPath >/dev/null
+
+# Query output paths from the derivations without building or probing substitutes
+[group('check')]
+cache-key *names=repository_checks:
+    nix path-info --derivation {{ quote('.#checks.' + nix_system + '.' + names) }} | \
+      xargs nix-store --query --outputs | LC_ALL=C sort -u | sha256sum | cut -d' ' -f1
 
 # Archive only realized build outputs, including intermediate Cargo artifacts
 # Public substitutes retain their signatures and stay in their upstream caches

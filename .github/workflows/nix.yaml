@@ -78,7 +78,7 @@ jobs:
       - name: Discover Native Checks
         id: native-inputs
         run: |
-          checks=$(just --quiet nix checks list)
+          checks=$(just --quiet nix checks groups)
           echo "checks=$checks" >> "$GITHUB_OUTPUT"
 
   # Omit `name` so skipped matrices do not expose an unevaluated matrix expression.
@@ -104,13 +104,14 @@ jobs:
         uses: ./.github/actions/setup/nix # zizmor: ignore[self-repository]
         with:
           cache-scope: native-${{ matrix.check }}
+          cache-checks: ${{ matrix.check }}
 
-      # Independent runners prevent one expensive package from consuming the
-      # entire workflow timeout and preserve successful caches for other checks.
-      - name: Build Native Check
+      - name: Build Native Checks
         env:
-          CHECK: ${{ matrix.check }}
-        run: just nix checks build "$CHECK"
+          CHECKS: ${{ matrix.check }}
+        run: |
+          read -r -a checks <<< "$CHECKS"
+          just nix checks build "${checks[@]}"
 
       - name: Export Nix Build Cache
         if: steps.nix.outputs.cache-hit != 'true'
