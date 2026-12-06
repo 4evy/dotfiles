@@ -38,6 +38,11 @@ in
     determinateNixd.builder.state = "disabled";
   };
 
+  # Only trust the machine's cache after its root-owned signer is provisioned
+  environment.files."nix/nix.custom.conf".text = lib.modules.mkAfter ''
+    !include /var/db/dotfiles-darwin-cache/client.conf
+  '';
+
   users.users.${config.system.primary.user}.shell = "/opt/homebrew/bin/zsh";
   programs = {
     nh = {

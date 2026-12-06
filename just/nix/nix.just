@@ -13,6 +13,12 @@ check: (_doctor 'fmt') ci::_eval-system
 update *inputs: (_doctor 'nix')
     nix flake update {{ quote(inputs) }}
 
+# Cache the expensive outputs of the active generation, without rebuilding
+[macos]
+[group('dev')]
+cache-darwin:
+    /bin/bash tools/setup/cache-darwin.sh
+
 # Install Nix and activate the Linux user environment through Hjem
 [default]
 [group('setup')]
