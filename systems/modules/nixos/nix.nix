@@ -7,6 +7,8 @@
 let
   flakeInputs = lib.attrsets.filterAttrs (_: input: (input._type or null) == "flake") inputs;
   nixPathEntries = lib.attrsets.mapAttrsToList (n: _: "${n}=flake:${n}") flakeInputs;
+  lock = lib.trivial.importJSON ../../../flake.lock;
+  rootInputs = lock.nodes.${lock.root}.inputs;
   githubTokenFile = config.local.nix.githubTokenFile;
 in
 {
@@ -18,6 +20,20 @@ in
       Optional Nix configuration fragment containing GitHub access-token
       settings. The file is included at runtime and must not be copied into
       the Nix store.
+    '';
+  };
+
+  options.local.nix.offlineRegistryInputs = lib.options.mkOption {
+    type = lib.types.listOf (lib.types.enum (lib.attrsets.attrNames flakeInputs));
+    default = lib.attrsets.attrNames flakeInputs;
+    defaultText = lib.options.literalMD "All top-level flake inputs.";
+    example = [
+      "nixpkgs"
+      "nixpkgs-unstable"
+    ];
+    description = ''
+      Registry aliases whose sources must remain available offline after
+      garbage collection. Other locked aliases can be fetched on demand.
     '';
   };
 
@@ -50,9 +66,25 @@ in
           flake-registry = lib.modules.mkIf config.nixpkgs.hostPlatform.isLinux "";
         };
 
-      channel.enable = false;
-      # Opinionated: make flake registry and nix path match flake inputs
-      registry = lib.attrsets.mapAttrs (_: flake: { inherit flake; }) flakeInputs;
+      # Preserve every alias, but root only the sources needed after offline GC
+      registry = lib.attrsets.mapAttrs (
+        name: flake:
+        let
+          node = rootInputs.${name} or null;
+          locked = if builtins.isString node then lock.nodes.${node}.locked else { };
+        in
+        if
+          lib.lists.elem name config.local.nix.offlineRegistryInputs
+          || !(locked ? narHash)
+          || locked.narHash != (flake.narHash or null)
+          || (locked.rev or null) != (flake.rev or null)
+          || (locked.lastModified or null) != (flake.lastModified or null)
+        then
+          # self and overridden inputs must still resolve to their actual source
+          { inherit flake; }
+        else
+          { to = locked; }
+      ) flakeInputs;
     };
   };
 }
