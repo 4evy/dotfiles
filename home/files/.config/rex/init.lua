@@ -73,9 +73,8 @@ for _, binding in ipairs(forwarded_keys) do
 	bind(binding[1], "pane.send_key", { key = binding[2] })
 end
 
--- Leave these keys to the terminal instead of swallowing or resending them
-rex.unbind("ctrl+r")
-rex.unbind("ctrl+shift+enter")
+-- Leave the client's default new-tab shortcut to the terminal
+rex.unbind("cmd+t")
 
 for _, profile in ipairs(profiles) do
 	for index = 1, 9 do
@@ -83,7 +82,6 @@ for _, profile in ipairs(profiles) do
 	end
 	bind(profile.primary .. "+0", "client.font.reset")
 	bind(profile.primary .. "+,", "client.config.reload")
-	rex.unbind(profile.primary .. "+t")
 
 	for _, binding in ipairs(secondary_actions) do
 		bind(profile.secondary .. "+" .. binding[1], binding[2])
