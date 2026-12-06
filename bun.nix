@@ -77,7 +77,9 @@
   };
   "@dotfiles/core" = copyPathToStore ./lib/typescript;
   "@dotfiles/home" = copyPathToStore ./home;
+  "@dotfiles/repo-tools" = copyPathToStore ./nix/lib/bun/repo-tools;
   "@dotfiles/runtime" = copyPathToStore ./home/files/.local/lib;
+  "@dotfiles/theme-run" = copyPathToStore ./tools/theme/run;
   "@dotfiles/tiling" = copyPathToStore ./tools/tiling;
   "@dotfiles/workstation" = copyPathToStore ./tools/workstation;
   "@effect/platform-bun@4.2.0" = fetchurl {

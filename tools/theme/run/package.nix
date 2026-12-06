@@ -7,7 +7,11 @@
   dotfilesPackageUpdaters,
 }:
 let
-  workspace = import ../../../nix/lib/bun/workspace.nix { inherit lib bun2nix; };
+  workspace = import ../../../nix/lib/bun/workspace.nix {
+    inherit lib bun2nix;
+    inherit (stdenvNoCC) hostPlatform;
+    workspace = "@dotfiles/theme-run";
+  };
 in
 stdenvNoCC.mkDerivation {
   pname = "theme-run";
@@ -25,7 +29,7 @@ stdenvNoCC.mkDerivation {
     ./theme.ts
     ./defaults.toml
   ];
-  inherit (workspace) bunDeps;
+  inherit (workspace) bunDeps bunInstallFlags;
   nativeBuildInputs = [
     bun
     bun2nix.hook
@@ -35,13 +39,6 @@ stdenvNoCC.mkDerivation {
   dontUseBunBuild = true;
   dontUseBunCheck = true;
   dontUseBunInstall = true;
-  bunInstallFlags = [
-    "--frozen-lockfile"
-    "--offline"
-    "--production"
-    "--linker=hoisted"
-    "--backend=copyfile"
-  ];
 
   buildPhase = ''
     runHook preBuild

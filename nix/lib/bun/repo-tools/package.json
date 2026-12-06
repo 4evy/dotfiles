@@ -1,0 +1,11 @@
+{
+  "name": "@dotfiles/repo-tools",
+  "private": true,
+  "type": "module",
+  "main": "./build.ts",
+  "dependencies": {
+    "@dotfiles/core": "workspace:*",
+    "@optique/core": "1.4.0",
+    "effect": "4.1.7"
+  }
+}

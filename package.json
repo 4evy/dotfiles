@@ -19,6 +19,8 @@
       "home",
       "home/files/.local/lib",
       "lib/typescript",
+      "nix/lib/bun/repo-tools",
+      "tools/theme/run",
       "tools/tiling",
       "tools/workstation"
     ],
@@ -60,7 +62,6 @@
     "fast-xml-validator": "1.4.4",
     "jsonc-parser": "3.3.1",
     "shellwords-ts": "3.0.1",
-    "smol-toml": "1.9.1",
     "valibot": "1.5.0"
   },
   "overrides": {

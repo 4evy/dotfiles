@@ -12,7 +12,11 @@
 }:
 let
   metadata = lib.trivial.importJSON ./package.json;
-  workspace = import ../../nix/lib/bun/workspace.nix { inherit lib bun2nix; };
+  workspace = import ../../nix/lib/bun/workspace.nix {
+    inherit lib bun2nix;
+    inherit (stdenvNoCC) hostPlatform;
+    workspace = metadata.name;
+  };
   inherit (aiTools) farstep-desktop;
   inherit (bun2nix) hook;
   wrapperArgs = lib.lists.optionals stdenvNoCC.hostPlatform.isLinux [
@@ -48,7 +52,7 @@ stdenvNoCC.mkDerivation {
     ../../home/files/.local/lib/typescript/validation.ts
     ../../home/files/.local/lib/typescript/lsp
   ];
-  inherit (workspace) bunDeps;
+  inherit (workspace) bunDeps bunInstallFlags;
   nativeBuildInputs = lib.attrsets.attrValues {
     inherit bun hook makeBinaryWrapper;
   };
@@ -57,13 +61,6 @@ stdenvNoCC.mkDerivation {
   dontUseBunBuild = true;
   dontUseBunCheck = true;
   dontUseBunInstall = true;
-  bunInstallFlags = [
-    "--frozen-lockfile"
-    "--offline"
-    "--linker=hoisted"
-    "--backend=copyfile"
-    "--filter=@dotfiles/workstation"
-  ];
 
   buildPhase = ''
     runHook preBuild

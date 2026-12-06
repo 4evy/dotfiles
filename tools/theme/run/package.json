@@ -1,0 +1,13 @@
+{
+  "name": "@dotfiles/theme-run",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@dotfiles/core": "workspace:*",
+    "@dotfiles/runtime": "workspace:*",
+    "@optique/core": "1.4.0",
+    "effect": "4.1.7",
+    "smol-toml": "1.9.1",
+    "valibot": "1.5.0"
+  }
+}

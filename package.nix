@@ -8,7 +8,11 @@
 }:
 let
   root = ./.;
-  workspace = import ./nix/lib/bun/workspace.nix { inherit lib bun2nix; };
+  workspace = import ./nix/lib/bun/workspace.nix {
+    inherit lib bun2nix;
+    inherit (stdenvNoCC) hostPlatform;
+    workspace = "@dotfiles/repo-tools";
+  };
   entrypoints = (lib.trivial.importJSON ./package.json).bin;
 in
 stdenvNoCC.mkDerivation {
@@ -16,6 +20,7 @@ stdenvNoCC.mkDerivation {
   src = workspace.mkSource (
     [
       ./lib/typescript
+      ./nix/lib/bun/repo-tools/build.ts
       ./home/files/.local/lib/typescript/process.ts
       ./home/files/.local/lib/typescript/runtime.ts
       ./Brewfile
@@ -28,7 +33,7 @@ stdenvNoCC.mkDerivation {
     ]
     ++ lib.lists.map (path: root + "/${path}") (lib.attrsets.attrValues entrypoints)
   );
-  inherit (workspace) bunDeps;
+  inherit (workspace) bunDeps bunInstallFlags;
   nativeBuildInputs = [
     bun
     bun2nix.hook
@@ -39,24 +44,16 @@ stdenvNoCC.mkDerivation {
   dontUseBunBuild = true;
   dontUseBunCheck = true;
   dontUseBunInstall = true;
-  bunInstallFlags = [
-    "--frozen-lockfile"
-    "--offline"
-    "--production"
-    "--linker=hoisted"
-    "--backend=copyfile"
-  ];
 
   buildPhase = ''
     runHook preBuild
     mkdir -p "$out/libexec" "$out/bin"
-    ${lib.strings.concatMapAttrsStringSep "\n" (name: source: ''
-      bun build --target=bun --format=esm --minify \
-        --outfile="$out/libexec/${name}.js" ${lib.strings.escapeShellArg source}
+    bun --no-install nix/lib/bun/repo-tools "$out/libexec"
+    ${lib.concatMapStringsSep "\n" (name: ''
       makeWrapper ${lib.meta.getExe bun} "$out/bin/${name}" \
         --add-flag "$out/libexec/${name}.js" \
         --set-default DOTFILES_REPO "$out/share/dotfiles"
-    '') entrypoints}
+    '') (builtins.attrNames entrypoints)}
     runHook postBuild
   '';
 

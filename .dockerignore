@@ -24,7 +24,9 @@
 
 # Workstation's shared TypeScript helpers are also builder inputs
 !lib/typescript/**
+!nix/lib/bun/repo-tools/package.json
 
+!tools/theme/run/package.json
 !tools/workstation/package.json
 !tools/workstation/build.ts
 !tools/workstation/tsconfig.json

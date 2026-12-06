@@ -1,4 +1,9 @@
-{ lib, bun2nix }:
+{
+  lib,
+  bun2nix,
+  hostPlatform,
+  workspace,
+}:
 let
   root = ../../..;
   rootManifest = ../../../package.json;
@@ -6,16 +11,26 @@ let
   workspaceManifests = lib.fileset.unions (
     lib.lists.map (workspace: root + "/${workspace}/package.json") workspaces
   );
-
-  # bun.nix copies workspace paths independently of each derivation's src
-  # Keep runtime records and unrelated workspace files out of the cache
-  dependencySource = lib.fileset.toSource {
-    inherit root;
-    fileset = lib.fileset.union workspaceManifests ../../../bun.nix;
-  };
 in
 {
-  bunDeps = bun2nix.fetchBunDeps { bunNix = "${dependencySource}/bun.nix"; };
+  bunDeps = bun2nix.fetchBunDeps {
+    bunNix =
+      { callPackage, fetchurl }:
+      let
+        packages = callPackage ../../../bun.nix { inherit fetchurl; };
+        keys = import ./locked-packages.nix { inherit lib hostPlatform workspace; };
+      in
+      lib.genAttrs keys (key: packages.${key});
+  };
+
+  bunInstallFlags = [
+    "--frozen-lockfile"
+    "--offline"
+    "--production"
+    "--filter=${workspace}"
+    "--linker=hoisted"
+    "--backend=copyfile"
+  ];
 
   /**
     Assemble a Bun build's source from its own inputs and the workspace manifests

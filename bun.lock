@@ -16,7 +16,6 @@
         "fast-xml-validator": "1.4.4",
         "jsonc-parser": "3.3.1",
         "shellwords-ts": "3.0.1",
-        "smol-toml": "1.9.1",
         "valibot": "1.5.0",
       },
       "devDependencies": {
@@ -56,6 +55,25 @@
       "dependencies": {
         "@dotfiles/runtime": "workspace:*",
         "effect": "4.2.0",
+      },
+    },
+    "nix/lib/bun/repo-tools": {
+      "name": "@dotfiles/repo-tools",
+      "dependencies": {
+        "@dotfiles/core": "workspace:*",
+        "@optique/core": "1.4.0",
+        "effect": "4.1.7",
+      },
+    },
+    "tools/theme/run": {
+      "name": "@dotfiles/theme-run",
+      "dependencies": {
+        "@dotfiles/core": "workspace:*",
+        "@dotfiles/runtime": "workspace:*",
+        "@optique/core": "1.4.0",
+        "effect": "4.1.7",
+        "smol-toml": "1.9.1",
+        "valibot": "1.5.0",
       },
     },
     "tools/tiling": {
@@ -137,7 +155,11 @@
 
     "@dotfiles/home": ["@dotfiles/home@workspace:home"],
 
+    "@dotfiles/repo-tools": ["@dotfiles/repo-tools@workspace:nix/lib/bun/repo-tools"],
+
     "@dotfiles/runtime": ["@dotfiles/runtime@workspace:home/files/.local/lib"],
+
+    "@dotfiles/theme-run": ["@dotfiles/theme-run@workspace:tools/theme/run"],
 
     "@dotfiles/tiling": ["@dotfiles/tiling@workspace:tools/tiling"],
 

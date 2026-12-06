@@ -16,7 +16,11 @@ let
   extensionUuid = gnomeMetadata.uuid;
   pluginId = kdeMetadata.KPlugin.Id;
 
-  workspace = import ../../nix/lib/bun/workspace.nix { inherit lib bun2nix; };
+  workspace = import ../../nix/lib/bun/workspace.nix {
+    inherit lib bun2nix;
+    inherit (stdenvNoCC) hostPlatform;
+    workspace = packageMetadata.name;
+  };
   src = workspace.mkSource [
     ./bindings.json
     ./gnome/metadata.json
@@ -60,13 +64,8 @@ let
     constructDrv = stdenvNoCC.mkDerivation;
     extendDrvArgs = _: args: {
       inherit version src;
-      inherit (workspace) bunDeps;
+      inherit (workspace) bunDeps bunInstallFlags;
       strictDeps = true;
-      bunInstallFlags = [
-        "--frozen-lockfile"
-        "--offline"
-        "--filter=@dotfiles/tiling"
-      ];
 
       nativeBuildInputs =
         lib.attrsets.attrValues {
