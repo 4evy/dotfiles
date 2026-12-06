@@ -40,9 +40,7 @@ export const HooksSchema = Schema.Array(HookSchema).pipe(Schema.mutable);
 export const GeneratorSchema = Schema.Struct({
   target: Schema.String,
   command: CommandSchema,
-  systems: Schema.optionalKey(Schema.Array(Schema.String)),
-  requireCommand: Schema.optionalKey(Schema.String),
-  required: Schema.optionalKey(Schema.Boolean),
+  requireCommand: Schema.String,
 }).mapFields(Struct.map(Schema.mutableKey));
 export const GeneratorsSchema = Schema.Array(GeneratorSchema);
 export const PreparedAiManifestSchema = Schema.Struct({

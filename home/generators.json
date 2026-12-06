@@ -2,32 +2,27 @@
   {
     "target": ".cache/atuin/init.bash",
     "command": ["atuin", "init", "bash", "--disable-up-arrow"],
-    "requireCommand": "atuin",
-    "required": true
+    "requireCommand": "atuin"
   },
   {
     "target": ".cache/atuin/init.zsh",
     "command": ["atuin", "init", "zsh", "--disable-up-arrow"],
-    "requireCommand": "atuin",
-    "required": true
+    "requireCommand": "atuin"
   },
   {
     "target": ".cache/broot/init.bash",
     "command": ["broot", "--print-shell-function", "bash"],
-    "requireCommand": "broot",
-    "required": true
+    "requireCommand": "broot"
   },
   {
     "target": ".cache/broot/init.zsh",
     "command": ["broot", "--print-shell-function", "zsh"],
-    "requireCommand": "broot",
-    "required": true
+    "requireCommand": "broot"
   },
   {
     "target": ".cache/fzf/init.bash",
     "command": ["fzf", "--bash"],
-    "requireCommand": "fzf",
-    "required": true
+    "requireCommand": "fzf"
   },
   {
     "target": ".cache/fzf/init.zsh",
@@ -37,8 +32,7 @@
       "fzf",
       "zsh"
     ],
-    "requireCommand": "fzf",
-    "required": true
+    "requireCommand": "fzf"
   },
   {
     "target": ".cache/starship/init.bash",
@@ -48,8 +42,7 @@
       "starship",
       "bash"
     ],
-    "requireCommand": "starship",
-    "required": true
+    "requireCommand": "starship"
   },
   {
     "target": ".cache/starship/init.zsh",
@@ -59,20 +52,17 @@
       "starship",
       "zsh"
     ],
-    "requireCommand": "starship",
-    "required": true
+    "requireCommand": "starship"
   },
   {
     "target": ".cache/zoxide/init.bash",
     "command": ["zoxide", "init", "bash", "--cmd", "cd"],
-    "requireCommand": "zoxide",
-    "required": true
+    "requireCommand": "zoxide"
   },
   {
     "target": ".cache/zoxide/init.zsh",
     "command": ["zoxide", "init", "zsh"],
-    "requireCommand": "zoxide",
-    "required": true
+    "requireCommand": "zoxide"
   },
   {
     "target": ".local/share/bash-completion/completions/atuin.bash",
@@ -84,121 +74,101 @@
       "--shell",
       "bash"
     ],
-    "requireCommand": "atuin",
-    "required": true
+    "requireCommand": "atuin"
   },
   {
     "target": ".cache/zsh/completions/_atuin",
     "command": ["env", "SHELL=/bin/zsh", "atuin", "gen-completions", "--shell", "zsh"],
-    "requireCommand": "atuin",
-    "required": true
+    "requireCommand": "atuin"
   },
   {
     "target": ".local/share/bash-completion/completions/cargo",
     "command": ["env", "SHELL=/bin/bash", "rustup", "completions", "bash", "cargo"],
-    "requireCommand": "rustup",
-    "required": true
+    "requireCommand": "rustup"
   },
   {
     "target": ".cache/zsh/completions/_cargo",
     "command": ["env", "SHELL=/bin/zsh", "rustup", "completions", "zsh", "cargo"],
-    "requireCommand": "rustup",
-    "required": true
+    "requireCommand": "rustup"
   },
   {
     "target": ".local/share/bash-completion/completions/delta",
     "command": ["env", "SHELL=/bin/bash", "delta", "--generate-completion", "bash"],
-    "requireCommand": "delta",
-    "required": true
+    "requireCommand": "delta"
   },
   {
     "target": ".cache/zsh/completions/_delta",
     "command": ["env", "SHELL=/bin/zsh", "delta", "--generate-completion", "zsh"],
-    "requireCommand": "delta",
-    "required": true
+    "requireCommand": "delta"
   },
   {
     "target": ".local/share/bash-completion/completions/deno",
     "command": ["env", "SHELL=/bin/bash", "deno", "completions", "bash"],
-    "requireCommand": "deno",
-    "required": true
+    "requireCommand": "deno"
   },
   {
     "target": ".cache/zsh/completions/_deno",
     "command": ["env", "SHELL=/bin/zsh", "deno", "completions", "zsh"],
-    "requireCommand": "deno",
-    "required": true
+    "requireCommand": "deno"
   },
   {
     "target": ".local/share/bash-completion/completions/gh",
     "command": ["env", "SHELL=/bin/bash", "gh", "completion", "--shell", "bash"],
-    "requireCommand": "gh",
-    "required": true
+    "requireCommand": "gh"
   },
   {
     "target": ".cache/zsh/completions/_gh",
     "command": ["env", "SHELL=/bin/zsh", "gh", "completion", "--shell", "zsh"],
-    "requireCommand": "gh",
-    "required": true
+    "requireCommand": "gh"
   },
   {
     "target": ".local/share/bash-completion/completions/jj",
     "command": ["env", "SHELL=/bin/bash", "jj", "util", "completion", "bash"],
-    "requireCommand": "jj",
-    "required": true
+    "requireCommand": "jj"
   },
   {
     "target": ".cache/zsh/completions/_jj",
     "command": ["env", "SHELL=/bin/zsh", "jj", "util", "completion", "zsh"],
-    "requireCommand": "jj",
-    "required": true
+    "requireCommand": "jj"
   },
   {
     "target": ".local/share/bash-completion/completions/op",
     "command": ["env", "SHELL=/bin/bash", "op", "completion", "bash"],
-    "requireCommand": "op",
-    "required": true
+    "requireCommand": "op"
   },
   {
     "target": ".cache/zsh/completions/_op",
     "command": ["env", "SHELL=/bin/zsh", "op", "completion", "zsh"],
-    "requireCommand": "op",
-    "required": true
+    "requireCommand": "op"
   },
   {
     "target": ".local/share/bash-completion/completions/rustup",
     "command": ["env", "SHELL=/bin/bash", "rustup", "completions", "bash"],
-    "requireCommand": "rustup",
-    "required": true
+    "requireCommand": "rustup"
   },
   {
     "target": ".cache/zsh/completions/_rustup",
     "command": ["env", "SHELL=/bin/zsh", "rustup", "completions", "zsh"],
-    "requireCommand": "rustup",
-    "required": true
+    "requireCommand": "rustup"
   },
   {
     "target": ".local/share/bash-completion/completions/starship",
     "command": ["env", "SHELL=/bin/bash", "starship", "completions", "bash"],
-    "requireCommand": "starship",
-    "required": true
+    "requireCommand": "starship"
   },
   {
     "target": ".cache/zsh/completions/_starship",
     "command": ["env", "SHELL=/bin/zsh", "starship", "completions", "zsh"],
-    "requireCommand": "starship",
-    "required": true
+    "requireCommand": "starship"
   },
   {
     "target": ".local/share/bash-completion/completions/opencode",
     "command": ["opencode", "--completions", "bash"],
-    "requireCommand": "opencode",
-    "required": true
+    "requireCommand": "opencode"
   },
   {
     "target": ".cache/zsh/completions/_opencode",
     "command": ["opencode", "--completions", "zsh"],
-    "requireCommand": "opencode",
-    "required": true
+    "requireCommand": "opencode"
   }
 ]

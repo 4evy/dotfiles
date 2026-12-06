@@ -138,7 +138,6 @@ const publicFiles = Effect.fn("publicFiles")(function* (output: string) {
     GeneratorsSchema,
   );
   for (const generator of generators) {
-    if (generator.systems && !generator.systems.includes(process.platform)) continue;
     const target = yield* homeTarget(generator.target);
     const source = join(output, "files", relative(home, target));
     yield* fs.makeDirectory(dirname(source), {
@@ -146,7 +145,7 @@ const publicFiles = Effect.fn("publicFiles")(function* (output: string) {
       mode: PRIVATE_DIRECTORY_MODE,
     });
     let contents = "";
-    if (!generator.requireCommand || Bun.which(generator.requireCommand)) {
+    if (Bun.which(generator.requireCommand)) {
       const command = generator.command.map((value) => expand(value, output));
       const result = yield* runCommand(command, {
         cwd: repository,
@@ -155,14 +154,13 @@ const publicFiles = Effect.fn("publicFiles")(function* (output: string) {
         check: false,
         stdin: "ignore",
       });
-      if (result.code === 0) contents = result.stdout;
-      else if (generator.required)
+      if (result.code !== 0)
         return yield* Effect.fail(
           new DotfilesError(
             `Generator for ${generator.target} failed: ${result.stderr.trim()}`,
           ),
         );
-      else console.error(`Could not generate optional ${generator.target}`);
+      contents = result.stdout;
     }
     yield* fs.writeFileString(source, contents, { mode: PUBLIC_FILE_MODE });
     // Keep managed permissions independent of the invoking shell's umask

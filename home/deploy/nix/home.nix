@@ -182,7 +182,6 @@ let
       inputs = lib.lists.map substitute (entry.inputs or [ ]);
     }
   ) (lib.lists.filter enabled metadata.hooks);
-  generators = lib.trivial.importJSON ../../generators.json;
   manifest = writeText "hjem-manifest.json" (
     lib.strings.toJSON (
       import ./manifest.nix {
@@ -197,7 +196,6 @@ let
     )
   );
   hookMetadata = writeText "hjem-hooks.json" (lib.strings.toJSON hooks);
-  generatorMetadata = writeText "hjem-generators.json" (lib.strings.toJSON generators);
 in
 assert lib.asserts.assertMsg (
   home != "" && lib.strings.hasPrefix "/" home
@@ -212,7 +210,7 @@ assert lib.asserts.assertMsg (unusedShellHooks == [ ])
 (linkFarm "hjem-home" {
   "manifest.json" = manifest;
   "hooks.json" = hookMetadata;
-  "generators.json" = generatorMetadata;
+  "generators.json" = ../../generators.json;
 }).overrideAttrs
   {
     passthru.updateScript = dotfilesPackageUpdaters.localWorkspace;
