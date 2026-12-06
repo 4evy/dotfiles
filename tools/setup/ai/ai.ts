@@ -9,6 +9,7 @@ import { map, withDefault } from "@optique/core/modifiers";
 import { argument, command, constant, passThrough } from "@optique/core/primitives";
 import { choice, string } from "@optique/core/valueparser";
 import { Effect, FileSystem, Schema } from "effect";
+import { farstepInstallable } from "../farstep.ts";
 import { prepareAiHome } from "./home.ts";
 
 const root = resolve(import.meta.dir, "../../..");
@@ -104,8 +105,21 @@ const activateAi = Effect.gen(function* () {
   }
 });
 
-const buildPackage = (name: "ai-tools" | "farstep", outLink: string) =>
-  run(["nix", "build", `${root}#${name}`, "--out-link", outLink, "--print-out-paths"]);
+const buildPackage = Effect.fn(function* (
+  name: "ai-tools" | "farstep",
+  outLink: string,
+) {
+  const installable =
+    name === "farstep" ? yield* farstepInstallable(root) : `${root}#${name}`;
+  return yield* run([
+    "nix",
+    "build",
+    installable,
+    "--out-link",
+    outLink,
+    "--print-out-paths",
+  ]);
+});
 
 const provisionFarstep = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;

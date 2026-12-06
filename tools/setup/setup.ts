@@ -22,6 +22,7 @@ import {
   Terminal,
 } from "effect";
 import type { HttpClientError } from "effect/http";
+import { bootcFarstepProfile } from "./farstep.ts";
 import { darwinBundleCommand } from "./homebrew.ts";
 
 // setup.sh prepares the frozen workspace dependencies before importing this file
@@ -365,15 +366,21 @@ const workstation = Effect.gen(function* () {
     ]);
     const nixEnv = yield* which("nix-env");
     if (!nixEnv) return yield* Effect.fail(new DotfilesError("Nix is missing nix-env"));
-    const profile = "/nix/var/nix/profiles/dotfiles-farstep";
-    yield* command(["sudo", nixEnv, "--profile", profile, "--set", farstep]);
+    yield* command([
+      "sudo",
+      nixEnv,
+      "--profile",
+      bootcFarstepProfile,
+      "--set",
+      farstep,
+    ]);
     yield* command([
       "sudo",
       "ln",
       "--symbolic",
       "--force",
       "--no-dereference",
-      `${profile}/bin/farstep-desktop`,
+      `${bootcFarstepProfile}/bin/farstep-desktop`,
       "/usr/local/bin/farstep-desktop",
     ]);
     const user = userInfo().username;
