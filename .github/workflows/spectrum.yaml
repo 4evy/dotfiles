@@ -18,7 +18,9 @@ on:
       - systems/spectrum/files/**
       - systems/spectrum/recipes/**
       - home/package.json
-      - home/files/.local/lib/**
+      - home/files/.local/lib/package.json
+      - home/files/.local/lib/typescript/process.ts
+      - home/files/.local/lib/typescript/runtime.ts
       - home/theme/palette/ansi.json
       - home/theme/palette/palette.json
       - recipes
@@ -26,14 +28,26 @@ on:
       - flake.nix
       - lib/typescript/**
       - nix/flake/**
+      - nix/lib/bun/repo-tools/package.json
       - nix/lib/cache/**
       - nix/lib/gnome/**
       - nix/lib/spectrum/**
       - packages/kanata/build.sh
       - packages/kanata/kanata.kbd
       - packages/solaar/tray.patch
-      - tools/workstation/**
-      - tools/tiling/**
+      - tools/theme/run/package.json
+      - tools/workstation/assets/**
+      - tools/workstation/build.ts
+      - tools/workstation/package.json
+      - tools/workstation/src/**
+      - tools/workstation/tsconfig.json
+      - tools/tiling/bindings.json
+      - tools/tiling/gnome/**
+      - tools/tiling/package.json
+      - tools/tiling/presets.json
+      - tools/tiling/scripts/**
+      - tools/tiling/src/**
+      - tools/tiling/tsconfig.json
   workflow_dispatch:
 
 concurrency:
