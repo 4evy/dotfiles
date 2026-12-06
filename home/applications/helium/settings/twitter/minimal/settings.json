@@ -9,7 +9,7 @@
         "extensionStatus": "on",
         "homeButton": "on",
         "interFont": "on",
-        "messagesButton": "off",
+        "messagesButton": "on",
         "navigationButtonsLabels": "hover",
         "navigationCenter": "on",
         "notificationsButton": "on",
