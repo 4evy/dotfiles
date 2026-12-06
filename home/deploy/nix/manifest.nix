@@ -11,6 +11,11 @@
 let
   inherit (pkgs) lib stdenv;
   hjem = inputs.hjem.hjem-lib.${stdenv.hostPlatform.system};
+  # Stable option names also identify duplicate targets before module evaluation
+  namedFiles = lib.attrsets.genAttrs' files (file: {
+    name = lib.strings.sanitizeDerivationName "hjem-${builtins.hashString "sha256" file.target}-${baseNameOf file.target}";
+    value = file;
+  });
   evaluated = lib.modules.evalModules {
     modules = [
       {
@@ -23,21 +28,14 @@ let
             }
           );
         };
-        # Option names stay stable when other targets are added or removed
-        config.files = lib.attrsets.genAttrs' files (file: {
-          name = lib.strings.sanitizeDerivationName "hjem-${builtins.hashString "sha256" file.target}-${baseNameOf file.target}";
-          value = file;
-        });
+        config.files = namedFiles;
       }
     ];
   };
-  targets = lib.lists.map (file: file.target) files;
 in
-# Discard context only for validation, not for the deployed file targets
+# genAttrs' retains only one entry per name
 assert lib.asserts.assertMsg (
-  lib.lists.length targets == lib.lists.length (
-    lib.lists.uniqueStrings (lib.lists.map lib.strings.unsafeDiscardStringContext targets)
-  )
+  lib.lists.length files == lib.lists.length (lib.attrsets.attrNames namedFiles)
 ) "Duplicate public Hjem target";
 {
   version = 3;

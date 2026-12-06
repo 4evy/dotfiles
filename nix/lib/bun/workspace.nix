@@ -20,7 +20,7 @@ in
         packages = callPackage ../../../bun.nix { inherit fetchurl; };
         keys = import ./locked-packages.nix { inherit lib hostPlatform workspace; };
       in
-      lib.genAttrs keys (key: packages.${key});
+      lib.attrsets.getAttrs keys packages;
   };
 
   bunInstallFlags = [

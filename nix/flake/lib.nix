@@ -74,9 +74,7 @@ in
             overrides = aiOverrides;
           };
         patchesSource = inputs.patches.outPath;
-        checkNames = lib.attrsets.genAttrs config.systems (
-          system: lib.attrsets.attrNames inputs.self.checks.${system}
-        );
+        checkNames = lib.attrsets.mapAttrs (_: lib.attrsets.attrNames) inputs.self.checks;
         equicordQuickCss = equicord.quickCss;
         equicordSettingsJson = equicord.settings.jsonConfig;
         patchStackSources = inputs.patches.stackSources;

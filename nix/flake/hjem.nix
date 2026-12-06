@@ -44,7 +44,12 @@
     hjemConfiguration =
       runtimeJSON:
       withSystem "x86_64-linux" (
-        { pkgs, self', ... }:
+        {
+          inputs',
+          pkgs,
+          self',
+          ...
+        }:
         let
           inherit (pkgs) callPackage dotfilesPackageUpdaters writeText;
           runtime = lib.strings.fromJSON runtimeJSON;
@@ -54,7 +59,7 @@
             inherit (runtime) environment;
             packages = lib.attrsets.attrValues (
               {
-                inherit (inputs.hjem.packages.x86_64-linux) hjem;
+                inherit (inputs'.hjem.packages) hjem;
                 inherit (self'.packages) dotfiles-nix-tools dotfiles-apps dotfiles-user-tools;
               }
               // lib.attrsets.optionalAttrs fedora.chatgpt {
@@ -72,10 +77,8 @@
       );
   };
 
-  perSystem = { system, pkgs, ... }: {
-    packages.hjem = pkgs.dotfilesPackageUpdaters.withInputs [
-      "hjem"
-    ] inputs.hjem.packages.${system}.hjem;
+  perSystem = { inputs', pkgs, ... }: {
+    packages.hjem = pkgs.dotfilesPackageUpdaters.withInputs [ "hjem" ] inputs'.hjem.packages.hjem;
     packages.hjem-files = import ../../home/deploy/nix/home.nix { inherit pkgs inputs; };
   };
 }

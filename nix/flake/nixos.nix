@@ -20,9 +20,12 @@
       ];
       _module.args = { inherit inputs; };
     };
-    nixosConfigurations = import ../../systems/hosts/linux {
-      inherit inputs;
-      nixosModule = config.flake.nixosModules.default;
+    nixosConfigurations.nixos = inputs.nixpkgs.lib.nixosSystem {
+      modules = [
+        ../../systems/hosts/linux/configuration.nix
+        config.flake.nixosModules.default
+        inputs.sops-nix.nixosModules.sops
+      ];
     };
   };
 }
