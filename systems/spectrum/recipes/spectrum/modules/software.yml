@@ -3,15 +3,11 @@
 modules:
   # Install stable, remote-heavy inputs before repository-local files so local
   # edits do not force these downloads to run again.
-  # The pinned DNF module resolves repo files under CONFIG_DIRECTORY/dnf
-  - type: copy@v1
-    src: systems/spectrum/files/dnf
-    dest: /tmp/spectrum-config/dnf
-
+  # Mount the pinned DNF module and its Spectrum launcher for a single RUN
   - type: dnf@v1
-    source: ghcr.io/blue-build/modules/dnf:v1@sha256:411a59683bf0a8092b15e4d4e406533dc818e42a7b48b46736c6d76a23569c73
+    source: spectrum-dnf-module
     env:
-      CONFIG_DIRECTORY: /tmp/spectrum-config
+      CONFIG_DIRECTORY: /tmp/modules/config
     repos:
       cleanup: true
       files:
@@ -93,31 +89,6 @@ modules:
         - xdg-desktop-portal-gnome
         - xdg-desktop-portal-gtk
         - https://discord.com/api/download?platform=linux&format=rpm
-
-  # The RPM owns desktop files and icons. Keep helper GIDs consistent between
-  # the image group database, setgid executables, and boot-time sysusers.
-  - type: script@v2
-    source: ghcr.io/blue-build/modules/script:v2@sha256:04bff0d405b71c7d49d5c7499ad7a42f1bcf5fa339c6381ddbeef376c332c122
-    snippets:
-      - |
-        readonly onepassword_gid=1500 onepassword_cli_gid=1600 onepassword_mcp_gid=1700
-        rm -rf /tmp/spectrum-config
-        groupmod --gid "$onepassword_gid" onepassword
-        groupmod --gid "$onepassword_cli_gid" onepassword-cli
-        groupmod --gid "$onepassword_mcp_gid" onepassword-mcp
-        chmod 4755 /opt/1Password/chrome-sandbox
-        chgrp "$onepassword_gid" /opt/1Password/1Password-BrowserSupport
-        chmod g+s /opt/1Password/1Password-BrowserSupport
-        chgrp "$onepassword_cli_gid" /usr/bin/op
-        chmod g+s /usr/bin/op
-        chgrp "$onepassword_mcp_gid" /opt/1Password/1password-mcp
-        chmod g+s /opt/1Password/1password-mcp
-        printf 'g onepassword %s\n' "$onepassword_gid" > /usr/lib/sysusers.d/onepassword.conf
-        printf 'g onepassword-cli %s\n' "$onepassword_cli_gid" > /usr/lib/sysusers.d/onepassword-cli.conf
-        printf 'g onepassword-mcp %s\n' "$onepassword_mcp_gid" > /usr/lib/sysusers.d/onepassword-mcp.conf
-        rm -f /usr/lib/sysusers.d/30-rpmostree-pkg-group-onepassword.conf
-        rm -f /usr/lib/sysusers.d/30-rpmostree-pkg-group-onepassword-cli.conf
-        rm -f /usr/lib/sysusers.d/30-rpmostree-pkg-group-onepassword-mcp.conf
 
   # Reconcile user Flatpaks at boot. Flatpak itself selects and maintains the
   # host's matching graphics-driver extensions with each runtime.

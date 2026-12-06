@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Let the pinned module handle the complete transaction, including repo cleanup
+nu /tmp/modules/dnf/dnf.nu "$1"
+
+# Keep the RPM helpers and boot-time sysusers in sync before the layer closes
+readonly onepassword_gid=1500 onepassword_cli_gid=1600 onepassword_mcp_gid=1700
+groupmod --gid "$onepassword_gid" onepassword
+groupmod --gid "$onepassword_cli_gid" onepassword-cli
+groupmod --gid "$onepassword_mcp_gid" onepassword-mcp
+chmod 4755 /opt/1Password/chrome-sandbox
+chgrp "$onepassword_gid" /opt/1Password/1Password-BrowserSupport
+chmod g+s /opt/1Password/1Password-BrowserSupport
+chgrp "$onepassword_cli_gid" /usr/bin/op
+chmod g+s /usr/bin/op
+chgrp "$onepassword_mcp_gid" /opt/1Password/1password-mcp
+chmod g+s /opt/1Password/1password-mcp
+printf 'g onepassword %s\n' "$onepassword_gid" > /usr/lib/sysusers.d/onepassword.conf
+printf 'g onepassword-cli %s\n' "$onepassword_cli_gid" > /usr/lib/sysusers.d/onepassword-cli.conf
+printf 'g onepassword-mcp %s\n' "$onepassword_mcp_gid" > /usr/lib/sysusers.d/onepassword-mcp.conf
+rm -f /usr/lib/sysusers.d/30-rpmostree-pkg-group-{onepassword,onepassword-cli,onepassword-mcp}.conf
