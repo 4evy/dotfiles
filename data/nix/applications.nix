@@ -6,4 +6,8 @@
     helium = true;
     zed = true;
   };
+
+  # Install the analysis suite and expose its bridge to the AI clients together
+  # Apply with `just setup::darwin`
+  darwin.ghidra = true;
 }

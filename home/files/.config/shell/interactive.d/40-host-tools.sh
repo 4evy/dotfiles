@@ -38,7 +38,10 @@ cxg() (
 			;;
 	esac
 
-	codex_args=(-c mcp_servers.ghidra.enabled=true)
+	codex_args=()
+	if command -v ghidra-ai-mcp-ghidra >/dev/null 2>&1; then
+		codex_args+=(-c mcp_servers.ghidra.enabled=true)
+	fi
 	if command -v lldb-mcp-launcher >/dev/null 2>&1; then
 		codex_args+=(-c mcp_servers.lldb.enabled=true)
 	fi

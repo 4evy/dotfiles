@@ -7,6 +7,7 @@
 }:
 let
   equicord = import ../../home/applications/discord/equicord { inherit inputs lib; };
+  inherit (import ../../data/nix/applications.nix) darwin;
 in
 {
   _class = "flake";
@@ -21,6 +22,28 @@ in
     flake = {
       patchStackSources = inputs.patches.stackSources;
       lib = {
+        /**
+          Select AI bridge settings for the requested host system
+
+          # Type
+          `ghidraIntegration :: String -> { aiHost :: AttrSet; aiOverrides :: AttrSet; }`
+
+          # Examples
+          With the Darwin suite disabled, `ghidraIntegration "aarch64-darwin"`
+          returns `{ aiHost = {}; aiOverrides = {}; }`
+        */
+        ghidraIntegration =
+          system:
+          withSystem system (
+            { config, pkgs, ... }:
+            if !pkgs.stdenv.hostPlatform.isDarwin || darwin.ghidra then
+              { inherit (config.packages.ghidra-suite) aiHost aiOverrides; }
+            else
+              {
+                aiHost = { };
+                aiOverrides = { };
+              }
+          );
         /**
           Render AI configurations using the followed input and host metadata
 
@@ -41,18 +64,15 @@ in
           let
             runtime = lib.strings.fromJSON runtimeJSON;
             hostFile = runtime.hostFile or null;
+            inherit (inputs.self.lib.ghidraIntegration runtime.system) aiHost aiOverrides;
+            host = lib.attrsets.optionalAttrs (hostFile != null) (lib.trivial.importJSON hostFile);
           in
-          withSystem runtime.system (
-            { config, ... }:
-            let
-              inherit (config.packages.ghidra-suite) aiHost aiOverrides;
-            in
-            inputs.ai.lib.mkConfigs {
-              inherit (runtime) system;
-              host = lib.attrsets.optionalAttrs (hostFile != null) (lib.trivial.importJSON hostFile) // aiHost;
-              overrides = aiOverrides;
-            }
-          );
+          inputs.ai.lib.mkConfigs {
+            inherit (runtime) system;
+            # The bridge is selected by the profile, not by an older host file
+            host = builtins.removeAttrs host [ "ghidraBridge" ] // aiHost;
+            overrides = aiOverrides;
+          };
         patchesSource = inputs.patches.outPath;
         checkNames = lib.attrsets.genAttrs config.systems (
           system: lib.attrsets.attrNames inputs.self.checks.${system}

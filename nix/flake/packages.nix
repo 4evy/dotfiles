@@ -75,7 +75,7 @@
                 inherit (pkgs) helium-browser;
               }
             )
-            ++ [ config.packages.ghidra-suite ]
+            ++ lib.lists.optional (!isDarwin || selection.darwin.ghidra) config.packages.ghidra-suite
             ++ lib.lists.optionals isLinux (
               lib.attrsets.attrValues (
                 lib.attrsets.optionalAttrs selection.fedora.helium {
