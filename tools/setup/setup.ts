@@ -26,15 +26,6 @@ const sudoRefreshInterval = "45 seconds";
 const privateExecutableMode = 0o700;
 const installerDownloadRetries = 3;
 const installerRetryInterval = "1 second";
-const darwinActivationLauncher = `
-  brew_mode=$1
-  shift
-  # ndw clears the environment at its shebang, but preserves open descriptors
-  exec "$@" 8< <(
-    printf '%s\\n' dotfiles-homebrew-v1 "$brew_mode"
-    printf '%s\\0' "\${SUDO_ASKPASS-}" "\${DOTFILES_SUDO_PASSWORD-}"
-  )
-`;
 
 const log = (message: string) => Effect.sync(() => console.log(`\n==> ${message}`));
 
@@ -337,85 +328,17 @@ const workstation = Effect.gen(function* () {
       }
     });
 
-  const configureBootc = Effect.gen(function* () {
-    yield* ensureSudo;
-    const farstep = yield* output([
-      "nix",
-      "build",
-      `${root}#farstep`,
-      "--no-link",
-      "--print-out-paths",
-    ]);
-    const nixEnv = yield* which("nix-env");
-    if (!nixEnv) return yield* Effect.fail(new Error("Nix is missing nix-env"));
-    yield* command([
-      "sudo",
-      nixEnv,
-      "--profile",
-      bootcFarstepProfile,
-      "--set",
-      farstep,
-    ]);
-    yield* command([
-      "sudo",
-      "ln",
-      "--symbolic",
-      "--force",
-      "--no-dereference",
-      `${bootcFarstepProfile}/bin/farstep-desktop`,
-      "/usr/local/bin/farstep-desktop",
-    ]);
-    const user = userInfo().username;
-    for (const group of ["input", "uinput"])
-      yield* command(["sudo", "usermod", "--append", "--groups", group, user]);
-    yield* command(["sudo", "usermod", "--shell", "/bin/zsh", user]);
-    yield* command(["sudo", "modprobe", "uinput"]);
-    if (
-      env.DOTFILES_KEEP_INPUT_REMAPPER !== "1" &&
-      (yield* succeeds(["systemctl", "cat", "input-remapper.service"]))
-    )
-      yield* command(["sudo", "systemctl", "mask", "--now", "input-remapper.service"]);
-    yield* command(["sudo", "systemctl", "start", "kanata-main.service"]);
-  });
-
   const configureHost = () =>
     Effect.gen(function* () {
       if (process.platform === "darwin") {
         yield* ensureSudo;
-        const darwinSource = yield* output([
-          "nix",
-          "eval",
-          "--impure",
-          "--raw",
-          "--expr",
-          "(import ./flake.nix).inputs.darwin.url",
-        ]);
-        // Refresh local working trees after edits change their recorded NAR hash
-        if (darwinSource.startsWith("git+file:") || darwinSource.startsWith("path:"))
-          yield* command(["nix", "flake", "update", "darwin", "--allow-dirty-locks"]);
-        const system = yield* output([
-          "nix",
-          "build",
-          ".#darwin.configurations.evy.system",
-          "--no-link",
-          "--print-out-paths",
-        ]);
-        yield* command([
-          "sudo",
-          "--preserve-env=DOTFILES_SUDO_PASSWORD,SUDO_ASKPASS",
-          "/bin/bash",
-          "-p",
-          "-c",
-          darwinActivationLauncher,
-          "dotfiles-activate",
-          env.DOTFILES_HOMEBREW_UPGRADE === "1" ? "upgrade" : "no-upgrade",
-          join(system, "activate"),
-          "--profile",
-          "/nix/var/nix/profiles/system",
-        ]);
+        yield* command(["tools/setup/activate-darwin.sh"]);
         darwinActivated = true;
       } else {
-        if (!nixos) yield* configureBootc;
+        if (!nixos) {
+          yield* ensureSudo;
+          yield* command(["tools/setup/configure-bootc.sh", bootcFarstepProfile]);
+        }
         yield* command([process.execPath, join(root, "tools/setup/toshy.ts")]);
       }
     });
