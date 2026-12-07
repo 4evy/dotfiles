@@ -3,7 +3,7 @@ let
   # Read only fetch metadata from this package set, never realize its derivation
   source = inputs.catppuccin.packages.x86_64-linux.palette.src;
   # Keep evaluation platform-independent while following upstream's pin and hash
-  tree = builtins.fetchTree {
+  tree = fetchTree {
     type = "github";
     inherit (source) owner repo rev;
     narHash = source.outputHash;
