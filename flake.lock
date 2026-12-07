@@ -537,6 +537,7 @@
         "source-noto-color-emoji": "source-noto-color-emoji",
         "source-oh-my-bash": "source-oh-my-bash",
         "source-oh-my-zsh": "source-oh-my-zsh",
+        "source-rex-nixpkgs": "source-rex-nixpkgs",
         "source-toshy": "source-toshy",
         "source-zsh-autosuggestions": "source-zsh-autosuggestions",
         "source-zsh-syntax-highlighting": "source-zsh-syntax-highlighting",
@@ -779,6 +780,23 @@
         "owner": "ohmyzsh",
         "repo": "ohmyzsh",
         "rev": "2dee1cb94f5221de0bc13f4f3fa3680d58207f9e",
+        "type": "github"
+      }
+    },
+    "source-rex-nixpkgs": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796405100,
+        "narHash": "sha256-N4BnoyaF9VxHhEgtC8R1K7GHa/eFDB3eguERUnARg+E=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "d1f80c233a9985b4d7c632d8585c311b2d479d8d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "refs/pull/597185/head",
+        "repo": "nixpkgs",
         "type": "github"
       }
     },

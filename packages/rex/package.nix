@@ -1,15 +1,12 @@
 {
   lib,
-  stdenv,
+  recipes,
+  callPackage,
   stdenvNoCC,
+  buildPackages,
   fetchurl,
-  fetchzip,
-  _7zz,
-  makeBinaryWrapper,
+  symlinkJoin,
   installShellFiles,
-  patchelf,
-  glibc,
-  pam,
   writeShellApplication,
   coreutils,
   curl,
@@ -18,7 +15,9 @@
   python3,
 }:
 let
-  inherit (stdenvNoCC.hostPlatform) isDarwin isLinux system;
+  inherit (stdenvNoCC) buildPlatform hostPlatform;
+  inherit (hostPlatform) isDarwin system;
+  canExecute = buildPlatform.canExecute hostPlatform;
   inherit (import ../../lib/nix/update-script.nix { inherit lib; })
     prefetchHash
     replaceFileFromCommand
@@ -28,85 +27,65 @@ let
   serverRev = pins.server.rev;
   appVersion = pins.app.version;
   appBuild = pins.app.build;
-  linuxArtifacts = {
+  serverArtifacts = {
+    aarch64-darwin = "rex-darwin-arm64.zip";
     x86_64-linux = "rex-linux-amd64.tar.gz";
     aarch64-linux = "rex-linux-arm64.tar.gz";
   };
-  sources = {
-    aarch64-darwin = {
-      url = "https://blob.superlogical.com/public/rex-app/snapshot-arm64/Rex-${appVersion}-${appBuild}.dmg";
+  server = (callPackage (recipes + "/rex-server/package.nix") { }).overrideAttrs {
+    version = serverVersion;
+    src = fetchurl {
+      url = "https://blob.superlogical.com/download/rex/snapshot/${serverRev}/${serverArtifacts.${system}}";
+      hash = pins.hashes.${system};
     };
-  }
-  // lib.attrsets.mapAttrs (_: filename: {
-    url = "https://blob.superlogical.com/download/rex/snapshot/${serverRev}/${filename}";
-  }) linuxArtifacts;
-  # The binary archives omit terminfo and the SSH guard shipped by upstream Nix
-  support = fetchzip {
-    url = "https://pkgs.superlogical.com/rex/nix/snapshot/${serverVersion}.tar.gz";
-    hash = pins.server.supportHash;
+    postFixup =
+      import (recipes + "/rex-server/terminfo.nix") {
+        inherit lib isDarwin canExecute;
+        tic = lib.meta.getExe' buildPackages.ncurses "tic";
+        bundle = fetchurl {
+          url = "https://pkgs.superlogical.com/rex/nix/snapshot/${serverVersion}.tar.gz";
+          hash = pins.server.supportHash;
+        };
+      }
+      + ''
+        # Hjem exposes both terminfo layouts, regardless of tic's native layout
+        cd "$terminfo/share/terminfo"
+        if [[ ! -d x ]]; then
+          ln -s 78 x
+          ln -s 72 r
+        elif [[ ! -d 78 ]]; then
+          ln -s x 78
+          ln -s r 72
+        fi
+      '';
   };
+  terminal =
+    (callPackage (recipes + "/rex-terminal/package.nix") { rex-server = server; }).overrideAttrs
+      {
+        version = "${appVersion}.${appBuild}";
+        src = fetchurl {
+          url = "https://blob.superlogical.com/public/rex-app/snapshot-arm64/Rex-${appVersion}-${appBuild}.dmg";
+          hash = pins.app.hash;
+        };
+      };
 in
-# nix run .#rex -- ... exposes the CLI on both platforms
-# macOS also installs Rex.app and rex-app, Linux is server-only upstream
-# Native builds install shell completions and upstream-generated agent skills
-# Hjem links the CLI, skills, and terminfo, then merges hooks with skill setup
-# Snapshot is upstream's rolling prerelease channel for Rex
-# Run passthru.updateScript from the repo root to refresh every snapshot pin
-stdenvNoCC.mkDerivation {
+symlinkJoin {
   pname = "rex";
   version = if isDarwin then "${appVersion}-${appBuild}" else serverVersion;
 
-  strictDeps = true;
-  src = fetchurl (sources.${system} // { hash = pins.hashes.${system}; });
-  sourceRoot = ".";
-  nativeBuildInputs = [
-    installShellFiles
-  ]
-  ++ lib.lists.optionals isDarwin [
-    _7zz
-    makeBinaryWrapper
-  ]
-  ++ lib.lists.optional isLinux patchelf;
-
-  dontConfigure = true;
-  dontBuild = true;
-  # Preserve the signed macOS bundle and Linux's explicit dlopen search path
-  dontFixup = true;
-
-  installPhase = ''
-    runHook preInstall
-
-    mkdir -p "$out/bin"
-    ${
-      if isDarwin then
-        ''
-          mkdir -p "$out/Applications"
-          cp -R "Rex/Rex.app" "$out/Applications/"
-          app="$out/Applications/Rex.app/Contents"
-          makeWrapper "$app/Helpers/Rex Server.rex/Contents/MacOS/rex" "$out/bin/rex"
-          makeWrapper "$app/MacOS/Rex" "$out/bin/rex-app"
-        ''
-      else
-        ''
-          install -m755 rex "$out/bin/rex"
-          # patchelf 0.19 corrupts this Go binary if the interpreter is set first
-          # PAM is loaded by name, so retain it even though it is not DT_NEEDED
-          patchelf --set-rpath "${
-            lib.strings.makeLibraryPath [
-              glibc
-              pam
-            ]
-          }" "$out/bin/rex"
-          patchelf --set-interpreter "$(cat ${stdenv.cc}/nix-support/dynamic-linker)" "$out/bin/rex"
-        ''
-    }
-
-    for entry in x/xterm-rex 78/xterm-rex r/rex 72/rex; do
-      install -Dm644 "${support}/xterm-rex.bin" "$out/share/terminfo/$entry"
-    done
-    install -Dm644 "${support}/50-rex.conf" "$out/share/rex/ssh_config.d/50-rex.conf"
-
-    ${lib.strings.optionalString (stdenvNoCC.buildPlatform.canExecute stdenvNoCC.hostPlatform) ''
+  paths = [
+    server.out
+    server.sshConfig
+  ];
+  nativeBuildInputs = [ installShellFiles ];
+  postBuild = ''
+    ${lib.strings.optionalString isDarwin ''
+      # Link the signed bundle as a unit rather than merging its contents
+      ln -s "${terminal}/Applications" "$out/Applications"
+      ln -s "${terminal}/bin/rex-terminal" "$out/bin/rex-terminal"
+      ln -s rex-terminal "$out/bin/rex-app"
+    ''}
+    ${lib.strings.optionalString canExecute ''
       for shell in bash fish zsh; do
         "$out/bin/rex" completion "$shell" > "$TMPDIR/rex.$shell"
       done
@@ -118,21 +97,10 @@ stdenvNoCC.mkDerivation {
       install -Dm644 "$TMPDIR/rex-agent-home/.agents/skills/rex/SKILL.md" \
         "$out/share/rex/skills/rex/SKILL.md"
     ''}
-
-    runHook postInstall
-  '';
-
-  doInstallCheck = true;
-
-  installCheckPhase = ''
-    runHook preInstallCheck
-    "$out/bin/rex" version
-    "$out/bin/rex" --help
-    runHook postInstallCheck
   '';
 
   passthru = {
-    inherit serverVersion appBuild support;
+    inherit serverVersion appBuild;
     updateScript = lib.meta.getExe (writeShellApplication {
       name = "update-rex";
       runtimeInputs = [
@@ -166,10 +134,9 @@ stdenvNoCC.mkDerivation {
         support_hash=$(${
           prefetchHash {
             url = ''"https://pkgs.superlogical.com/rex/nix/snapshot/$version.tar.gz"'';
-            unpack = true;
           }
         })
-        hashes=$(jq -n --arg hash "$app_hash" '{"aarch64-darwin": $hash}')
+        hashes='{}'
 
         ${lib.strings.concatMapAttrsStringSep "\n" (target: filename: ''
           url=$(jq -er --arg filename ${lib.strings.escapeShellArg filename} \
@@ -177,7 +144,7 @@ stdenvNoCC.mkDerivation {
           hash=$(${prefetchHash { url = ''"$url"''; }})
           hashes=$(jq --arg system ${lib.strings.escapeShellArg target} --arg hash "$hash" \
             '. + {($system): $hash}' <<< "$hashes")
-        '') linuxArtifacts}
+        '') serverArtifacts}
 
         # Publish one complete pin set only after every prefetch succeeds
         ${replaceFileFromCommand {
@@ -185,9 +152,9 @@ stdenvNoCC.mkDerivation {
           command = ''
             jq -n --arg version "$version" --arg rev "$rev" \
               --arg support_hash "$support_hash" --argjson app "$app" \
-              --argjson hashes "$hashes" '{
+              --arg app_hash "$app_hash" --argjson hashes "$hashes" '{
                 server: {version: $version, rev: $rev, supportHash: $support_hash},
-                app: ($app | del(.url)),
+                app: ($app | del(.url) | .hash = $app_hash),
                 hashes: $hashes
               }'
           '';
@@ -202,7 +169,7 @@ stdenvNoCC.mkDerivation {
     license = lib.licenses.unfree;
     sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
     maintainers = [ lib.maintainers._4evy ];
-    platforms = lib.attrsets.attrNames sources;
+    platforms = lib.attrsets.attrNames serverArtifacts;
     mainProgram = "rex";
   };
 }
