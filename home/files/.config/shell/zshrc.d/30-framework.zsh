@@ -52,9 +52,10 @@ plugins=(
   extract
   copypath
   copyfile
-  fzf-tab
-  zsh-autosuggestions
 )
+# fzf-tab must capture the completion widget before autosuggestions wraps it
+(( $+commands[fzf] )) && plugins+=(fzf-tab)
+plugins+=(zsh-autosuggestions)
 
 # Make cached completions available before compinit.
 fpath=("$HOME/.cache/zsh/completions" "${fpath[@]}")

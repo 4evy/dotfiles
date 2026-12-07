@@ -43,7 +43,3 @@ elif [[ -n "$_broot_bin" ]]; then
   unset _dotfiles_init
 fi
 unset _broot_bin
-
-if (( $+functions[enable-fzf-tab] )); then
-  enable-fzf-tab
-fi
