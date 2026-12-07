@@ -10,12 +10,10 @@ import {
   updateMise,
   updateReleaseAssets,
 } from "./checksums.ts";
-import { updateNixPackage } from "./nix.ts";
 import { readManifest } from "./npm.ts";
 import { updateOmpDependencies } from "./omp.ts";
 import { updateRenovatePatch } from "./patch.ts";
 import { root } from "./paths.ts";
-import { updatePalette } from "./vendor.ts";
 
 const chatgptDirectory = "home/files/.local/share/nix/chatgpt";
 const chatgptPackagePath = `${chatgptDirectory}/package.nix`;
@@ -46,14 +44,14 @@ const updatePins = Effect.fn(function* (changed: Set<string>) {
   const pinUpdates = [
     { input: ".github/renovate/package.json", update: updateRenovatePatch },
     { input: "data/homebrew/installer.json", update: updateHomebrewBootstrap },
-    {
-      input: "packages/rex/sources.json",
-      update: () => updateNixPackage("rex"),
-    },
-    {
-      input: "packages/super-engineering/sources.json",
-      update: () => updateNixPackage("super-engineering"),
-    },
+    ...["rex", "super-engineering"].map((name) => ({
+      input: `packages/${name}/sources.json`,
+      update: () =>
+        run(["nix", "run", "-f", "tools/renovate/updaters.nix", name], {
+          cwd: root,
+          capture: true,
+        }),
+    })),
     {
       input: "data/nix/helium-darwin.json",
       update: () =>
@@ -253,6 +251,16 @@ runMain(
     yield* updateYaziPackages(changed);
     changed = yield* changedPaths();
     yield* updateBunLocks(changed);
-    if (changed.has("package.json") || changed.has("bun.lock")) yield* updatePalette();
+    if (changed.has("package.json") || changed.has("bun.lock")) {
+      // The generator must import the selected palette, not stale node_modules
+      yield* run(["bun", "install", "--ignore-scripts", "--frozen-lockfile"], {
+        cwd: root,
+        capture: true,
+      });
+      yield* run(["bun", "home/theme/palette/generate.ts"], {
+        cwd: root,
+        capture: true,
+      });
+    }
   }),
 );

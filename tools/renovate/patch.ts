@@ -56,10 +56,6 @@ export const updateRenovatePatch = Effect.fn(function* () {
     capture: true,
   });
   const oldPatch = join(directory, patchPath);
-  yield* run(["git", "apply", "--check", oldPatch], {
-    cwd: staging,
-    capture: true,
-  });
   yield* run(["git", "apply", oldPatch], { cwd: staging, capture: true });
   const newPatch = `patches/${patchedPackagePrefix}${version}.patch`;
   // Bun needs exact hunk coordinates, even when git apply accepts old offsets
