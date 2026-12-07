@@ -14,9 +14,9 @@ list:
     nix eval --raw .#lib.checkNames.{{ nix_system }} --apply \
       'names: builtins.toJSON (builtins.filter (name: !(builtins.elem name ["pre-commit" "treefmt" "nixos"])) names) + "\n"'
 
-# Share the workstation store with the two checks that build the same bundles
+# Share the workstation store with the related tiling check
 [group('check')]
 groups:
     {{ just_command }} --quiet nix checks list | jq -c '
-      group_by(if IN("dotfiles-workstation", "hyper-window-tiling", "theme-run")
+      group_by(if IN("dotfiles-workstation", "hyper-window-tiling")
                then "dotfiles-workstation" else . end) | map(join(" "))'

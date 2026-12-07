@@ -56,6 +56,3 @@ pip() {
 pip3() {
 	pip "$@"
 }
-
-# C4 / fzf palette
-# `theme-run fzf` supplies the matching option file.

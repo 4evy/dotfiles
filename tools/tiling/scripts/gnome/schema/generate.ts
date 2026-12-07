@@ -21,6 +21,7 @@ const nonnegative = Schema.Number.check(
 const positive = Schema.Number.check(Schema.isInt(), Schema.isGreaterThan(0));
 const anchor = Schema.Literals(["start", "center", "end"]);
 const anchors = Schema.Tuple([anchor, anchor]);
+const singleCell = [1, 1] as const;
 const grid = Schema.Struct({
   kind: Schema.Literal("grid"),
   anchor: anchors,
@@ -29,8 +30,8 @@ const grid = Schema.Struct({
   span: Schema.optionalKey(Schema.Tuple([positive, positive])),
 }).check(
   Schema.makeFilter(
-    ({ grid: [columns, rows], cell: [column, row], span }) =>
-      column + (span?.[0] ?? 1) <= columns && row + (span?.[1] ?? 1) <= rows,
+    ({ grid: [columns, rows], cell: [column, row], span: [w, h] = singleCell }) =>
+      column + w <= columns && row + h <= rows,
     { expected: "a span within the layout grid" },
   ),
 );

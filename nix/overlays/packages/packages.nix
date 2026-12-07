@@ -30,7 +30,6 @@ in
   hyper-window-tiling = callPackage ../../../tools/tiling/package.nix { };
   rex = callPackage ../../../packages/rex/package.nix { };
   super-engineering = callPackage ../../../packages/super-engineering/package.nix { };
-  theme-run = callPackage ../../../tools/theme/run/package.nix { };
   toshy-runtime = callPackage ../../../packages/toshy/runtime/package.nix { };
   aiTools = lib.attrsets.mapAttrs (_: package: withInputs [ "ai" ] package) (
     aiPackages

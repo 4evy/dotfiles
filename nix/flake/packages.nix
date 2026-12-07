@@ -36,7 +36,6 @@
           kanata-with-cmd
           rex
           super-engineering
-          theme-run
           tweezle
           yt-dlp-script
           ;
@@ -66,7 +65,6 @@
                   mitos
                   jj-patched
                   kanata-with-cmd
-                  theme-run
                   tweezle
                   yt-dlp-script
                   ;

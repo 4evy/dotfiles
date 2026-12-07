@@ -6,7 +6,6 @@
     "tools/workstation/build.ts",
     "tools/tiling/src/{gnome/extension,kde/main}.ts",
     "tools/records/main.ts",
-    "tools/theme/run/main.ts",
     ".github/renovate/src/config.cjs",
     "systems/modules/darwin/**/*.ts",
     "systems/spectrum/recipes/spectrum/sources/sources.ts",

@@ -26,32 +26,17 @@
   },
   {
     "target": ".cache/fzf/init.zsh",
-    "command": [
-      "bash",
-      "@REPOSITORY@/home/files/.config/shell/init/generate.sh",
-      "fzf",
-      "zsh"
-    ],
+    "command": ["bash", "@REPOSITORY@/home/files/.config/shell/init/fzf-zsh.sh"],
     "requireCommand": "fzf"
   },
   {
     "target": ".cache/starship/init.bash",
-    "command": [
-      "bash",
-      "@REPOSITORY@/home/files/.config/shell/init/generate.sh",
-      "starship",
-      "bash"
-    ],
+    "command": ["starship", "init", "bash", "--print-full-init"],
     "requireCommand": "starship"
   },
   {
     "target": ".cache/starship/init.zsh",
-    "command": [
-      "bash",
-      "@REPOSITORY@/home/files/.config/shell/init/generate.sh",
-      "starship",
-      "zsh"
-    ],
+    "command": ["starship", "init", "zsh"],
     "requireCommand": "starship"
   },
   {

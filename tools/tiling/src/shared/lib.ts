@@ -3,6 +3,7 @@ import type { NonEmptyArray } from "effect/Array";
 import presets from "../../presets.json" with { type: "json" };
 
 const CYCLE_RESET_AFTER_MS = 900;
+const singleCell = [1, 1] as const;
 
 export type Rect = {
   x: number;
@@ -175,13 +176,13 @@ function gridRect(
   {
     grid: [columns, rows],
     cell: [column, row],
-    span,
+    span: [width, height] = singleCell,
   }: Extract<Layout, { kind: "grid" }>,
 ): Rect {
   return roundedWithin(workArea, {
     x: workArea.x + (workArea.width * column) / columns,
     y: workArea.y + (workArea.height * row) / rows,
-    width: (workArea.width * (span?.[0] ?? 1)) / columns,
-    height: (workArea.height * (span?.[1] ?? 1)) / rows,
+    width: (workArea.width * width) / columns,
+    height: (workArea.height * height) / rows,
   });
 }

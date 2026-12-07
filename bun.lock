@@ -65,17 +65,6 @@
         "effect": "4.2.0",
       },
     },
-    "tools/theme/run": {
-      "name": "@dotfiles/theme-run",
-      "dependencies": {
-        "@dotfiles/core": "workspace:*",
-        "@dotfiles/runtime": "workspace:*",
-        "@optique/core": "1.4.0",
-        "effect": "4.2.0",
-        "smol-toml": "1.9.1",
-        "valibot": "1.5.0",
-      },
-    },
     "tools/tiling": {
       "name": "@dotfiles/tiling",
       "version": "1.0.0",
@@ -102,8 +91,6 @@
         "@dotfiles/runtime": "workspace:*",
         "@optique/core": "1.4.0",
         "effect": "4.2.0",
-        "fast-xml-parser": "5.12.1",
-        "fast-xml-validator": "1.4.4",
       },
       "devDependencies": {
         "@types/bun": "1.4.5",
@@ -158,8 +145,6 @@
     "@dotfiles/repo-tools": ["@dotfiles/repo-tools@workspace:nix/lib/bun/repo-tools"],
 
     "@dotfiles/runtime": ["@dotfiles/runtime@workspace:home/files/.local/lib"],
-
-    "@dotfiles/theme-run": ["@dotfiles/theme-run@workspace:tools/theme/run"],
 
     "@dotfiles/tiling": ["@dotfiles/tiling@workspace:tools/tiling"],
 
@@ -443,10 +428,6 @@
 
     "fallow-type-aware": ["fallow-type-aware@3.53.0", "", { "dependencies": { "typescript": "7.0.2" }, "peerDependencies": { "tsrs": "*" }, "optionalPeers": ["tsrs"], "bin": { "fallow-type-aware": "fallow-type-aware.mjs" } }, "sha512-udMY3UH+tw+qKdufleGH3ceepVYzHfbhJosop/+NnI0Ks7hg/RxQtW9tB2w865WEtKLLSHCZgz+aCvcfpFQKlQ=="],
 
-    "fast-xml-builder": ["fast-xml-builder@1.3.2", "", { "dependencies": { "path-expression-matcher": "^1.6.2", "xml-naming": "^0.3.0" } }, "sha512-OX91VSlShLPDgRZV7tk/YQ4l8tT75QziF5Ixg8g4PFbCVPjuTWwN+yQfAxLJ0dufJpprdOd6HlM74Jhd39TcBQ=="],
-
-    "fast-xml-parser": ["fast-xml-parser@5.12.1", "", { "dependencies": { "@nodable/entities": "^3.1.0", "fast-xml-builder": "^1.3.2", "is-unsafe": "^2.0.3", "path-expression-matcher": "^1.6.2", "strnum": "^2.5.1", "xml-naming": "^0.3.0" }, "bin": { "fxparser": "src/cli/cli.js" } }, "sha512-wR8dO/fx+z8C5exuem1e7BKOWvjsuzvjS/tvA/Xu3Z1zQqJGcXrPzXbcAiaMgp2KjreEROcTkmnnisrcmJ2hYQ=="],
-
     "fast-xml-validator": ["fast-xml-validator@1.4.4", "", { "dependencies": { "detailed-xml-validator": "^2.2.0", "path-expression-matcher": "^1.6.2", "xml-naming": "^0.3.0" } }, "sha512-fWG5d4HDV0z2+325gI5BYZMxNZYJx1RSxvSP+ZGC3eCrwdlHQUxQDN6bBrO3oVnBxrdZoHJHp6lJExt1/OCQGg=="],
 
     "get-caller-file": ["get-caller-file@2.0.5", "", {}, "sha512-DyFP3BM/3YHTQOCUL/w0OZHR0lpKeGrxotcHWcqNEdnltqFwXVfhEBQ94eIo34AfQpo0rGki4cyIiftY06h2Fg=="],
@@ -476,8 +457,6 @@
     "scheduler": ["scheduler@0.28.0", "", {}, "sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw=="],
 
     "shellwords-ts": ["shellwords-ts@3.0.1", "", {}, "sha512-GabK4ApLMqHFRGlpgNqg8dmtHTnYHt0WUUJkIeMd3QaDrUUBEDXHSSNi3I0PzMimg8W+I0EN4TshQxsnHv1cwg=="],
-
-    "smol-toml": ["smol-toml@1.9.1", "", {}, "sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ=="],
 
     "string-width": ["string-width@8.3.0", "", { "dependencies": { "get-east-asian-width": "^1.5.0", "strip-ansi": "^7.1.2" } }, "sha512-ZbmZM0JCihQN91dWnxoipT2KOEyHqEyfRXUyjuRhW8b/xnqPDoq4gWEVApTVa9db2wN8mmoikgFBbjh71+cGeQ=="],
 

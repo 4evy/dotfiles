@@ -2,25 +2,14 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { Config, Effect, Option } from "effect";
 
-function environmentDirectory(name: string, darwin: string, linux: string) {
+export function configHome() {
   return Effect.gen(function* () {
-    const configured = yield* Config.option(Config.String(name));
+    const configured = yield* Config.option(Config.String("XDG_CONFIG_HOME"));
     return Option.getOrElse(configured, () =>
-      join(homedir(), process.platform === "darwin" ? darwin : linux),
+      join(
+        homedir(),
+        process.platform === "darwin" ? "Library/Application Support" : ".config",
+      ),
     );
   });
-}
-
-export function configHome() {
-  return environmentDirectory(
-    "XDG_CONFIG_HOME",
-    "Library/Application Support",
-    ".config",
-  );
-}
-
-export function cachePath(...parts: string[]) {
-  return environmentDirectory("XDG_CACHE_HOME", "Library/Caches", ".cache").pipe(
-    Effect.map((directory) => join(directory, "dotfiles", ...parts)),
-  );
 }

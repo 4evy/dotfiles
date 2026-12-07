@@ -251,6 +251,7 @@ export UV_PYTHON="${UV_PYTHON:-3.15}"
 export UV_PYTHON_PREFERENCE="${UV_PYTHON_PREFERENCE:-only-managed}"
 export RUMDL_CACHE_DIR="${RUMDL_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/rumdl}"
 export GLAMOUR_STYLE="${GLAMOUR_STYLE:-$HOME/.config/glamour/styles/catppuccin-custom-dark.json}"
+export FZF_DEFAULT_OPTS_FILE="${FZF_DEFAULT_OPTS_FILE:-$HOME/.config/fzf/catppuccin-custom-dark.opts}"
 
 # Redirect project-local TypeScript CLI launchers through the managed compiler
 _dotfiles_compiler_preload="$HOME/.local/lib/typescript/compiler.mts"

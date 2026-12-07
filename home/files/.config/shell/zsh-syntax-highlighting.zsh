@@ -20,8 +20,7 @@
 #              ⠈⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠁
 
 # zsh syntax highlighting / Catppuccin Custom
-# ANSI bright black carries Catppuccin Custom's muted foreground, so automatic light/dark
-# theme changes also update muted shell text in an already-running shell.
+# ANSI bright black carries Catppuccin Custom's muted foreground
 ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=8'
 ZSH_HIGHLIGHT_HIGHLIGHTERS=(main)
 typeset -gA ZSH_HIGHLIGHT_STYLES

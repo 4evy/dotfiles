@@ -59,7 +59,6 @@ in
         inherit (pkgs)
           mitos
           jj-patched
-          theme-run
           dotfiles-workstation
           dotool
           ;

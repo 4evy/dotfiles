@@ -19,22 +19,6 @@
 #                             ⣠⠞⠉⠉⠉⢹      ⠉⠁     ⢸⠉⠉⠉⠙⢦⡀
 #                      ⣏⣻⠒⠒⠒⠒⠚⠁    ⠘⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠚     ⠙⠒⠒⠒⠒⢺⣋⡇
 
-# A2 / startup helpers
-# Resolve binaries before generated init scripts replace command names.
-
-_dotfiles_wrap_command() {
-  emulate -L zsh
-  local -r command_name=$1
-  local -r command_path=$2
-  eval "$command_name() { command ${(q)command_path} \"\$@\"; }"
-}
-
-_dotfiles_wrap_themed_command() {
-  emulate -L zsh
-  local -r command_name=$1
-  eval "$command_name() { command theme-run ${(q)command_name} \"\$@\"; }"
-}
-
 # A3 / dotfiles repository
 # DOTFILES_REPO takes priority. macOS also checks ~/Developer/dotfiles before
 # falling back to ~/dotfiles.

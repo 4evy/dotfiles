@@ -10,8 +10,6 @@ import { desktopAudit } from "./desktop/audit.ts";
 import { gnomeAccent } from "./desktop/gnome.ts";
 import { jjDiff } from "./jj/diff.ts";
 import { terminalProfile } from "./macos/terminal.ts";
-import { phoneEnvironment, phoneUsage } from "./phone/config.ts";
-import { phoneMirror } from "./phone/phone.ts";
 
 type Action = (
   args: string[],
@@ -19,7 +17,6 @@ type Action = (
 interface Command {
   run: Action;
   usage: string;
-  environment: readonly string[];
 }
 function noArguments<E, R>(action: () => Effect.Effect<void, E, R>) {
   return (args: string[]) =>
@@ -35,32 +32,22 @@ export const commands = {
   "desktop-perf-audit": {
     run: noArguments(desktopAudit),
     usage: "",
-    environment: [],
   },
   "discord-equicord": {
     run: discord,
     usage: "[--configure-only] [DISCORD_ARGUMENTS...]",
-    environment: [],
   },
   "gnome-catppuccin-custom-accent": {
     run: gnomeAccent,
     usage: "[--once|--watch]",
-    environment: [],
   },
   "jj-diff": {
     run: jjDiff,
     usage: "patch|stat LEFT RIGHT DOTFILES_REPOSITORY WIDTH",
-    environment: [],
-  },
-  "phone-mirror": {
-    run: phoneMirror,
-    usage: phoneUsage,
-    environment: phoneEnvironment,
   },
   "terminal-catppuccin-custom": {
     run: noArguments(terminalProfile),
     usage: "",
-    environment: [],
   },
 } satisfies Record<string, Command>;
 export type CommandName = keyof typeof commands;

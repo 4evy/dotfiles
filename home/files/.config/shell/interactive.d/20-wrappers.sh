@@ -58,17 +58,11 @@ fi
 # Replace the alias before either shell parses the function definition
 unalias gh 2>/dev/null || true
 
-# Compose optional theming and 1Password injection once instead of replacing
-# one wrapper with another based on startup-time availability.
 gh() {
-	local -a gh_command=(gh)
-	if command -v theme-run >/dev/null 2>&1; then
-		gh_command=(theme-run gh)
-	fi
 	if command -v op >/dev/null 2>&1; then
-		GH_TOKEN='op://Personal/GitHub Token/token' command op run -- "${gh_command[@]}" "$@"
+		GH_TOKEN='op://Personal/GitHub Token/token' command op run -- gh "$@"
 	else
-		command "${gh_command[@]}" "$@"
+		command gh "$@"
 	fi
 }
 

@@ -40,23 +40,6 @@ shopt -s \
 # 03 / startup helpers
 # Resolve real binaries before generated init scripts replace command names.
 
-_dotfiles_wrap_command() {
-	local -r command_name=$1
-	local -r command_path=$2
-	local quoted_path
-
-	printf -v quoted_path '%q' "$command_path"
-	eval "$command_name() { command $quoted_path \"\$@\"; }"
-}
-
-_dotfiles_wrap_themed_command() {
-	local -r command_name=$1
-	local quoted_name
-
-	printf -v quoted_name '%q' "$command_name"
-	eval "$command_name() { command theme-run $quoted_name \"\$@\"; }"
-}
-
 _dotfiles_command_path() {
 	type -P -- "$1"
 }

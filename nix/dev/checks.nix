@@ -20,7 +20,6 @@
           farstep
           dotfiles-workstation
           equicord-settings
-          theme-run
           ;
       }
       // lib.attrsets.optionalAttrs isLinux {

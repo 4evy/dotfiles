@@ -16,13 +16,15 @@
 #       ⠙⠢⠼⣄⣘⣀⡤⠧⠖⠋ ⠈⠓⠦⠧⣄⣘⣀⡼⠤⠚⠁
 
 # B1 / Codex wrapper
-# Reset focus reporting around the themed Codex session and optional debuggers
+# Reset focus reporting around Codex and optional debuggers
 
 cx() {
 	local cmd_status
 
 	_dotfiles_disable_terminal_focus_reporting
-	theme-run codex "$@"
+	command env -u NO_COLOR COLORTERM=truecolor codex \
+		--dangerously-bypass-approvals-and-sandbox \
+		-c 'tui.theme="catppuccin-custom-dark"' "$@"
 	cmd_status=$?
 	_dotfiles_disable_terminal_focus_reporting
 

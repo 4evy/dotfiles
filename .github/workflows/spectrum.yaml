@@ -35,7 +35,6 @@ on:
       - packages/kanata/build.sh
       - packages/kanata/kanata.kbd
       - packages/solaar/tray.patch
-      - tools/theme/run/package.json
       - tools/workstation/assets/**
       - tools/workstation/build.ts
       - tools/workstation/package.json

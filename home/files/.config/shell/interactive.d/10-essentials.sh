@@ -51,19 +51,14 @@ alias vim="hx"
 
 unalias afind egrep fgrep grep 2>/dev/null || true
 
-alias ls="theme-run eza --icons=auto --group-directories-first"
-alias l="theme-run eza --icons=auto --group-directories-first"
-alias la="theme-run eza -a --icons=auto --group-directories-first"
-alias ll="theme-run eza -la --icons=auto --group-directories-first --git"
-alias lt="theme-run eza --tree --icons=auto --group-directories-first"
+alias ls="eza --icons=auto --group-directories-first"
+alias l="eza --icons=auto --group-directories-first"
+alias la="eza -a --icons=auto --group-directories-first"
+alias ll="eza -la --icons=auto --group-directories-first --git"
+alias lt="eza --tree --icons=auto --group-directories-first"
 
-alias btop="theme-run btop"
-alias htop="theme-run btop"
-alias top="theme-run btop"
-
-alias delta="theme-run delta"
-alias gitui="theme-run gitui"
-alias glow="theme-run glow"
+alias htop="btop"
+alias top="btop"
 
 unalias pfetch neofetch 2>/dev/null || true
 

@@ -86,7 +86,6 @@ stdenvNoCC.mkDerivation {
   installCheckPhase = ''
     runHook preInstallCheck
     "$out/bin/workstation" --help
-    "$out/bin/phone-mirror" --help
     runHook postInstallCheck
   '';
 
@@ -96,7 +95,7 @@ stdenvNoCC.mkDerivation {
     description = "Personal workstation utilities shared across Linux and macOS";
     homepage = "https://github.com/4evy/dotfiles";
     license = lib.licenses.mit;
-    mainProgram = "phone-mirror";
+    mainProgram = "workstation";
     maintainers = [ lib.maintainers._4evy ];
     platforms = [
       "aarch64-darwin"

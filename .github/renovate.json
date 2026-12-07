@@ -332,7 +332,6 @@
       "bun.nix",
       "**/bun.lock",
       "**/package.json",
-      "tools/theme/run/package.nix",
       ".github/renovate/patches/**",
       ".github/actions/setup/check/tools/action.yaml",
       "home/applications/helium/config.toml",

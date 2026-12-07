@@ -28,8 +28,6 @@ function help(command?: CommandName) {
     }
     const entry = commands[command];
     yield* Console.log(`Usage: ${command}${entry.usage ? ` ${entry.usage}` : ""}`);
-    if (entry.environment.length)
-      yield* Console.log(`Environment: ${entry.environment.join(", ")}`);
   });
 }
 

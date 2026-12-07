@@ -79,7 +79,6 @@
   "@dotfiles/home" = copyPathToStore ./home;
   "@dotfiles/repo-tools" = copyPathToStore ./nix/lib/bun/repo-tools;
   "@dotfiles/runtime" = copyPathToStore ./home/files/.local/lib;
-  "@dotfiles/theme-run" = copyPathToStore ./tools/theme/run;
   "@dotfiles/tiling" = copyPathToStore ./tools/tiling;
   "@dotfiles/workstation" = copyPathToStore ./tools/workstation;
   "@effect/platform-bun@4.2.0" = fetchurl {
@@ -666,14 +665,6 @@
     url = "https://registry.npmjs.org/fallow/-/fallow-3.53.0.tgz";
     hash = "sha512-pqrF3iiYefINk2ecvNUHNfmqm6BkG53kiYGHkPZ+RwOMStcLTkZh+z3fxiMrW5wtpmNAV8w81E3uQVt9U8JEhg==";
   };
-  "fast-xml-builder@1.3.2" = fetchurl {
-    url = "https://registry.npmjs.org/fast-xml-builder/-/fast-xml-builder-1.3.2.tgz";
-    hash = "sha512-OX91VSlShLPDgRZV7tk/YQ4l8tT75QziF5Ixg8g4PFbCVPjuTWwN+yQfAxLJ0dufJpprdOd6HlM74Jhd39TcBQ==";
-  };
-  "fast-xml-parser@5.12.1" = fetchurl {
-    url = "https://registry.npmjs.org/fast-xml-parser/-/fast-xml-parser-5.12.1.tgz";
-    hash = "sha512-wR8dO/fx+z8C5exuem1e7BKOWvjsuzvjS/tvA/Xu3Z1zQqJGcXrPzXbcAiaMgp2KjreEROcTkmnnisrcmJ2hYQ==";
-  };
   "fast-xml-validator@1.4.4" = fetchurl {
     url = "https://registry.npmjs.org/fast-xml-validator/-/fast-xml-validator-1.4.4.tgz";
     hash = "sha512-fWG5d4HDV0z2+325gI5BYZMxNZYJx1RSxvSP+ZGC3eCrwdlHQUxQDN6bBrO3oVnBxrdZoHJHp6lJExt1/OCQGg==";
@@ -733,10 +724,6 @@
   "shellwords-ts@3.0.1" = fetchurl {
     url = "https://registry.npmjs.org/shellwords-ts/-/shellwords-ts-3.0.1.tgz";
     hash = "sha512-GabK4ApLMqHFRGlpgNqg8dmtHTnYHt0WUUJkIeMd3QaDrUUBEDXHSSNi3I0PzMimg8W+I0EN4TshQxsnHv1cwg==";
-  };
-  "smol-toml@1.9.1" = fetchurl {
-    url = "https://registry.npmjs.org/smol-toml/-/smol-toml-1.9.1.tgz";
-    hash = "sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ==";
   };
   "string-width@7.2.0" = fetchurl {
     url = "https://registry.npmjs.org/string-width/-/string-width-7.2.0.tgz";

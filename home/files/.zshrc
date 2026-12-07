@@ -49,7 +49,7 @@ if [[ "${DOTFILES_SSH_ZSH_HANDOFF:-}" == 1 ]]; then
 fi
 
 # Startup-only helpers are intentionally unavailable after initialization.
-unset -f _dotfiles_wrap_command _dotfiles_wrap_themed_command _dotfiles_command_path
+unset -f _dotfiles_command_path
 
 # Highlight after all framework, integration, and local widgets are installed.
 for _dotfiles_highlighting in \

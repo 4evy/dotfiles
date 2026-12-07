@@ -20,7 +20,6 @@
       "home/files/.local/lib",
       "lib/typescript",
       "nix/lib/bun/repo-tools",
-      "tools/theme/run",
       "tools/tiling",
       "tools/workstation"
     ],

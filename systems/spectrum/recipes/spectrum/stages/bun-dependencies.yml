@@ -29,10 +29,6 @@ modules:
     dest: /src/nix/lib/bun/repo-tools/package.json
 
   - type: copy@v1
-    src: tools/theme/run/package.json
-    dest: /src/tools/theme/run/package.json
-
-  - type: copy@v1
     src: tools/workstation/package.json
     dest: /src/tools/workstation/package.json
 

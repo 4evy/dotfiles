@@ -19,10 +19,10 @@
 
 [core]
     excludesfile = "@HOME@/.gitignore_global"
-    pager = theme-run delta
+    pager = delta
 
 [interactive]
-    diffFilter = theme-run delta --color-only
+    diffFilter = delta --color-only
 
 [delta]
     features = catppuccin-custom-dark
