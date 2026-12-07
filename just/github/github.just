@@ -1,4 +1,5 @@
 import '../module.just'
-mod actions 'actions.just'
+# Lint workflows and audit their permissions
+mod actions
 
 set default-list

@@ -1,7 +1,9 @@
 import '../module.just'
-mod nix 'nix.just'
+# Check or regenerate bun.nix from the workspace lockfile
+mod nix
 
 set default-list
+# Check the Bun workspace
 [group('check')]
 check: (_doctor 'bun')
     bun run check

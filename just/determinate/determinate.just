@@ -1,6 +1,7 @@
 import '../module.just'
 import '../nix/ensure.just'
-mod fix 'fix.just'
+# Repair Nix expression hashes
+mod fix
 
 set default-list
 # Show the installed distribution, enabled features, and daemon status

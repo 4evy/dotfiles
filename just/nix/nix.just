@@ -1,7 +1,9 @@
 import '../module.just'
 import 'ensure.just'
-mod checks 'checks.just'
-mod ci 'ci.just'
+# List, group, and build named flake checks
+mod checks
+# Evaluate flake outputs and manage the CI build cache
+mod ci
 
 # Evaluate every flake output without building package derivations.
 [group('check')]

@@ -4,8 +4,11 @@ set unstable
 set lists
 set lazy
 set default-script
-set shell := ['bash', '--noprofile', '--norc', '-euo', 'pipefail', '-c']
-set script-interpreter := ['bash', '--noprofile', '--norc', '-euo', 'pipefail']
+set shell := [strict_bash, '-c']
+set script-interpreter := [strict_bash]
+
+[private]
+strict_bash := ['bash', '--noprofile', '--norc', '-euo', 'pipefail']
 
 # Keep recipe and command-evaluation shells on this file's environment
 unexport BASH_ENV

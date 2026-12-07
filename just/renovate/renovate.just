@@ -1,6 +1,7 @@
 import '../module.just'
 
 set default-list
+# Validate Renovate settings and extract dependencies
 [group('check')]
 [working-directory('.github/renovate')]
 check:
