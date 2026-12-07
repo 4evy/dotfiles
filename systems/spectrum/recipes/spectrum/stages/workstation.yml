@@ -17,10 +17,6 @@ modules:
     dest: /src/tools/workstation/tsconfig.json
 
   - type: copy@v1
-    src: tools/workstation/build.ts
-    dest: /src/tools/workstation/build.ts
-
-  - type: copy@v1
     src: tools/workstation/src
     dest: /src/tools/workstation/src
 

@@ -36,7 +36,6 @@ on:
       - packages/kanata/kanata.kbd
       - packages/solaar/tray.patch
       - tools/workstation/assets/**
-      - tools/workstation/build.ts
       - tools/workstation/package.json
       - tools/workstation/src/**
       - tools/workstation/tsconfig.json

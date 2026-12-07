@@ -3,7 +3,6 @@
   "entry": [
     "tools/{setup,renovate}/**/*.ts",
     "tools/workstation/src/cli.ts",
-    "tools/workstation/build.ts",
     "tools/tiling/src/{gnome/extension,kde/main}.ts",
     "tools/records/main.ts",
     ".github/renovate/src/config.cjs",
@@ -19,7 +18,7 @@
   ],
   "workspaces": {
     "settings": {
-      // The bundled root bin entrypoints import core, not the build script
+      // This workspace supplies dependencies for the root bin entrypoints
       "nix/lib/bun/repo-tools": {
         "ignoreDependencies": ["@dotfiles/core"]
       }

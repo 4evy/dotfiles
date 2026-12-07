@@ -20,7 +20,6 @@ stdenvNoCC.mkDerivation {
   src = workspace.mkSource (
     [
       ./lib/typescript
-      ./nix/lib/bun/repo-tools/build.ts
       ./home/files/.local/lib/typescript/process.ts
       ./home/files/.local/lib/typescript/runtime.ts
       ./Brewfile
@@ -48,12 +47,14 @@ stdenvNoCC.mkDerivation {
   buildPhase = ''
     runHook preBuild
     mkdir -p "$out/libexec" "$out/bin"
-    bun --no-install nix/lib/bun/repo-tools "$out/libexec"
-    ${lib.concatMapStringsSep "\n" (name: ''
-      makeWrapper ${lib.meta.getExe bun} "$out/bin/${name}" \
-        --add-flag "$out/libexec/${name}.js" \
+    ${lib.strings.concatMapAttrsStringSep "\n" (name: source: ''
+      tool=${lib.strings.escapeShellArg name}
+      bun build --target=bun --format=esm --minify ${lib.strings.escapeShellArg source} \
+        --outfile "$out/libexec/$tool.js"
+      makeWrapper ${lib.meta.getExe bun} "$out/bin/$tool" \
+        --add-flag "$out/libexec/$tool.js" \
         --set-default DOTFILES_REPO "$out/share/dotfiles"
-    '') (builtins.attrNames entrypoints)}
+    '') entrypoints}
     runHook postBuild
   '';
 

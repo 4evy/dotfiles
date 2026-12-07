@@ -27,7 +27,6 @@
 !nix/lib/bun/repo-tools/package.json
 
 !tools/workstation/package.json
-!tools/workstation/build.ts
 !tools/workstation/tsconfig.json
 !tools/workstation/assets/**
 !tools/workstation/src/**
