@@ -1,18 +1,27 @@
 ---
-# yaml-language-server: $schema=https://schema.blue-build.org/stage-v1.json
-name: spectrum-dnf-module
-from: scratch
-modules:
-  - type: copy@v1
-    from: ghcr.io/blue-build/modules/dnf:v1@sha256:411a59683bf0a8092b15e4d4e406533dc818e42a7b48b46736c6d76a23569c73
-    src: /modules/dnf
-    dest: /modules/dnf
+# yaml-language-server: $schema=https://schema.blue-build.org/stage-list-v1.json
+stages:
+  - name: upstream-dnf
+    from: scratch
+    modules:
+      - type: copy@v1
+        from: ghcr.io/blue-build/modules/dnf:v1@sha256:411a59683bf0a8092b15e4d4e406533dc818e42a7b48b46736c6d76a23569c73
+        src: /modules/dnf
+        dest: /modules/dnf
 
-  # BlueBuild runs the extensionless launcher in preference to dnf.nu
-  - type: copy@v1
-    src: systems/spectrum/files/dnf-module/dnf
-    dest: /modules/dnf/dnf
+  - name: spectrum-dnf-module
+    from: scratch
+    modules:
+      - type: copy@v1
+        from: upstream-dnf
+        src: /modules/dnf
+        dest: /modules/dnf
 
-  - type: copy@v1
-    src: systems/spectrum/files/dnf
-    dest: /modules/config/dnf
+      # Only the main package transaction needs the 1Password launcher
+      - type: copy@v1
+        src: systems/spectrum/files/dnf-module/dnf
+        dest: /modules/dnf/dnf
+
+      - type: copy@v1
+        src: systems/spectrum/files/dnf
+        dest: /modules/config/dnf

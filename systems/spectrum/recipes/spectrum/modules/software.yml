@@ -115,7 +115,7 @@ modules:
 
   # Versioned RPM updates must not invalidate the bulk install and extensions
   - type: dnf@v1
-    source: ghcr.io/blue-build/modules/dnf:v1@sha256:411a59683bf0a8092b15e4d4e406533dc818e42a7b48b46736c6d76a23569c73
+    source: upstream-dnf
     install:
       install-weak-deps: false
       packages:
