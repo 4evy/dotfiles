@@ -8,15 +8,15 @@ keys=/var/root/.dotfiles-nix-cache
 roots=()
 closure=$("$nix" path-info -r /run/current-system)
 while IFS= read -r path; do
-  name=${path#/nix/store/*-}
-  if [[ $name =~ ^(ghidra|mitos|z3)-[0-9]+(\.[0-9]+)+$ ||
-    $name =~ ^(jujutsu|jj-patched)-[0-9] ]]; then
-    roots+=("$path")
-  fi
+	name=${path#/nix/store/*-}
+	if [[ $name =~ ^(ghidra|mitos|z3)-[0-9]+(\.[0-9]+)+$ ||
+		$name =~ ^(jujutsu|jj-patched)-[0-9] ]]; then
+		roots+=("$path")
+	fi
 done <<<"$closure"
 if ((${#roots[@]} == 0)); then
-  echo 'No Ghidra, Z3, Mitos or patched jj output in the active system' >&2
-  exit 1
+	echo 'No Ghidra, Z3, Mitos or patched jj output in the active system' >&2
+	exit 1
 fi
 
 # Never let an unprivileged cache writer sign arbitrary daemon substitutes
@@ -38,7 +38,7 @@ sudo "$nix" copy --to "$url?compression=zstd&secret-key=$keys/signing-key" "${ro
 
 # Install trust only after Nix validates the cached NARs and signatures
 printf 'extra-substituters = %s\nextra-trusted-public-keys = %s\n' "$url" "$public" |
-  sudo /bin/sh -eu -c '
+	sudo /bin/sh -eu -c '
     tmp=$(/usr/bin/mktemp "$1/client.XXXXXX")
     trap '\''rm -f "$tmp"'\'' EXIT
     cat > "$tmp"

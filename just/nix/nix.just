@@ -14,8 +14,8 @@ update *inputs: (_doctor 'nix')
     nix flake update {{ quote(inputs) }}
 
 # Cache the expensive outputs of the active generation, without rebuilding
-[macos]
 [group('dev')]
+[macos]
 cache-darwin:
     /bin/bash tools/setup/cache-darwin.sh
 
