@@ -11,7 +11,6 @@
     "home/{deploy,applications,theme}/**/*.ts",
     "home/applications/discord/equicord/css/css.css",
     "home/files/Library/Application Support/sh.cider.genten/themes/**/*.scss",
-    "home/files/.config/rex/themes.ts",
     "home/files/.local/lib/typescript/compiler.mts",
     "home/files/.omp/agent/extensions/**/*.ts",
     "home/files/.local/lib/{helium,just,mitos,solaar}/*.ts"
@@ -29,7 +28,6 @@
   "ignoreDependencies": ["@effect/platform-bun", "tsrs"],
   "ignoreBinaries": ["just"],
   "ignorePatterns": [
-    "!home/files/.config/rex/**",
     "!home/files/.local/**",
     "!home/files/.omp/**",
     ".jj/**",

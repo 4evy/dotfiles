@@ -35,6 +35,7 @@ const js = transpile("js");
 const ts = transpile("ts");
 const scripts: Record<string, Validator> = {
   ".js": js,
+  ".jxa": js,
   ".mjs": js,
   ".cjs": js,
   ".ts": ts,

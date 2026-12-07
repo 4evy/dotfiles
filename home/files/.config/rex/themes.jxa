@@ -1,52 +1,4 @@
-interface NativeValue {
-  readonly nativeValue: unique symbol;
-}
-
-interface NativeString extends NativeValue {
-  dataUsingEncoding(encoding: number): NativeValue;
-}
-
-interface Frameworks {
-  (value: string): NativeString;
-  NSHomeDirectory(): NativeString;
-  readonly NSUTF8StringEncoding: number;
-  NSString: {
-    alloc: {
-      initWithDataEncoding(data: NativeValue, encoding: number): NativeString;
-    };
-    stringWithContentsOfFileEncodingError(
-      path: string,
-      encoding: number,
-      error: null,
-    ): NativeString;
-  };
-  NSUserDefaults: {
-    alloc: {
-      initWithSuiteName(name: string): {
-        dataForKey(key: string): NativeValue;
-        stringForKey(key: string): NativeString;
-        setObjectForKey(value: NativeValue, key: string): void;
-        readonly synchronize: boolean;
-      };
-    };
-  };
-}
-
-declare const $: Frameworks;
-declare const ObjC: {
-  import(name: string): void;
-  unwrap(value: NativeString): string;
-  unwrap(value: NativeValue): unknown;
-};
-
-interface RexTheme {
-  id: string;
-  [key: string]: unknown;
-}
-
-// Keep runtime dependencies inside this function for JXA's separate process
-// Bun erases the types before toString passes its JavaScript to osascript
-function syncThemes() {
+function run() {
   ObjC.import("Foundation");
   const HEX_RADIX = 16;
   const RGB_CHANNEL_BITS = 8;
@@ -55,7 +7,7 @@ function syncThemes() {
   const defaults = $.NSUserDefaults.alloc.initWithSuiteName("com.superlogical.rex");
   const key = "Workspace.customThemes";
   const data = defaults.dataForKey(key);
-  const current: RexTheme[] = ObjC.unwrap(data)
+  const current = ObjC.unwrap(data)
     ? JSON.parse(
         ObjC.unwrap(
           $.NSString.alloc.initWithDataEncoding(data, $.NSUTF8StringEncoding),
@@ -67,7 +19,7 @@ function syncThemes() {
     dark: "custom-C557D18D-F043-4947-B9A9-A60885C51B80",
   };
 
-  function color(hex: string | undefined) {
+  function color(hex) {
     if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) {
       throw new Error(`Invalid Rex theme color: ${hex}`);
     }
@@ -88,15 +40,8 @@ function syncThemes() {
     null,
   );
   if (!ObjC.unwrap(contents)) throw new Error(`Cannot read ${path}`);
-  const {
-    ansi: ansiRoles,
-    ...palettes
-  }: {
-    ansi: string[];
-    light: Record<string, string>;
-    dark: Record<string, string>;
-  } = JSON.parse(ObjC.unwrap(contents));
-  const managed = (["light", "dark"] as const).map((appearance) => {
+  const { ansi: ansiRoles, ...palettes } = JSON.parse(ObjC.unwrap(contents));
+  const managed = ["light", "dark"].map((appearance) => {
     const values = palettes[appearance];
     if (!values) throw new Error(`Missing Rex palette: ${appearance}`);
     const ansi = ansiRoles.map((name) => color(values[name]));
@@ -130,7 +75,7 @@ function syncThemes() {
   if (JSON.stringify(current) !== json) {
     defaults.setObjectForKey($(json).dataUsingEncoding($.NSUTF8StringEncoding), key);
   }
-  for (const appearance of ["light", "dark"] as const) {
+  for (const appearance of ["light", "dark"]) {
     const selection = `Workspace.${appearance}ThemeID`;
     if (ObjC.unwrap(defaults.stringForKey(selection)) !== ids[appearance]) {
       defaults.setObjectForKey($(ids[appearance]), selection);
@@ -139,8 +84,3 @@ function syncThemes() {
   if (!defaults.synchronize) throw new Error("Could not save Rex themes");
   return "Rex Catppuccin light and dark themes synchronized";
 }
-
-process.exitCode = await Bun.spawn(
-  ["/usr/bin/osascript", "-l", "JavaScript", "-e", `(${syncThemes.toString()})()`],
-  { stdout: "inherit", stderr: "inherit" },
-).exited;

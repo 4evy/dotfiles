@@ -98,7 +98,7 @@ files = [
   { source = ".config/rex/scrollback.lua", systems = [
     "darwin",
   ] },
-  { source = ".config/rex/themes.ts", systems = [
+  { source = ".config/rex/themes.jxa", systems = [
     "darwin",
   ] },
   ".config/shell/environment.sh",
@@ -272,7 +272,7 @@ onChange = false
 [[hooks]]
 name = "rex_themes.sh"
 # Read Hjem's generated shared palette, not a frozen Rex export
-command = ["bun", "@HOME@/.config/rex/themes.ts"]
+command = ["/usr/bin/osascript", "-l", "JavaScript", "@HOME@/.config/rex/themes.jxa"]
 onChange = false
 systems = ["darwin"]
 
@@ -285,6 +285,7 @@ onChange = false
 name = "desktop_integrations.sh"
 command = ["bun", "@REPOSITORY@/tools/setup/desktop.ts"]
 onChange = false
+systems = ["linux"]
 
 [[hooks]]
 name = "discord_gpu.sh"
