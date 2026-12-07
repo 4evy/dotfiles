@@ -119,7 +119,7 @@ runMain(
         onError: process.exit,
       },
     );
-    const output = yield* buildHjemOutput(repository, "hjemHome", {
+    const output = yield* buildHjemOutput(repository, {
       ...process.env,
       HJEM_WORKING_TREE: repository,
       HJEM_PLATFORM: platform,

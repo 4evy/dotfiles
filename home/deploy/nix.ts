@@ -4,7 +4,6 @@ import { Effect, FileSystem } from "effect";
 // Supply public host paths to Nix without the full process environment
 export const buildHjemOutput = Effect.fn("buildHjemOutput")(function* (
   repository: string,
-  output: "hjemHome" | "hjemConfiguration",
   environment: NodeJS.ProcessEnv,
   outLink?: string,
 ) {
@@ -44,7 +43,7 @@ export const buildHjemOutput = Effect.fn("buildHjemOutput")(function* (
       "eval",
       "--impure",
       "--raw",
-      `${repository}#lib.${output}`,
+      `${repository}#lib.hjemHome`,
       "--apply",
       `build: (build ${argument}).drvPath`,
     ],

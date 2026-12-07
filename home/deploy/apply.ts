@@ -57,8 +57,6 @@ const { action, targets } = runParser(
       targetCommand("build"),
       targetCommand("diff"),
       targetCommand("status"),
-      targetCommand("packages-switch"),
-      targetCommand("packages-build"),
     ),
     { action: "apply", targets: [] },
   ),
@@ -116,12 +114,7 @@ const homeTarget = Effect.fn("homeTarget")(function* (path: string) {
 
 const publicFiles = Effect.fn("publicFiles")(function* (output: string) {
   const fs = yield* FileSystem.FileSystem;
-  const built = yield* buildHjemOutput(
-    repository,
-    "hjemHome",
-    environment,
-    join(output, "public"),
-  );
+  const built = yield* buildHjemOutput(repository, environment, join(output, "public"));
   if (!built)
     return yield* Effect.fail(new Error("Nix did not return a Hjem home output"));
   yield* fs.copyFile(join(built, HOOKS_FILE), join(output, HOOKS_FILE));
@@ -641,23 +634,6 @@ runMain(
     const managesAi =
       process.platform === "linux" &&
       Boolean(lockFile.nodes[lockFile.root]?.inputs?.ai);
-    if (action === "packages-switch" || action === "packages-build") {
-      const configuration = yield* buildHjemOutput(
-        repository,
-        "hjemConfiguration",
-        environment,
-      );
-      yield* run([
-        "nix",
-        "run",
-        `${repository}#hjem`,
-        "--",
-        "standalone",
-        action.slice("packages-".length),
-        "--config",
-        configuration,
-        "--impure",
-      ]);
-    } else yield* main(managesAi);
+    yield* main(managesAi);
   }),
 );

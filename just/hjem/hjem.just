@@ -15,7 +15,8 @@ prune:
 
 _packages action:
     if [[ {{ quote(host_os) }} == linux && ! -e /etc/NIXOS ]]; then
-      bun {{ quote(repo_dir / 'home/deploy/apply.ts') }} {{ quote('packages-' + action) }}
+      nix run .#hjem -- standalone {{ quote(action) }} --flake {{ quote(repo_dir) }} \
+        --flake-attr hjemConfigurations.fedora --impure
     fi
 
 _refresh:

@@ -64,7 +64,7 @@ assert lib.asserts.assertMsg (
   home != "" && lib.strings.hasPrefix "/" home
 ) "Hjem requires an absolute HOME in its runtime environment";
 {
-  packages = lib.lists.map toString packages;
+  inherit packages;
   # Share public file validation and serialization with the main home manifest
   manifest = import ./manifest.nix {
     inherit pkgs inputs home;
