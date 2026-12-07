@@ -202,6 +202,14 @@
     },
     {
       "customType": "regex",
+      "description": "Track the Nix installer used by CI",
+      "managerFilePatterns": ["/^\\.github/actions/setup/nix/action\\.yaml$/"],
+      "matchStrings": ["source-tag: (?<currentValue>v[0-9.]+)"],
+      "depNameTemplate": "DeterminateSystems/nix-installer",
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
       "description": "Track the Determinate release URL instead of treating FlakeHub as a Git remote",
       "managerFilePatterns": ["/^flake\\.nix$/"],
       "matchStrings": [
@@ -281,13 +289,6 @@
       ],
       "ignoreUnstable": false,
       "pinDigests": true
-    },
-    {
-      "description": "Extract Bun toolchain versions from bun-v release tags",
-      "matchManagers": ["custom.regex"],
-      "matchFileNames": ["systems/spectrum/recipes/spectrum/stages/**"],
-      "matchDepNames": ["oven-sh/bun"],
-      "extractVersion": "^bun-v(?<version>.*)$"
     },
     {
       "description": "Let release managers own tag and explicitly pinned revision changes",
