@@ -38,10 +38,12 @@ Authentication uses the [managed key](files/system/etc/ssh/authorized_keys/evy).
 After switch-root, use `evy` on port 22. No Tailscale in recovery
 
 Use `just spectrum switch` for updates. Switching to a registry image removes
-recovery. To refresh recovery without rebuilding the public image:
+recovery. To refresh recovery, use the existing public image in rootful Podman
+storage. Do not use the previous recovery image as the base: its layers keep
+the old Wi-Fi credentials even after the initramfs is replaced.
 
 ```bash
-just spectrum recovery localhost/spectrum-recovery:latest <wifi-profile>
+just spectrum recovery localhost/spectrum:latest <wifi-profile>
 sudo bootc upgrade
 ```
 
