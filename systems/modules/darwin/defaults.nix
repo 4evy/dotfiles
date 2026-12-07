@@ -51,6 +51,22 @@ in
       QuitMenuItem = true;
       ShowPathbar = true;
     };
+    # The SteelSeries Arctis Nova Pro Wireless base station provides both mic
+    # input and headphone output over USB. By default, macOS groups those streams
+    # into one Core Audio device. Turning the headset wheel or the base dial can
+    # leave playback crackling even after the volume has stopped changing
+    #
+    # During the crackle, the USB audio driver receives empty mic transfers and
+    # reports increasing clock drift. That points to input timing affecting
+    # playback on the combined device; why a knob turn triggers it is unclear
+    #
+    # Setting audioDevices to "multiple" makes the driver expose the Arctis mic
+    # and headphones as separate Core Audio devices. This works around the
+    # crackle without changing the sample rate or restarting audio after each
+    # volume adjustment. It changes stream grouping for all USB audio devices,
+    # not just the Arctis, and does not enable keyboard volume control
+    CustomSystemPreferences."/Library/Preferences/com.apple.usbaudiod.defaults".audioDevices =
+      "multiple";
     CustomUserPreferences."com.apple.finder" = {
       # Keep new icons packed by name instead of preserving free-form positions
       # Existing per-folder .DS_Store overrides need a one-time migration too
