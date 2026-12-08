@@ -14,10 +14,10 @@ runs:
     - name: Install Check Tools
       shell: bash
       env:
-        MISE_VERSION: v2026.12.4
-        LINUX_X64_SHA256: afd33f0ecd6682a1760541af388d3b3edb005b7b225193af87221cba0bc45128
-        MACOS_ARM64_SHA256: a59205557d94a9d43f334e5a336a69462df0e965ded1ee3bc9330f42fd92d54d
-        MACOS_X64_SHA256: a9e32d9db700a072dc82d14e30b42d8eae0cc72c52e4c9f4334c8cf5ada8a8c0
+        MISE_VERSION: v2026.12.5
+        LINUX_X64_SHA256: 144e9d71401f86e975375a1b466e8ee419f2e0c3f7a5d5d217e436545e1cc624
+        MACOS_ARM64_SHA256: 77e95271456565d59bd4139a1f8a685ff6edce658e65255c96c2c5d17db4ca03
+        MACOS_X64_SHA256: 582f71aeba34add163cb8be19e62bc5400ce9cf41ce4b12bee6fec106ebba4e2
         TOOLS: ${{ inputs.tools }}
         # Trust only the version file, not arbitrary repository mise configuration
         MISE_TRUSTED_CONFIG_PATHS: ${{ env.MISE_TRUSTED_CONFIG_PATHS || format('{0}/.tool-versions', github.workspace) }}
