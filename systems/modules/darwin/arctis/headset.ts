@@ -42,9 +42,11 @@ function openHeadset() {
 const QUIETEST = 56;
 const TIMEOUT_MS = 150;
 const query = new Uint8Array(64);
-query.set([6, 0x20]);
+query[0] = 6;
 const change = new Uint8Array(64);
 change.set([6, 0x21]);
+const brightness = new Uint8Array(64);
+brightness.set([6, 0x85]);
 const reply = Buffer.alloc(64);
 
 export type Delta = -2 | 2;
@@ -57,17 +59,21 @@ function drainInput(handle: Pointer | bigint, deadline: number): boolean {
   return false;
 }
 
-function readAttenuation(handle: Pointer | bigint): number | undefined {
+function readSetting(
+  handle: Pointer | bigint,
+  command: 0x20 | 0x80,
+): number | undefined {
   const deadline = performance.now() + TIMEOUT_MS;
-  // Discard pending input before requesting the current dial position
+  // Both settings replies carry the requested value at byte 3
   if (!drainInput(handle, deadline)) return;
+  query[1] = command;
   if (hid.hid_write(handle, query, query.length) !== query.length) return;
   for (;;) {
     const remaining = Math.ceil(deadline - performance.now());
     if (remaining <= 0) return;
     const size = hid.hid_read_timeout(handle, reply, reply.length, remaining);
     if (size <= 0 || performance.now() >= deadline) return;
-    if (size >= 4 && reply[0] === 6 && reply[1] === 0x20) return reply.readUInt8(3);
+    if (size >= 4 && reply[0] === 6 && reply[1] === command) return reply.readUInt8(3);
   }
 }
 
@@ -76,12 +82,18 @@ export function adjust(delta: Delta): void {
   const handle = openHeadset();
   if (!handle) return;
   try {
-    const current = readAttenuation(handle);
+    const current = readSetting(handle, 0x20);
     if (current === undefined || current > QUIETEST) return;
     const next = Math.max(0, Math.min(QUIETEST, current + delta));
     if (next === current) return;
     change[3] = next;
-    hid.hid_write(handle, change, change.length);
+    if (hid.hid_write(handle, change, change.length) !== change.length) return;
+
+    // Reapply the configured brightness to wake the OLED without changing its dim timer
+    const level = readSetting(handle, 0x80);
+    if (level === undefined || level < 1 || level > 10) return;
+    brightness[2] = level;
+    hid.hid_write(handle, brightness, brightness.length);
   } finally {
     hid.hid_close(handle);
   }
