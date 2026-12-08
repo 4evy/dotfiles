@@ -272,7 +272,12 @@ onChange = false
 [[hooks]]
 name = "rex_themes.sh"
 # Read Hjem's generated shared palette, not a frozen Rex export
-command = ["/usr/bin/osascript", "-l", "JavaScript", "@HOME@/.config/rex/themes.jxa"]
+command = [
+  "/usr/bin/osascript",
+  "-l",
+  "JavaScript",
+  "@HOME@/.config/rex/themes.jxa",
+]
 onChange = false
 systems = ["darwin"]
 

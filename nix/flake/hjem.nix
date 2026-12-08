@@ -34,7 +34,12 @@
 
   # Standalone realizes the package and manifest dependencies from this value
   flake.hjemConfigurations.fedora = withSystem "x86_64-linux" (
-    { inputs', pkgs, self', ... }:
+    {
+      inputs',
+      pkgs,
+      self',
+      ...
+    }:
     let
       inherit (import ../../data/nix/applications.nix) fedora;
     in
