@@ -47,35 +47,41 @@ const change = new Uint8Array(64);
 change.set([6, 0x21]);
 const reply = Buffer.alloc(64);
 
-export function adjust(delta: -2 | 2): void {
+export type Delta = -2 | 2;
+
+function drainInput(handle: Pointer | bigint, deadline: number): boolean {
+  while (performance.now() < deadline) {
+    const size = hid.hid_read_timeout(handle, reply, reply.length, 0);
+    if (size <= 0) return size === 0;
+  }
+  return false;
+}
+
+function readAttenuation(handle: Pointer | bigint): number | undefined {
+  const deadline = performance.now() + TIMEOUT_MS;
+  // Discard pending input before requesting the current dial position
+  if (!drainInput(handle, deadline)) return;
+  if (hid.hid_write(handle, query, query.length) !== query.length) return;
+  for (;;) {
+    const remaining = Math.ceil(deadline - performance.now());
+    if (remaining <= 0) return;
+    const size = hid.hid_read_timeout(handle, reply, reply.length, remaining);
+    if (size <= 0 || performance.now() >= deadline) return;
+    if (size >= 4 && reply[0] === 6 && reply[1] === 0x20) return reply.readUInt8(3);
+  }
+}
+
+export function adjust(delta: Delta): void {
   // Re-enumerate so an unplugged station is never mistaken for its replacement
   const handle = openHeadset();
   if (!handle) return;
   try {
-    const deadline = performance.now() + TIMEOUT_MS;
-    // Discard pending input before requesting the current dial position
-    while (true) {
-      if (performance.now() >= deadline) return;
-      const size = hid.hid_read_timeout(handle, reply, reply.length, 0);
-      if (size < 0) return;
-      if (size === 0) break;
-    }
-    if (hid.hid_write(handle, query, query.length) !== query.length) return;
-    while (true) {
-      const remaining = Math.ceil(deadline - performance.now());
-      if (remaining <= 0) return;
-      const size = hid.hid_read_timeout(handle, reply, reply.length, remaining);
-      if (size <= 0 || performance.now() >= deadline) return;
-      if (size < 4 || reply[0] !== 6 || reply[1] !== 0x20) continue;
-      const current = reply.readUInt8(3);
-      if (current > QUIETEST) return;
-      const next = Math.max(0, Math.min(QUIETEST, current + delta));
-      if (next !== current) {
-        change[3] = next;
-        hid.hid_write(handle, change, change.length);
-      }
-      return;
-    }
+    const current = readAttenuation(handle);
+    if (current === undefined || current > QUIETEST) return;
+    const next = Math.max(0, Math.min(QUIETEST, current + delta));
+    if (next === current) return;
+    change[3] = next;
+    hid.hid_write(handle, change, change.length);
   } finally {
     hid.hid_close(handle);
   }

@@ -1,4 +1,5 @@
 import { dlopen, JSCallback, linkSymbols, type Pointer, read } from "bun:ffi";
+import type { Delta } from "./headset.ts";
 
 const framework = (name: string) =>
   `/System/Library/Frameworks/${name}.framework/${name}`;
@@ -11,9 +12,7 @@ const keyDown = 10;
 const soundUp = 0;
 const soundDown = 1;
 
-type Delta = -2 | 2;
-
-export function watchVolumeKeys(adjust: (delta: Delta) => void): void {
+function loadFrameworks() {
   const system = dlopen("/usr/lib/libSystem.B.dylib", {
     dlopen: { args: ["cstring", "i32"], returns: "ptr" },
     dlsym: { args: ["ptr", "cstring"], returns: "ptr" },
@@ -48,13 +47,62 @@ export function watchVolumeKeys(adjust: (delta: Delta) => void): void {
       returns: "i32",
     },
   }).symbols;
+  return { system, objc, cg, cf, AudioObjectGetPropertyData };
+}
+
+function runEventTap(
+  { cg, cf, objc }: ReturnType<typeof loadFrameworks>,
+  mode: bigint,
+  onSystemEvent: (event: Pointer) => void,
+  drain: () => void,
+): void {
+  let tap: Pointer | bigint | null = null;
+  let source: Pointer | bigint | null = null;
+  const callback = new JSCallback(
+    (_proxy, type, event) => {
+      if (type === 0xfffffffe || type === 0xffffffff) {
+        // macOS can disable taps on timeout or user input
+        cg.CGEventTapEnable(tap, true);
+      } else if (type === systemDefined) {
+        onSystemEvent(event);
+      }
+      return event;
+    },
+    { args: ["ptr", "u32", "ptr", "ptr"], returns: "ptr" },
+  );
+  try {
+    // Session tap, head insert, listen only: never suppress macOS key handling
+    tap = cg.CGEventTapCreate(1, 0, 1, 1n << BigInt(systemDefined), callback.ptr, null);
+    if (!tap) throw new Error("Could not create volume key event tap");
+    source = cf.CFMachPortCreateRunLoopSource(null, tap, 0);
+    if (!source) throw new Error("Could not create volume key run loop source");
+    cf.CFRunLoopAddSource(cf.CFRunLoopGetCurrent(), source, mode);
+    for (;;) {
+      const pool = objc.objc_autoreleasePoolPush();
+      try {
+        // Return after a source fires; never wait for a HID reply inside the tap
+        const result = cf.CFRunLoopRunInMode(mode, Number.MAX_VALUE, 1);
+        drain();
+        if (result === 1 || result === 2) return; // Mode finished or stopped
+      } finally {
+        objc.objc_autoreleasePoolPop(pool);
+      }
+    }
+  } finally {
+    if (tap) cf.CFMachPortInvalidate(tap);
+    if (source) cf.CFRelease(source);
+    if (tap) cf.CFRelease(tap);
+    callback.close();
+  }
+}
+
+export function watchVolumeKeys(adjust: (delta: Delta) => void): void {
+  const frameworks = loadFrameworks();
+  const { system, objc, cf, AudioObjectGetPropertyData } = frameworks;
 
   const scope = objc.objc_autoreleasePoolPush();
   const appKit = system.dlopen(cString(framework("AppKit")), 1); // RTLD_LAZY
   const prefix = cf.CFStringCreateWithCString(null, cString(headsetUID), 0x08000100);
-  let tap: Pointer | bigint | null = null;
-  let source: Pointer | bigint | null = null;
-  let callback: JSCallback | undefined;
   try {
     if (!appKit || !prefix) throw new Error("Could not initialize media key watcher");
     const eventClass = objc.objc_lookUpClass(cString("NSEvent"));
@@ -72,27 +120,15 @@ export function watchVolumeKeys(adjust: (delta: Delta) => void): void {
     const subtype = objc.sel_registerName(cString("subtype"));
     const data1 = objc.sel_registerName(cString("data1"));
     const pending: Delta[] = [];
-    callback = new JSCallback(
-      (_proxy, type, event) => {
-        if (type === 0xfffffffe || type === 0xffffffff) {
-          // macOS can disable taps on timeout or user input
-          cg.CGEventTapEnable(tap, true);
-        } else if (type === systemDefined) {
-          const key = send.event(eventClass, eventWithCGEvent, event);
-          if (send.subtype(key, subtype) === auxControlButtons) {
-            const data = Number(send.data1(key, data1));
-            const code = data >>> 16;
-            if (
-              ((data >>> 8) & 0xff) === keyDown &&
-              (code === soundUp || code === soundDown)
-            )
-              pending.push(code === soundUp ? -2 : 2);
-          }
-        }
-        return event;
-      },
-      { args: ["ptr", "u32", "ptr", "ptr"], returns: "ptr" },
-    );
+    function recordKey(event: Pointer): void {
+      const key = send.event(eventClass, eventWithCGEvent, event);
+      if (send.subtype(key, subtype) !== auxControlButtons) return;
+      const data = Number(send.data1(key, data1));
+      if (((data >>> 8) & 0xff) !== keyDown) return;
+      const code = data >>> 16;
+      if (code === soundUp) pending.push(-2);
+      if (code === soundDown) pending.push(2);
+    }
 
     const output = new Uint32Array([fourCC("dOut"), fourCC("glob"), 0]);
     const deviceUID = new Uint32Array([fourCC("uid "), fourCC("glob"), 0]);
@@ -115,29 +151,11 @@ export function watchVolumeKeys(adjust: (delta: Delta) => void): void {
       }
     }
 
-    // Session tap, head insert, listen only: never suppress macOS key handling
-    tap = cg.CGEventTapCreate(1, 0, 1, 1n << BigInt(systemDefined), callback.ptr, null);
-    if (!tap) throw new Error("Could not create volume key event tap");
-    source = cf.CFMachPortCreateRunLoopSource(null, tap, 0);
-    if (!source) throw new Error("Could not create volume key run loop source");
-    cf.CFRunLoopAddSource(cf.CFRunLoopGetCurrent(), source, mode);
-    for (;;) {
-      const pool = objc.objc_autoreleasePoolPush();
-      try {
-        // Return after a source fires; never wait for a HID reply inside the tap
-        const result = cf.CFRunLoopRunInMode(mode, Number.MAX_VALUE, 1);
-        for (const delta of pending) if (isHeadsetOutput()) adjust(delta);
-        pending.length = 0;
-        if (result === 1 || result === 2) return; // Mode finished or stopped
-      } finally {
-        objc.objc_autoreleasePoolPop(pool);
-      }
-    }
+    runEventTap(frameworks, mode, recordKey, () => {
+      for (const delta of pending) if (isHeadsetOutput()) adjust(delta);
+      pending.length = 0;
+    });
   } finally {
-    if (tap) cf.CFMachPortInvalidate(tap);
-    if (source) cf.CFRelease(source);
-    if (tap) cf.CFRelease(tap);
-    callback?.close();
     if (prefix) cf.CFRelease(prefix);
     objc.objc_autoreleasePoolPop(scope);
     if (appKit) system.dlclose(appKit);
