@@ -73,11 +73,19 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check Builder Disk Space
+        id: disk
+        run: |
+          available=$(df --output=avail -B1 /var/lib/docker | tail -1)
+          if (( available < 80 * 1024 ** 3 )); then
+            echo 'cleanup=true' >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Free Space for the Bluefin Image
-        uses: hastd/free-disk-space@68572aeaadb7f76bd408246328e95926323402b5 # v0.1.2
+        if: steps.disk.outputs.cleanup == 'true'
+        uses: ublue-os/remove-unwanted-software@cc0becac701cf642c8f0a6613bbdaf5dc36b259e # v9
         with:
-          skip-if-available: "80G"
-          swapoff: false
+          remove-large-packages: "false"
 
       - name: Set Up Nix
         uses: ./.github/actions/setup/nix # zizmor: ignore[self-repository]
