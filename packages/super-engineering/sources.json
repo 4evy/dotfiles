@@ -1,7 +1,7 @@
 {
   "linux": {
-    "version": "0-unstable-2026-12-03",
-    "rev": "107c091fa03f399ad85a567ef5c93883351b1e13"
+    "version": "0-unstable-2026-12-08",
+    "rev": "be3dbdddb4adf706dc7f1a0c4e7e78b07bc5d31b"
   },
   "darwin": {
     "version": "0-unstable-2026-12-05",
@@ -9,7 +9,7 @@
   },
   "hashes": {
     "aarch64-darwin": "sha256-MGn3/pPmf5QwILoFnt5P55NxQFzjzOGepd9bYh9LNlk=",
-    "aarch64-linux": "sha256-RAGDj1L1KTWrn2JtU7tBNwzVhetdyv1kM+nU1/bnAtE=",
-    "x86_64-linux": "sha256-CyOdNp2t3kBiAmjLNMDdHiSOocyGTE6HEkjhwChZXqE="
+    "aarch64-linux": "sha256-XUbtLYXzZPgH+Hhs7LdxxozIE+y9WmRgKNCCrgmMX3s=",
+    "x86_64-linux": "sha256-WvMXtxk4gl3Wad3Ed/ixJs9cyUmHvPBSGqlh1AJEi1M="
   }
 }
