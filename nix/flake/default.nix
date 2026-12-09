@@ -7,7 +7,6 @@
     ./lib.nix
     ./nixpkgs.nix
     ./packages.nix
-    ./ghidra.nix
     ./hjem.nix
   ];
 

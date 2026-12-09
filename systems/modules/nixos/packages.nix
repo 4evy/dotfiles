@@ -55,7 +55,6 @@ in
       // mergeAttrsList (catAttrs "packages" systemSDKs)
       // {
         hjem = inputs.hjem.packages.${stdenv.hostPlatform.system}.hjem;
-        inherit (inputs.self.packages.${stdenv.hostPlatform.system}) ghidra-suite;
         inherit (pkgs)
           mitos
           jj-patched

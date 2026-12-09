@@ -7,7 +7,7 @@
   _class = "flake";
 
   perSystem =
-    { config, pkgs, ... }:
+    { pkgs, ... }:
     let
       inherit (pkgs)
         aiTools
@@ -45,7 +45,7 @@
             [
               (dotfilesPackageUpdaters.flakeInputs [
                 "eupkgs"
-                "ghidra-nix"
+                "ai"
                 "source-jj"
                 "source-mitos"
                 "patches"
@@ -73,7 +73,7 @@
                 inherit (pkgs) helium-browser;
               }
             )
-            ++ lib.lists.optional (!isDarwin || selection.darwin.ghidra) config.packages.ghidra-suite
+            ++ lib.lists.optional isLinux aiTools.ghidra-suite
             ++ lib.lists.optionals isLinux (
               lib.attrsets.attrValues (
                 lib.attrsets.optionalAttrs selection.fedora.helium {

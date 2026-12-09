@@ -19,7 +19,6 @@ let
     ];
   };
   homebrewUser = lib.strings.escapeShellArg config.homebrew.user;
-  inherit (import ../../../data/nix/applications.nix) darwin;
   ghidraEntitlements = (formats.plist { }).generate "ghidra-entitlements.plist" {
     "com.apple.security.cs.disable-library-validation" = true;
   };
@@ -90,30 +89,27 @@ in
         "applications"
         "homebrew"
       ];
-      text =
-        lib.strings.optionalString darwin.ghidra ''
-          if [ -d '/Applications/Nix Apps/Ghidra.app' ]; then
-            PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin \
-              ${codesignHelper} \
-              '/Applications/Nix Apps/Ghidra.app' --entitlements ${ghidraEntitlements}
+      text = ''
+        if [ -d '/Applications/Nix Apps/Ghidra.app' ]; then
+          PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin \
+            ${codesignHelper} \
+            '/Applications/Nix Apps/Ghidra.app' --entitlements ${ghidraEntitlements}
+        fi
+        for name in Helium Raycast; do
+          source="/Applications/Nix Apps/$name.app"
+          target="/Applications/$name.app"
+          if [ -e "$target" ] && [ ! -L "$target" ]; then
+            printf 'Expected a managed application symlink at %s\n' "$target" >&2
+            exit 1
           fi
-        ''
-        + ''
-          for name in Helium Raycast; do
-            source="/Applications/Nix Apps/$name.app"
-            target="/Applications/$name.app"
-            if [ -e "$target" ] && [ ! -L "$target" ]; then
-              printf 'Expected a managed application symlink at %s\n' "$target" >&2
-              exit 1
-            fi
-            /bin/ln -sfn "$source" "$target"
-            # Register the signed bundle, not the convenience symlink
-            # On 26B131, -f passes the force-update bit to LaunchServices
-            /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
-              -f "$source"
-            /usr/bin/mdimport -i "$source"
-          done
-        '';
+          /bin/ln -sfn "$source" "$target"
+          # Register the signed bundle, not the convenience symlink
+          # On 26B131, -f passes the force-update bit to LaunchServices
+          /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
+            -f "$source"
+          /usr/bin/mdimport -i "$source"
+        done
+      '';
     };
     launchd.deps = [ "dotfiles-applications" ];
     extra.deps = [ "dotfiles-applications" ];

@@ -1,16 +1,11 @@
 {
   config,
-  inputs,
   lib,
   pkgs,
   ...
 }:
 let
   inherit (pkgs) coreutils;
-  inherit (inputs.self.lib.ghidraIntegration pkgs.stdenv.hostPlatform.system)
-    aiHost
-    aiOverrides
-    ;
 
   jaq = lib.meta.getExe pkgs.jaq;
   affinity = pkgs.writers.writePython3Bin "affinity-mcp" {
@@ -20,40 +15,6 @@ let
   } ./affinity.py;
   primaryUser = config.system.primary.user;
   primaryHome = config.users.users.${primaryUser}.home;
-  /**
-    Render a user activation step for a mutable client settings file.
-    Remove only the retired suite's command; preserve custom Ghidra servers
-
-    # Type
-    `retireBridge :: String -> String -> String -> String`
-
-    # Examples
-    `retireBridge "json" "mcpServers" ".omp/agent/mcp.json"` returns the shell
-    fragment that checks the OMP registry before merging it
-  */
-  retireBridge =
-    format: table: file:
-    let
-      path = "${primaryHome}/${file}";
-      suffix = "/bin/ghidra-ai-mcp-ghidra";
-      merger = inputs.ai.inputs.home-manager.lib.hm.generators.mkImpureConfigMerger {
-        inherit pkgs format path;
-        empty = "{}";
-        staticSettings = (pkgs.formats.${format} { }).generate "retired-bridge.${format}" {
-          inherit suffix;
-        };
-        jqOperation = ''
-          $dynamic | if (.${table}.ghidra.command // "" |
-            type == "string" and startswith("${builtins.storeDir}/") and endswith($static.suffix))
-          then del(.${table}.ghidra) else . end
-        '';
-      };
-    in
-    ''
-      if [[ -f ${lib.strings.escapeShellArg path} ]] && /usr/bin/grep -Fq ${lib.strings.escapeShellArg suffix} ${lib.strings.escapeShellArg path}; then
-        ${merger}
-      fi
-    '';
   mediaAnalysisLabel = "com.apple.mediaanalysisd";
   mediaAnalysisCache = "${primaryHome}/Library/Containers/${mediaAnalysisLabel}/Data/Library/Caches";
 in
@@ -123,17 +84,6 @@ in
         )
       '';
     };
-
-    activation.retireGhidraBridge = lib.modules.mkIf (!(aiHost ? ghidraBridge)) {
-      after = [
-        "codexMutableSettings"
-        "ompSettings"
-      ];
-      before = [ ];
-      data =
-        retireBridge "toml" "mcp_servers" ".codex/config.toml"
-        + retireBridge "json" "mcpServers" ".omp/agent/mcp.json";
-    };
   };
 
   programs = {
@@ -143,20 +93,11 @@ in
       enabled = true;
     };
 
-    mcp = {
-      enable = true;
-      # The AI renderer configures OMP; the shared registry also feeds Claude
-      servers = lib.attrsets.optionalAttrs (aiHost ? ghidraBridge) {
-        ghidra.command = aiHost.ghidraBridge;
-      };
-    };
-
     ai = {
       enable = true;
-      host = aiHost;
       user.enable = true;
       farstep.desktop.enable = true;
-      overrides = lib.attrsets.recursiveUpdate aiOverrides {
+      overrides = {
         ".codex/config.toml" = lib.trivial.importJSON ../../../home/data/codex/config.json;
         ".config/opencode/opencode.json" = lib.trivial.importJSON ../../../home/data/opencode/config.json;
       };
