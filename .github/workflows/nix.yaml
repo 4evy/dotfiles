@@ -85,7 +85,8 @@ jobs:
   native-checks: # zizmor: ignore[anonymous-definition] GitHub adds matrix values to the job ID.
     needs: discover
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Cold ai-tools builds compile Ghidra and its extensions from source
+    timeout-minutes: ${{ matrix.check == 'ai-tools' && 90 || 15 }}
     strategy:
       fail-fast: false
       matrix:
