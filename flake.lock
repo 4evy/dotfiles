@@ -247,11 +247,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1796823900,
-        "narHash": "sha256-G9c+FCMeaaMpVwr0K1UebWUF0nMk8R+tSgFrpRYhnz8=",
+        "lastModified": 1796827793,
+        "narHash": "sha256-5qLQ0u7N4jt1+xb+gbPTEE+UK8WcD308i9HK1iVGBfk=",
         "owner": "4evy",
         "repo": "ghidra-nix",
-        "rev": "f12d344b7a9d95edc25701e6ec87e83bc78c8f91",
+        "rev": "ccf79d27b54798fedd6cb5db82afab1ae81414eb",
         "type": "github"
       },
       "original": {
