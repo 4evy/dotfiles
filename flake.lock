@@ -769,17 +769,17 @@
     "source-oh-my-zsh": {
       "flake": false,
       "locked": {
-        "lastModified": 1796771806,
-        "narHash": "sha256-WhBdqH02ClJW/K8040/DQYzCWkmL1VRRbKY01RVGYw4=",
+        "lastModified": 1796834004,
+        "narHash": "sha256-NbWjPNJQQKwZlVxHhhvhdsSP2J0Y7EfyhFUzXJl85JE=",
         "owner": "ohmyzsh",
         "repo": "ohmyzsh",
-        "rev": "d7e1ad2ea36ab84fd724c60b0dde4241c6ed8d1d",
+        "rev": "03c2dc27ad25c0525a67afd118f9d9f398333785",
         "type": "github"
       },
       "original": {
         "owner": "ohmyzsh",
         "repo": "ohmyzsh",
-        "rev": "d7e1ad2ea36ab84fd724c60b0dde4241c6ed8d1d",
+        "rev": "03c2dc27ad25c0525a67afd118f9d9f398333785",
         "type": "github"
       }
     },
