@@ -155,7 +155,7 @@ index 05ab9b6..4f9845b 100644
  	await git.raw([
  		"update-ref",
 diff --git a/dist/workers/repository/update/pr/index.js b/dist/workers/repository/update/pr/index.js
-index 22798f9..b9eb6fd 100644
+index a4c968f..b01ad8a 100644
 --- a/dist/workers/repository/update/pr/index.js
 +++ b/dist/workers/repository/update/pr/index.js
 @@ -71,6 +71,16 @@ function addPullRequestNoteIfAttestationHasBeenLost(upgrade, currentReleaseHasAt

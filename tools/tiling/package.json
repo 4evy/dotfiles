@@ -18,16 +18,16 @@
     "typecheck": "bun run tsc --noEmit -p tsconfig.json && bun run tsc --noEmit -p scripts/tsconfig.json"
   },
   "dependencies": {
-    "@effect/platform-bun": "4.2.0",
+    "@effect/platform-bun": "4.2.1",
     "@optique/core": "1.4.0",
-    "effect": "4.2.0",
+    "effect": "4.2.1",
     "kwin-api": "6.8.1"
   },
   "devDependencies": {
     "@girs/gjs": "5.6.0",
     "@girs/gnome-shell": "51.0.1",
     "@types/bun": "1.4.5",
-    "fallow": "3.53.0",
-    "typescript": "7.1.0-dev.20261202.1"
+    "fallow": "3.55.0",
+    "typescript": "7.2.0-dev.20261209.1"
   }
 }

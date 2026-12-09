@@ -23,8 +23,8 @@
   "dependencies": {
     "@dotfiles/core": "workspace:*",
     "@dotfiles/runtime": "workspace:*",
-    "@effect/platform-bun": "4.2.0",
+    "@effect/platform-bun": "4.2.1",
     "@optique/core": "1.4.0",
-    "effect": "4.2.0"
+    "effect": "4.2.1"
   }
 }

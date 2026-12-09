@@ -10,13 +10,13 @@
     "./lsp": "./typescript/lsp/lsp.ts"
   },
   "dependencies": {
-    "@effect/platform-bun": "4.2.0",
+    "@effect/platform-bun": "4.2.1",
     "@optique/core": "1.4.0",
-    "effect": "4.2.0",
-    "tsrs": "7.1.0-rc.1",
+    "effect": "4.2.1",
+    "tsrs": "7.1.0-rc.2",
     "vscode-jsonrpc": "10.0.2"
   },
   "overrides": {
-    "@effect/platform-node-shared": "4.2.0"
+    "@effect/platform-node-shared": "4.2.1"
   }
 }

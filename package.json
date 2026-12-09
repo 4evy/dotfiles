@@ -25,7 +25,7 @@
     ],
     "catalog": {
       "@types/bun": "1.4.5",
-      "typescript": "7.1.0-dev.20261202.1"
+      "typescript": "7.2.0-dev.20261209.1"
     }
   },
   "scripts": {
@@ -45,8 +45,8 @@
     "@types/bun": "catalog:",
     "@types/culori": "4.0.1",
     "culori": "4.0.2",
-    "fallow": "3.53.0",
-    "fallow-type-aware": "3.53.0",
+    "fallow": "3.55.0",
+    "fallow-type-aware": "3.55.0",
     "typescript": "catalog:"
   },
   "dependencies": {
@@ -54,16 +54,16 @@
     "@dotfiles/home": "workspace:*",
     "@dotfiles/runtime": "workspace:*",
     "@dotfiles/workstation": "workspace:*",
-    "@effect/platform-bun": "4.2.0",
+    "@effect/platform-bun": "4.2.1",
     "@optique/core": "1.4.0",
     "drizzle-orm": "0.45.4",
-    "effect": "4.2.0",
+    "effect": "4.2.1",
     "fast-xml-validator": "1.4.4",
     "jsonc-parser": "3.3.1",
     "shellwords-ts": "3.0.1",
     "valibot": "1.6.0"
   },
   "overrides": {
-    "@effect/platform-node-shared": "4.2.0"
+    "@effect/platform-node-shared": "4.2.1"
   }
 }
