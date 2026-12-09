@@ -30,6 +30,7 @@ in
         platform = "darwin";
       })
       // {
+        auto-optimise-store = true;
         builders-use-substitutes = true;
         # Bound compiler parallelism for this Mac's 8 GiB of memory
         max-jobs = 2;
