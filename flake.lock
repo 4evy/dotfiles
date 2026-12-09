@@ -21,11 +21,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796745044,
-        "narHash": "sha256-f+gF0vTghZfFXyar/OMtDl4ZtDpN6wBxSYMlAKmd2vs=",
+        "lastModified": 1796819100,
+        "narHash": "sha256-DDz4XXm7SPAAEjoYZI6bdCpdaBtNYFWp02RU9mi2QcI=",
         "owner": "4evy",
         "repo": "ai",
-        "rev": "c1c25f94d746d968f75688005b9d8aeca63b03a2",
+        "rev": "c6d084ef974a6a9dc7cfadc06237e730021923c4",
         "type": "github"
       },
       "original": {
@@ -366,11 +366,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796860800,
-        "narHash": "sha256-Hiu+J6yM8gLQ2gENduBPIIl5JIMUTJ7yvdjb/bypbRU=",
+        "lastModified": 1796818500,
+        "narHash": "sha256-hZqHlociiO0PEzpS1JxtmbYgf2zd5DRAMfqBqLFsClw=",
         "owner": "4evy",
         "repo": "nixcord",
-        "rev": "b6033df6fb75cd2c98fff40d58658d779105c264",
+        "rev": "9ea268cb16d57f1467d66a9063bff35c07f6e538",
         "type": "github"
       },
       "original": {
