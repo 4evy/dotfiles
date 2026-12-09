@@ -19,13 +19,13 @@
     url = "https://registry.npmjs.org/@babel/helper-validator-identifier/-/helper-validator-identifier-8.1.5.tgz";
     hash = "sha512-NRlPW1cWEuh3BRjDsro0vFFjKyqRKP4Xkan1CDcYu5igr4mXgnQ3xjWRTBl7gXyEX3UUvZl1MBbPPdqsTvPflg==";
   };
-  "@babel/parser@8.1.5" = fetchurl {
-    url = "https://registry.npmjs.org/@babel/parser/-/parser-8.1.5.tgz";
-    hash = "sha512-pP3FUZPDnwLHcOIRwVV18efLXxgU/b8NeRTqV/MEzKVNS4L+YmYZCFZfhTK+bG5L0WXRzbPabt12PnmVo18GgQ==";
+  "@babel/parser@8.1.6" = fetchurl {
+    url = "https://registry.npmjs.org/@babel/parser/-/parser-8.1.6.tgz";
+    hash = "sha512-ewaBwtMMn8yE9QWL1HFqeLuUYn+x99czIYeK+zy0Be6RvVsSLbXf8T9/MO4u9WUHBtmAfjLbIBNbQUvPuDRE/Q==";
   };
-  "@babel/types@8.1.5" = fetchurl {
-    url = "https://registry.npmjs.org/@babel/types/-/types-8.1.5.tgz";
-    hash = "sha512-mhkINmhKZEvtLntIA9t/ZT1x+1ESsywcPqoJz8gYfJLyn7R4MPiJrXTWb0u6dC0l3ztVmZTUirvs6GpIRq1StQ==";
+  "@babel/types@8.1.6" = fetchurl {
+    url = "https://registry.npmjs.org/@babel/types/-/types-8.1.6.tgz";
+    hash = "sha512-lEAb30uuZWs3Ws32qKeh6nWBFz5j9z+Ek8U64bNGkK1VDfd262tjPEFd6c11N9nHFvFGEnAEDTgYcM5VV+AQdA==";
   };
   "@biomejs/biome@2.6.10" = fetchurl {
     url = "https://registry.npmjs.org/@biomejs/biome/-/biome-2.6.10.tgz";
