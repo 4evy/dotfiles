@@ -247,11 +247,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1796827793,
-        "narHash": "sha256-5qLQ0u7N4jt1+xb+gbPTEE+UK8WcD308i9HK1iVGBfk=",
+        "lastModified": 1796823900,
+        "narHash": "sha256-G9c+FCMeaaMpVwr0K1UebWUF0nMk8R+tSgFrpRYhnz8=",
         "owner": "4evy",
         "repo": "ghidra-nix",
-        "rev": "ccf79d27b54798fedd6cb5db82afab1ae81414eb",
+        "rev": "f12d344b7a9d95edc25701e6ec87e83bc78c8f91",
         "type": "github"
       },
       "original": {
@@ -366,11 +366,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796825400,
-        "narHash": "sha256-EwX3cR9mXctB5ZyHheq2kyg8CrvqKz5dvz2dlsaslnM=",
+        "lastModified": 1796825721,
+        "narHash": "sha256-PNznj/53Ke7yHPNj6i24+Lz8gwtL6FqWpJhgvXYN5pQ=",
         "owner": "4evy",
         "repo": "nixcord",
-        "rev": "d2ec7dcd312a397d7c9c4d664c2a6a61fac05053",
+        "rev": "8414d89b23362beb7eee3989fa2dcce974a252c1",
         "type": "github"
       },
       "original": {
@@ -707,11 +707,11 @@
     "source-mitos": {
       "flake": false,
       "locked": {
-        "lastModified": 1796819920,
-        "narHash": "sha256-4UkTqEpy3cpOtTr49av04W9JNhE/rD1P4H+PybjnHZY=",
+        "lastModified": 1796832164,
+        "narHash": "sha256-zQcHEsxV5VX6AGcRR+vZrcoG8Z23eOZYqsJSjmMRXI8=",
         "owner": "mitos-editor",
         "repo": "mitos",
-        "rev": "b572ae79bb08511fa22d1c7f51e7da7debcf06b9",
+        "rev": "e3a25bae36896ed47a1c49484e437237b25bba7c",
         "type": "github"
       },
       "original": {
