@@ -31,9 +31,7 @@ in
     inherit inputs;
   };
   hyper-window-tiling = callPackage ../../../tools/tiling/package.nix { };
-  rex = callPackage ../../../packages/rex/package.nix {
-    recipes = inputs.source-rex-nixpkgs + "/pkgs/by-name/re";
-  };
+  rex = callPackage ../../../packages/rex/package.nix { };
   super-engineering = callPackage ../../../packages/super-engineering/package.nix { };
   toshy-runtime = callPackage ../../../packages/toshy/runtime/package.nix { };
   aiTools = lib.attrsets.mapAttrs (_: package: withInputs [ "ai" ] package) (

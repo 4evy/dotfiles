@@ -1,9 +1,12 @@
 {
   lib,
-  recipes,
-  callPackage,
   stdenvNoCC,
   buildPackages,
+  unzip,
+  patchelf,
+  libc,
+  linux-pam,
+  undmg,
   fetchurl,
   symlinkJoin,
   installShellFiles,
@@ -16,7 +19,7 @@
 }:
 let
   inherit (stdenvNoCC) buildPlatform hostPlatform;
-  inherit (hostPlatform) isDarwin system;
+  inherit (hostPlatform) isDarwin isLinux system;
   canExecute = buildPlatform.canExecute hostPlatform;
   inherit (import ../../lib/nix/update-script.nix { inherit lib; })
     prefetchHash
@@ -27,19 +30,71 @@ let
   serverRev = pins.server.rev;
   appVersion = pins.app.version;
   appBuild = pins.app.build;
+  appBundle = "Rex.app";
   serverArtifacts = {
     aarch64-darwin = "rex-darwin-arm64.zip";
     x86_64-linux = "rex-linux-amd64.tar.gz";
     aarch64-linux = "rex-linux-arm64.tar.gz";
   };
-  server = (callPackage (recipes + "/rex-server/package.nix") { }).overrideAttrs {
+  # Snapshot recipes adapted from Nixpkgs PR #597185
+  server = stdenvNoCC.mkDerivation {
+    pname = "rex-server";
     version = serverVersion;
+    outputs = [
+      "out"
+      "terminfo"
+      "sshConfig"
+    ];
+
     src = fetchurl {
       url = "https://blob.superlogical.com/download/rex/snapshot/${serverRev}/${serverArtifacts.${system}}";
       hash = pins.hashes.${system};
     };
+
+    __structuredAttrs = true;
+    strictDeps = true;
+    nativeBuildInputs = lib.lists.optional isDarwin unzip ++ lib.lists.optional isLinux patchelf;
+    # Keep stdenv's generated attributes out of the flat archive's source root
+    sourceRoot = ".";
+    preUnpack = ''
+      mkdir source
+      cd source
+    '';
+
+    dontConfigure = true;
+    dontBuild = true;
+    # Stripping would invalidate the vendor signature on macOS
+    dontStrip = true;
+    # Shrinking the Linux RUNPATH would drop PAM, which Rex opens via dlopen
+    dontPatchELF = true;
+
+    installPhase = ''
+      runHook preInstall
+
+      install -Dm755 rex "$out/bin/rex"
+      ln -s rex "$out/bin/rex-open"
+      mkdir -p "$out/share"
+      ln -s "$terminfo/share/terminfo" "$out/share/terminfo"
+
+      runHook postInstall
+    '';
+
+    postInstall = lib.strings.optionalString isLinux ''
+      bin="$out/bin/rex"
+      libcLib="${lib.attrsets.getLib libc}/lib"
+      interpreter=$(patchelf --print-interpreter "$bin")
+      # Set RUNPATH first to avoid corrupting the executable (NixOS/nixpkgs#674)
+      patchelf --set-rpath "${
+        lib.strings.makeLibraryPath [
+          libc
+          linux-pam
+        ]
+      }" "$bin"
+      patchelf --set-interpreter "$libcLib/''${interpreter##*/}" "$bin"
+    '';
+
     postFixup =
-      import (recipes + "/rex-server/terminfo.nix") {
+      import ./terminfo.nix {
         inherit lib isDarwin canExecute;
         tic = lib.meta.getExe' buildPackages.ncurses "tic";
         bundle = fetchurl {
@@ -59,15 +114,41 @@ let
         fi
       '';
   };
-  terminal =
-    (callPackage (recipes + "/rex-terminal/package.nix") { rex-server = server; }).overrideAttrs
-      {
-        version = "${appVersion}.${appBuild}";
-        src = fetchurl {
-          url = "https://blob.superlogical.com/public/rex-app/snapshot-arm64/Rex-${appVersion}-${appBuild}.dmg";
-          hash = pins.app.hash;
-        };
-      };
+  terminal = stdenvNoCC.mkDerivation {
+    pname = "rex-terminal";
+    version = "${appVersion}.${appBuild}";
+    src = fetchurl {
+      url = "https://blob.superlogical.com/public/rex-app/snapshot-arm64/Rex-${appVersion}-${appBuild}.dmg";
+      hash = pins.app.hash;
+    };
+
+    __structuredAttrs = true;
+    strictDeps = true;
+    nativeBuildInputs = [ undmg ];
+    sourceRoot = appBundle;
+
+    dontConfigure = true;
+    dontBuild = true;
+    # Keep the application and its embedded server signed as shipped
+    dontFixup = true;
+
+    installPhase = ''
+      runHook preInstall
+
+      app="$out/Applications/${appBundle}"
+      mkdir -p "$app" "$out/bin" "$out/share"
+      cp -R . "$app"
+      ln -s "${server.terminfo}/share/terminfo" "$out/share/terminfo"
+
+      cat > "$out/bin/rex-terminal" <<EOF
+      #!${stdenvNoCC.shell}
+      exec /usr/bin/open -a "$app" --args "\$@"
+      EOF
+      chmod +x "$out/bin/rex-terminal"
+
+      runHook postInstall
+    '';
+  };
 in
 symlinkJoin {
   pname = "rex";

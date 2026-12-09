@@ -167,12 +167,6 @@
       url = "github:mitos-editor/mitos";
     };
 
-    # Package expressions from NixOS/nixpkgs#597185, not a second package set
-    source-rex-nixpkgs = {
-      flake = false;
-      url = "github:NixOS/nixpkgs/refs/pull/597185/head";
-    };
-
     source-karabiner-vhid-package = {
       flake = false;
       # Upstream's tagged copy avoids the unreliable release download route
