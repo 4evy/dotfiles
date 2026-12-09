@@ -29,7 +29,9 @@
           bun2nix
           dotfiles-workstation
           dotfiles-typescript-tools
+          discord-phoenix-sunbird
           equicord-settings
+          sunbird-plugins
           helium-browser
           mitos
           jj-patched
@@ -79,7 +81,11 @@
                 lib.attrsets.optionalAttrs selection.fedora.helium {
                   helium-configured = lib.meta.hiPrio helium-configured;
                 }
-                // lib.attrsets.optionalAttrs selection.fedora.discord { inherit (pkgs) nixcord-discord; }
+                // lib.attrsets.optionalAttrs selection.fedora.discord {
+                  inherit (pkgs) discord-phoenix-sunbird nixcord-discord;
+                  # The user desktop entry invokes the packaged discord-equicord command
+                  inherit dotfiles-workstation;
+                }
               )
             );
         };

@@ -5,7 +5,9 @@
   home,
   repository,
   os,
+  sunbirdHome,
   includeEquicord,
+  includeSunbird,
   environment ? { },
 }:
 let
@@ -326,8 +328,7 @@ lib.lists.map file entries
       "72/rex"
     ]
 ++ lib.lists.optionals includeEquicord (
-  # Nixcord owns this projection on NixOS. On standalone Linux Equicord
-  # writes both files in place, so install writable copies rather than links
+  # Nixcord owns these on NixOS; standalone Linux needs writable copies
   lib.lists.map
     (
       name:
@@ -345,6 +346,14 @@ lib.lists.map file entries
       "settings.json"
       "quickCss.css"
     ]
+)
+++ lib.lists.optionals includeSunbird (
+  lib.attrsets.mapAttrsToList (filename: source: {
+    inherit source;
+    target = "plugins/${filename}";
+    relativeTo = sunbirdHome;
+    clobber = false;
+  }) pkgs.sunbird-plugins.plugins
 )
 ++ lib.lists.optionals (os == "darwin") [
   (homebrewPath false)

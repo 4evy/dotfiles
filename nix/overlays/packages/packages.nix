@@ -27,6 +27,9 @@ in
   equicord-settings = callPackage ../../../home/applications/discord/equicord/package.nix {
     inherit inputs;
   };
+  sunbird-plugins = callPackage ../../../home/applications/discord/sunbird {
+    inherit inputs;
+  };
   hyper-window-tiling = callPackage ../../../tools/tiling/package.nix { };
   rex = callPackage ../../../packages/rex/package.nix {
     recipes = inputs.source-rex-nixpkgs + "/pkgs/by-name/re";

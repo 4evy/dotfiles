@@ -20,7 +20,12 @@ let
 
   inherit (dotfilesPackageUpdaters) withInputs;
   inherit (patched) kanata;
-  inherit (inputs.nixcord.packages.${system}) discord equicord;
+  inherit (inputs.nixcord.packages.${system})
+    discord
+    discord-phoenix-patched
+    equicord
+    sunbird
+    ;
   heliumPin = lib.trivial.importJSON ../../data/nix/helium-darwin.json;
   inherit (import ../../data/nix/applications.nix) mitosGrammars;
   heliumDarwin = upstreamHelium.overrideAttrs (
@@ -204,6 +209,9 @@ in
         lib.trivial.importJSON ../../home/applications/discord/flags.json
       );
     }
+  )) [ ];
+  discord-phoenix-sunbird = hostGraphics (withInputs [ "nixcord" ] (
+    discord-phoenix-patched.override { inherit sunbird; }
   )) [ ];
   # Use the fork's CLI package without building a MkDocs site
   jj-patched = withInputs [ "source-jj" ] (

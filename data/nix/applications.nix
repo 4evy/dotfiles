@@ -2,7 +2,7 @@
   # Apply the Fedora package and home-file selections with `just hjem::switch`
   fedora = {
     chatgpt = true;
-    discord = true; # The configured Discord client includes Equicord and Krisp
+    discord = true; # Discord with Equicord and Krisp, plus Phoenix with Sunbird
     helium = true;
     zed = true;
   };

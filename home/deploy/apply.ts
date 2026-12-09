@@ -463,7 +463,7 @@ const prepareTargets = Effect.fn("prepareTargets")(function* (files: Entry[]) {
     if (targets.has(entry.target))
       return yield* Effect.fail(new Error(`Duplicate Hjem target: ${entry.target}`));
     targets.set(entry.target, entry);
-    entry.clobber = true;
+    entry.clobber ??= true;
   }
   yield* resolveAliases(targets);
   return targets;

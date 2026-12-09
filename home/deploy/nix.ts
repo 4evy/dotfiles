@@ -25,6 +25,8 @@ export const buildHjemOutput = Effect.fn("buildHjemOutput")(function* (
           "XDG_CONFIG_HOME",
           "XDG_DATA_HOME",
           "XDG_STATE_HOME",
+          "PHOENIX_HOME",
+          "LIBDISCORD_DATA_DIR",
         ].map((name) => [name, environment[name] || ""]),
       ),
       HJEM_PLATFORM: platform || "",

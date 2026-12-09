@@ -20,6 +20,7 @@
           farstep
           dotfiles-workstation
           equicord-settings
+          sunbird-plugins
           ;
       }
       // lib.attrsets.optionalAttrs isLinux {
