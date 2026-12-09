@@ -39,9 +39,9 @@ fi
 uuid=$(nmcli -g connection.uuid connection show "$profile")
 permissions=$(nmcli -g connection.permissions connection show uuid "$uuid")
 if [[ $(nmcli -g connection.type connection show uuid "$uuid") != 802-11-wireless ||
-$(nmcli -g connection.autoconnect connection show uuid "$uuid") != yes ||
--n $permissions ||
-$(nmcli -g 802-11-wireless-security.psk-flags connection show uuid "$uuid") != 0 ]]; then
+	$(nmcli -g connection.autoconnect connection show uuid "$uuid") != yes ||
+	-n $permissions ||
+	$(nmcli -g 802-11-wireless-security.psk-flags connection show uuid "$uuid") != 0 ]]; then
 	printf 'Recovery needs a system-owned, autoconnect Wi-Fi profile with a stored PSK\n' >&2
 	exit 1
 fi
