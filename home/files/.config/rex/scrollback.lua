@@ -37,7 +37,7 @@ local function placement(block_id)
 	error("The terminal is no longer in a window", 0)
 end
 
-local function write_snapshot(file, snapshot)
+local function write_snapshot(file, block, snapshot)
 	local chunk = { data = snapshot.content, eof = not snapshot.id }
 	local offset = 0
 	while true do
@@ -46,7 +46,7 @@ local function write_snapshot(file, snapshot)
 		if chunk.eof then
 			return
 		end
-		chunk = assert(rex.block.call(terminal, "blob_read", {
+		chunk = assert(block:blob_read({
 			id = snapshot.id,
 			offset = offset,
 			max_bytes = chunk_bytes,
@@ -58,7 +58,8 @@ end
 function M.open(ctx)
 	assert(ctx.block_id, "Focus a terminal before opening its scrollback")
 	local layer = placement(ctx.block_id)
-	local snapshot = assert(rex.block.call(terminal, "format", export_options))
+	local block = assert(rex.block(ctx.block_id, terminal))
+	local snapshot = assert(block:format(export_options))
 	local temporary = assert(rex.exec({
 		"/usr/bin/mktemp",
 		"-d",
@@ -70,11 +71,11 @@ function M.open(ctx)
 	local file
 	local ok, result = pcall(function()
 		file = assert(io.open(path, "wb"))
-		write_snapshot(file, snapshot)
+		write_snapshot(file, block, snapshot)
 		assert(file:close())
 		file = nil
 
-		local process = rex.block.call(terminal, "process", {})
+		local process = block:process({})
 		local foreground = process and (process.foreground or process.child)
 		-- A floating layer preserves the terminal and its split layout underneath
 		layer.focus = true
