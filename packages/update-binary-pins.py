@@ -2,7 +2,9 @@
 
 import argparse
 import base64
+import csv
 import hashlib
+import io
 import json
 import os
 import re
@@ -12,6 +14,12 @@ import tempfile
 from pathlib import Path
 
 GITHUB_SHA256_DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
+
+
+class BunAssetTSV(csv.excel_tab):
+    lineterminator = "\n"
+    quotechar = None
+    quoting = csv.QUOTE_NONE
 
 
 def write_pin(path, updated):
@@ -41,12 +49,11 @@ def main():
         versions = Path(".tool-versions")
         version_text = versions.read_text()
         [current] = re.findall(r"^bun (\S+)$", version_text, re.MULTILINE)
-        assets = {
-            platform: f"{archive}.zip"
-            for platform, archive, _ in (
-                row.split("\t") for row in path.read_text().splitlines()
-            )
-        }
+        with path.open(newline="") as source:
+            assets = {
+                platform: f"{archive}.zip"
+                for platform, archive, _ in csv.reader(source, BunAssetTSV)
+            }
     else:
         path = Path("data/nix/helium-darwin.json")
         repository, prefix = "imputnet/helium-macos", ""
@@ -105,13 +112,12 @@ def main():
         hashes[platform] = raw_hash
 
     if args.package == "bun":
-        write_pin(
-            path,
-            "".join(
-                f"{platform}\t{asset.removesuffix('.zip')}\t{hashes[platform].hex()}\n"
-                for platform, asset in assets.items()
-            ),
+        output = io.StringIO()
+        csv.writer(output, BunAssetTSV).writerows(
+            (platform, asset.removesuffix(".zip"), hashes[platform].hex())
+            for platform, asset in assets.items()
         )
+        write_pin(path, output.getvalue())
         write_pin(
             versions,
             re.sub(r"^bun \S+$", f"bun {version}", version_text, flags=re.MULTILINE),
