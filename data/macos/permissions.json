@@ -132,9 +132,16 @@
   "screenCapture": {
     "anomaly.hex": { "reminderKey": null },
     "cc.ffitch.shottr": { "reminderKey": null },
+    "com.brave.Browser": { "reminderKey": null },
+    "com.carriez.rustdesk": { "reminderKey": null },
     "com.discord.DesktopGpui": { "reminderKey": null },
+    "com.google.Chrome": { "reminderKey": null },
+    "com.hnc.Discord": { "reminderKey": null },
     "com.lwouis.alt-tab-macos": { "reminderKey": "com.lwouis.alt-tab-macos" },
-    "com.openai.sky.CUAService": { "reminderKey": "com.openai.sky.CUAService" }
+    "com.openai.sky.CUAService": { "reminderKey": "com.openai.sky.CUAService" },
+    "com.raycast.macos": { "reminderKey": null },
+    "net.imput.helium": { "reminderKey": null },
+    "org.mozilla.firefox": { "reminderKey": null }
   },
   "replayKit": {
     "domain": "Library/Group Containers/group.com.apple.replayd/ScreenCaptureApprovals",
