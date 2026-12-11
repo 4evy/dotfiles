@@ -17,27 +17,20 @@ helium: (_doctor 'reconcile')
     readonly helium_quit_attempts=30
     readonly helium_quit_poll_seconds=1
     if [[ {{ quote(host_os) }} == macos ]]; then
-      readonly helium_process='^/Applications/(Nix Apps/)?Helium[.]app/Contents/MacOS/Helium([[:space:]]|$)'
-      if pgrep -f "$helium_process" >/dev/null; then
+      helium_process=(-f '^/Applications/(Nix Apps/)?Helium[.]app/Contents/MacOS/Helium([[:space:]]|$)')
+      if pgrep "${helium_process[@]}" >/dev/null; then
         osascript -e 'tell application "Helium" to quit'
       fi
-      for ((attempt = 1; attempt <= helium_quit_attempts; attempt++)); do
-        pgrep -f "$helium_process" >/dev/null || break
-        sleep "$helium_quit_poll_seconds"
-      done
-      if pgrep -f "$helium_process" >/dev/null; then
-        echo 'Helium did not quit; profile settings cannot be applied' >&2
-        exit 1
-      fi
     else
-      pkill -TERM -x helium || true
-      for ((attempt = 1; attempt <= helium_quit_attempts; attempt++)); do
-        pgrep -x helium >/dev/null || break
-        sleep "$helium_quit_poll_seconds"
-      done
-      if pgrep -x helium >/dev/null; then
-        echo 'Helium did not quit; profile settings cannot be applied' >&2
-        exit 1
-      fi
+      helium_process=(-x helium)
+      pkill -TERM "${helium_process[@]}" || true
+    fi
+    for ((attempt = 1; attempt <= helium_quit_attempts; attempt++)); do
+      pgrep "${helium_process[@]}" >/dev/null || break
+      sleep "$helium_quit_poll_seconds"
+    done
+    if pgrep "${helium_process[@]}" >/dev/null; then
+      echo 'Helium did not quit; profile settings cannot be applied' >&2
+      exit 1
     fi
     bun home/applications/helium/apply.ts
