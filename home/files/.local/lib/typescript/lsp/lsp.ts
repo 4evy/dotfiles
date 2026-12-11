@@ -96,40 +96,14 @@ function asBuffer(bytes: Uint8Array): Buffer {
     : Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 }
 
-// Only headers are normalized, body bytes stay opaque even for invalid JSON/UTF-8
+// Parse only Content-Length; vscode-jsonrpc buffers the opaque body bytes
 function messageParser() {
   const buffer = RAL().messageBuffer.create("utf-8");
   let line = "";
-  let headerLines = 0;
-  let normalized = false;
+  let sawHeaderLine = false;
+  let contentLength: number | undefined;
   let length: number | undefined;
   let remaining = 0;
-
-  function finishHeaders() {
-    buffer.append(normalized ? "\r\n" : "\r\n\r\n");
-    const value = buffer.tryReadHeaders(true)?.get(CONTENT_LENGTH_HEADER);
-    if (value === undefined) throw new Error("LSP message is missing Content-Length");
-    length = Number(value);
-    remaining = length;
-    headerLines = 0;
-    normalized = false;
-  }
-
-  function appendHeader() {
-    headerLines++;
-    const colon = line.indexOf(":");
-    // Historically unrelated malformed header lines are ignored
-    if (colon < 0) return;
-    const name = line.slice(0, colon).trim().toLowerCase();
-    const value = line.slice(colon + 1).trim();
-    if (
-      name === CONTENT_LENGTH_HEADER &&
-      (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)))
-    )
-      throw new Error("Invalid LSP Content-Length");
-    buffer.append(`${name}: ${value}\r\n`);
-    normalized = true;
-  }
 
   function readHeader(bytes: Buffer, offset: number): number {
     const newline = bytes.indexOf(LF_BYTE, offset);
@@ -139,14 +113,33 @@ function messageParser() {
     }
     line += bytes.subarray(offset, newline).toString("ascii");
     if (line.endsWith("\r")) line = line.slice(0, -1);
-    if (!line && headerLines) finishHeaders();
-    else appendHeader();
+    if (!line && sawHeaderLine) {
+      if (contentLength === undefined)
+        throw new Error("LSP message is missing Content-Length");
+      length = remaining = contentLength;
+      contentLength = undefined;
+      sawHeaderLine = false;
+    } else {
+      // Historically unrelated malformed header lines are ignored
+      sawHeaderLine = true;
+      const colon = line.indexOf(":");
+      if (
+        colon >= 0 &&
+        line.slice(0, colon).trim().toLowerCase() === CONTENT_LENGTH_HEADER
+      ) {
+        const value = line.slice(colon + 1).trim();
+        const size = Number(value);
+        if (!/^\d+$/.test(value) || !Number.isSafeInteger(size))
+          throw new Error("Invalid LSP Content-Length");
+        contentLength = size;
+      }
+    }
     line = "";
     return newline + 1;
   }
 
   function assertComplete() {
-    if (length !== undefined || line || headerLines)
+    if (length !== undefined || line || sawHeaderLine)
       throw new Error("LSP message ended before Content-Length bytes were read");
   }
 
