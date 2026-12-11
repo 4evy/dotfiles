@@ -76,13 +76,8 @@ def request_cache(request: str) -> bytes:
             client.settimeout(CLIENT_TIMEOUT_SECONDS)
             client.connect(str(SOCKET_PATH))
             client.sendall(f"{request}\n".encode())
-            response = bytearray()
-            while len(response) <= MAX_IDENTITY_BYTES:
-                chunk = client.recv(MAX_IDENTITY_BYTES + 1 - len(response))
-                if not chunk:
-                    break
-                response.extend(chunk)
-            return bytes(response)
+            with client.makefile("rb") as response:
+                return response.read(MAX_IDENTITY_BYTES + 1)
     except ConnectionRefusedError, FileNotFoundError, TimeoutError:
         return b""
 
