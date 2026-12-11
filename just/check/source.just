@@ -20,15 +20,20 @@ _lint-input-templates:
 
 _lint-shell-files:
     shell_files=()
+    shell_header='^#!.*[[:space:]/](sh|bash)([[:space:]]|$)|^# shellcheck shell=(sh|bash)'
     for file in {{ quote(git_files([])) }}; do
       [[ -f $file && ! -L $file ]] || continue
       case "$file" in
         *.tmpl | *.txt | *.patch) continue ;;
         *.sh | *.sh.in | *.bash) shell_files+=("$file"); continue ;;
       esac
-      if head -n 2 < "$file" | grep -Eq '^#!.*[[:space:]/](sh|bash)([[:space:]]|$)|^# shellcheck shell=(sh|bash)'; then
-        shell_files+=("$file")
-      fi
+      for ((line = 0; line < 2; ++line)); do
+        IFS= read -r header || [[ -n $header ]] || break
+        if [[ $header =~ $shell_header ]]; then
+          shell_files+=("$file")
+          break
+        fi
+      done < "$file"
     done
     ((${#shell_files[@]} == 0)) && exit
     shellcheck -x "${shell_files[@]}"
