@@ -1,7 +1,7 @@
 import { createHash, type Hash } from "node:crypto";
 import { homedir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import { run as runCommand } from "@dotfiles/core/commands";
+import { output as commandOutput, run as runCommand } from "@dotfiles/core/commands";
 import { runMain } from "@dotfiles/core/runtime";
 import { object, or } from "@optique/core/constructs";
 import { runParser } from "@optique/core/facade";
@@ -78,14 +78,13 @@ const environment: NodeJS.ProcessEnv = {
   SOPS_AGE_KEY_CACHE: "records",
 };
 
-const run = (command: readonly string[], capture = false, cwd = repository) =>
-  runCommand(command, {
-    cwd,
-    env: environment,
-    stdin: "inherit",
-    capture,
-    stderr: "inherit",
-  }).pipe(Effect.map((result) => result.stdout.trim()));
+const commandOptions = {
+  cwd: repository,
+  env: environment,
+  stdin: "inherit",
+  stderr: "inherit",
+} as const;
+const run = (command: readonly string[]) => runCommand(command, commandOptions);
 
 // Unlike access(), lstat also recognizes dangling managed symlinks
 const linkInfo = Effect.fn("linkInfo")(function* (path: string) {
@@ -401,13 +400,15 @@ const prepareManifest = Effect.fn("prepareManifest")(function* (
   managesAi: boolean,
 ) {
   const manifest = yield* publicFiles(output);
-  const privateText = yield* run(
+  const privateText = yield* commandOutput(
     ["bun", "tools/records/main.ts", "deploy", "--directory", join(output, "records")],
-    true,
+    commandOptions,
   );
   const privateManifest = yield* Schema.decodeUnknownEffect(
     Schema.fromJsonString(ManifestSchema),
-  )(privateText).pipe(Effect.mapError(() => new Error("Invalid private manifest")));
+  )(privateText.trim()).pipe(
+    Effect.mapError(() => new Error("Invalid private manifest")),
+  );
   manifest.files.push(
     ...privateManifest.files,
     ...(managesAi ? yield* preparedAi(join(output, "ai")) : []),
@@ -522,7 +523,7 @@ const hjemExecutable = Effect.fn("hjemExecutable")(function* () {
     recursive: true,
     mode: PRIVATE_DIRECTORY_MODE,
   });
-  const result = yield* run(
+  const result = yield* commandOutput(
     [
       "nix",
       "build",
@@ -531,9 +532,9 @@ const hjemExecutable = Effect.fn("hjemExecutable")(function* () {
       join(state, "bootstrap/hjem"),
       "--print-out-paths",
     ],
-    true,
+    commandOptions,
   );
-  return join(result.split("\n").at(-1) || "", "bin/hjem");
+  return join(result.trim().split("\n").at(-1) || "", "bin/hjem");
 });
 
 const completeActivation = Effect.fn("completeActivation")(function* (

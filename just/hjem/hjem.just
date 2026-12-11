@@ -42,22 +42,18 @@ _refresh:
               INFOPATH=*) manager_info=${entry#INFOPATH=} ;;
             esac
           done <<< "$manager_environment"
-          case ":$manager_path:" in
-            *":$profile/bin:"*) ;;
-            *) manager_path="$profile/bin:$manager_path" ;;
-          esac
-          case ":$manager_data:" in
-            *":$profile/share:"*) ;;
-            *) manager_data="$profile/share:$manager_data" ;;
-          esac
-          case ":$manager_man:" in
-            *":$profile/share/man:"*) ;;
-            *) manager_man="$profile/share/man:$manager_man" ;;
-          esac
-          case ":$manager_info:" in
-            *":$profile/share/info:"*) ;;
-            *) manager_info="$profile/share/info:$manager_info" ;;
-          esac
+          prepend_if_missing() {
+            local name=$1 directory=$2
+            local value=${!name}
+            case ":$value:" in
+              *":$directory:"*) ;;
+              *) printf -v "$name" '%s:%s' "$directory" "$value" ;;
+            esac
+          }
+          prepend_if_missing manager_path "$profile/bin"
+          prepend_if_missing manager_data "$profile/share"
+          prepend_if_missing manager_man "$profile/share/man"
+          prepend_if_missing manager_info "$profile/share/info"
           systemctl --user set-environment \
             "PATH=$manager_path" "XDG_DATA_DIRS=$manager_data" \
             "MANPATH=$manager_man" "INFOPATH=$manager_info"

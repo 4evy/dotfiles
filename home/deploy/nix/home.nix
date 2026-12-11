@@ -59,18 +59,20 @@ let
   enabled = entry: !(entry ? systems) || lib.lists.elem os entry.systems;
 
   /**
-    Check for a name in the supplied host `PATH`, which defaults to `""`
+    Find the first path for a name in the supplied host `PATH`
 
     # Type
-    `commandAvailable :: String -> Bool`
+    `commandPath :: String -> (String | Null)`
 
     # Examples
-    With `PATH = "/usr/bin"` on macOS, `commandAvailable "ssh"` returns `true`
+    With `PATH = "/usr/bin"` on macOS, `commandPath "ssh"` returns `"/usr/bin/ssh"`
   */
-  commandAvailable =
+  commandPath =
     name:
-    lib.lists.any (directory: lib.trivial.pathExists "${directory}/${name}") (
-      lib.strings.splitString ":" (environment.PATH or "")
+    lib.lists.findFirst lib.trivial.pathExists null (
+      lib.lists.map (directory: "${directory}/${name}") (
+        lib.lists.filter (directory: directory != "") (lib.strings.splitString ":" (environment.PATH or ""))
+      )
     );
 
   /**
@@ -137,7 +139,7 @@ let
     enabled entry
     # Target-host PATH probes intentionally make impure evaluation depend on
     # installed host tools rather than the source revision alone
-    && (!(entry ? requireCommand) || commandAvailable entry.requireCommand)
+    && (!(entry ? requireCommand) || commandPath entry.requireCommand != null)
   ) fileGroups.wrong;
   applicationFiles = import ./files.nix {
     inherit
@@ -148,6 +150,7 @@ let
       os
       sunbirdHome
       environment
+      commandPath
       ;
     includeEquicord = platform == "linux" && fedora.discord;
     includeSunbird = selected { application = "discord"; };

@@ -1,12 +1,10 @@
 import { dirname, extname, join, resolve } from "node:path";
 import { output, run } from "@dotfiles/core/commands";
 import { runMain } from "@dotfiles/core/runtime";
-import { readJsonFile } from "@dotfiles/home/schema";
-import { Effect, FileSystem, Schema } from "effect";
+import { Effect, FileSystem } from "effect";
 
 const root = resolve(import.meta.dir, "../../..");
 const DEPLOYED_SOURCE_PREFIX = "home/files/";
-const source = join(root, "home");
 // TypeScript's supported source extensions, including JSX and module variants
 const scriptExtensions: Record<string, true> = {
   ".ts": true,
@@ -68,15 +66,10 @@ runMain(
       sources.set(target, file);
       yield* stageSource(original, join(staging, target));
     }
-    const config = yield* readJsonFile(
-      join(source, "tsconfig.json"),
-      Schema.Record(Schema.String, Schema.Unknown),
-    );
     yield* fs.writeFileString(
       join(staging, "tsconfig.json"),
       JSON.stringify({
-        ...config,
-        extends: join(source, "tsconfig.json"),
+        extends: join(root, "home/tsconfig.json"),
         include: [],
         files: sources
           .keys()

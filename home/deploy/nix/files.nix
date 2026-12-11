@@ -8,6 +8,7 @@
   sunbirdHome,
   includeEquicord,
   includeSunbird,
+  commandPath,
   environment ? { },
 }:
 let
@@ -134,34 +135,6 @@ let
         "dark"
       ];
 
-  /**
-    Find the first existing path for a name in the supplied host `PATH`
-
-    # Type
-    `commandPath :: String -> (String | Null)`
-
-    # Examples
-    With an empty or missing `PATH`, `commandPath "ssh"` returns `null`
-  */
-  commandPath =
-    name:
-    lib.lists.findFirst lib.trivial.pathExists null (
-      lib.lists.map (directory: "${directory}/${name}") (
-        lib.lists.filter (directory: directory != "") (lib.strings.splitString ":" (environment.PATH or ""))
-      )
-    );
-
-  /**
-    Return a command's path, or leave its name for runtime lookup
-
-    # Type
-    `findCommand :: String -> String`
-
-    # Examples
-    With an empty `PATH`, `findCommand "python3.15"` returns `"python3.15"`
-  */
-  findCommand = name: lib.trivial.defaultTo name (commandPath name);
-
   markers = colorMarkers ++ [
     {
       # Inherit the deployed extension dependency from the locked AI runtime
@@ -170,7 +143,7 @@ let
     }
     {
       name = "@PYTHON@";
-      value = findCommand "python3.15";
+      value = lib.trivial.defaultTo "python3.15" (commandPath "python3.15");
     }
     {
       name = "@CLANG_TIDY@";
@@ -285,14 +258,15 @@ let
     normalizeFile
       { target = ".config/shell/homebrew-path${lib.strings.optionalString append "-tail"}.sh"; }
       {
-        text =
-          lib.strings.concatMapStrings
-            (tool: ''_dotfiles_path_append_once "$HOMEBREW_PREFIX/opt/${tool.formula}/${tool.path}"'' + "\n")
+        text = lib.strings.concatLines (
+          lib.lists.map
+            (tool: ''_dotfiles_path_append_once "$HOMEBREW_PREFIX/opt/${tool.formula}/${tool.path}"'')
             (
               lib.lists.filter (
                 tool: lib.lists.elem "darwin" tool.platforms && (tool.append or false) == append
               ) (lib.trivial.importJSON ../../../data/homebrew/tools.json)
-            );
+            )
+        );
       };
 in
 lib.lists.map file entries
