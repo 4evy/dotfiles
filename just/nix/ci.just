@@ -35,9 +35,10 @@ cache:
       nix copy --to "file://$next?compression=zstd" --stdin
     # Nix requires complete references while exporting. Drop signed paths only
     # after the copy, then retain blobs referenced by the remaining narinfos
-    jq -r 'to_entries[] | select((.value.signatures | length) > 0) | .key | split("/")[-1][:32]' \
-      "$RUNNER_TEMP/nix-build-paths.json" | \
-      while IFS= read -r hash; do rm -f "$next/$hash.narinfo"; done
+    jq -j --arg directory "$next" '
+      to_entries[] | select((.value.signatures | length) > 0) |
+      "\($directory)/\(.key | split("/")[-1][:32]).narinfo\u0000"
+    ' "$RUNNER_TEMP/nix-build-paths.json" | xargs -0 rm -f --
     declare -A retained=()
     for info in "$next"/*.narinfo; do
       [[ -f "$info" ]] || continue
