@@ -95,6 +95,11 @@ in
             ${codesignHelper} \
             '/Applications/Nix Apps/Ghidra.app' --entitlements ${ghidraEntitlements}
         fi
+        # Give Phoenix a stable TCC identity without replacing its helper signatures
+        if [ -d '/Applications/Nix Apps/Discord Phoenix.app' ]; then
+          PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin \
+            ${codesignHelper} '/Applications/Nix Apps/Discord Phoenix.app' --shallow
+        fi
         for name in Helium Raycast; do
           source="/Applications/Nix Apps/$name.app"
           target="/Applications/$name.app"

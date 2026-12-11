@@ -152,7 +152,7 @@ export const signBundle = Effect.fn(function* (
   bundle: string,
   identity: string,
   keychain: string,
-  entitlements?: string,
+  { entitlements, shallow }: { entitlements: string | undefined; shallow: boolean },
 ) {
   const fs = yield* FileSystem.FileSystem;
   if (!(yield* fs.exists(bundle)) || (yield* fs.stat(bundle)).type !== "Directory")
@@ -162,7 +162,7 @@ export const signBundle = Effect.fn(function* (
   yield* run(
     [
       codesign,
-      "--deep",
+      ...(shallow ? [] : ["--deep"]),
       "--force",
       "--keychain",
       keychain,
@@ -202,6 +202,11 @@ const parser = object({
   entitlements: option("--entitlements", string({ metavar: "PATH" }))
     .multiple()
     .map((values) => values.at(-1)),
+  shallow: flag("--shallow", {
+    description: message`Sign the outer bundle without replacing nested code signatures`,
+  })
+    .map(() => true)
+    .withDefault(false),
 });
 
 if (import.meta.main)
@@ -229,12 +234,7 @@ if (import.meta.main)
           values.keychain,
           values.administratorTrust,
         );
-        yield* signBundle(
-          bundle,
-          values.identity,
-          values.keychain,
-          values.entitlements,
-        );
+        yield* signBundle(bundle, values.identity, values.keychain, values);
       }
     }),
   );

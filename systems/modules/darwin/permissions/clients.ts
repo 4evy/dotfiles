@@ -33,10 +33,27 @@ const caskInventory = Schema.fromJsonString(
     ),
   }),
 );
-const programArguments = Schema.fromJsonString(Schema.Array(Schema.String));
+const decodeProgramArguments = Schema.decodeEffect(
+  Schema.fromJsonString(Schema.Array(Schema.String)),
+);
+const arctisExecutable =
+  /^\/nix\/store\/[0-9a-z]{32}-arctis-volume-keys\/bin\/arctis-volume-keys$/;
 const resourceReceipt = Schema.fromJsonString(
   Schema.Struct({ artifact: Schema.Struct({ resources: Schema.String }) }),
 );
+
+const readProgramArguments = Effect.fn(function* (plist: string) {
+  const text = yield* output([
+    "/usr/bin/plutil",
+    "-extract",
+    "ProgramArguments",
+    "json",
+    "-o",
+    "-",
+    plist,
+  ]);
+  return yield* decodeProgramArguments(text);
+});
 
 const compileRequirement = Effect.fn(function* (expression: string) {
   const fs = yield* FileSystem.FileSystem;
@@ -120,6 +137,29 @@ const identity = Effect.fn(function* (
   } satisfies Client;
 });
 
+const arctisVolumeKeysClient = Effect.fn(function* (path: string) {
+  const fs = yield* FileSystem.FileSystem;
+  if (!arctisExecutable.test(path) || (yield* fs.realPath(path)) !== path)
+    return yield* Effect.fail(new Error("Expected the Arctis helper's Nix store path"));
+  const client = yield* identity(path, false);
+  if (!client.requirement)
+    return yield* Effect.fail(new Error("The Arctis helper must be signed"));
+  return client;
+});
+
+export const installedArctisVolumeKeys = Effect.fn(function* (home: string) {
+  const configured = process.env.DOTFILES_ARCTIS_VOLUME_KEYS;
+  if (configured !== undefined) return yield* arctisVolumeKeysClient(configured);
+
+  const fs = yield* FileSystem.FileSystem;
+  const plist = join(home, "Library/LaunchAgents/dev.4evy.arctis-volume-keys.plist");
+  if (!(yield* fs.exists(plist))) return undefined;
+  const args = yield* readProgramArguments(plist);
+  const path = args.find((arg) => arctisExecutable.test(arg));
+  if (!path) return yield* Effect.fail(new Error(`No Arctis helper path in ${plist}`));
+  return yield* arctisVolumeKeysClient(path);
+});
+
 type ExpandPath = (path: string) => string;
 
 const homebrewCasks = Effect.fn(function* (expand: ExpandPath, user: string) {
@@ -199,16 +239,7 @@ const farstepResources = Effect.fn(function* (
   for (const path of policy.farstep.launchAgents) {
     const plist = expand(path);
     if (!(yield* fs.exists(plist))) continue;
-    const text = yield* output([
-      "/usr/bin/plutil",
-      "-extract",
-      "ProgramArguments",
-      "json",
-      "-o",
-      "-",
-      plist,
-    ]);
-    const args = yield* Schema.decodeEffect(programArguments)(text);
+    const args = yield* readProgramArguments(plist);
     const executable = args.find((arg) => isAbsolute(arg) && arg.endsWith(suffix));
     if (!executable) continue;
     const root = executable.slice(0, -suffix.length);

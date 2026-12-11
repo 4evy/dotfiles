@@ -81,6 +81,7 @@
     },
     "bundles": [
       "/Applications/Nix Apps/Discord.app",
+      "/Applications/Nix Apps/Discord Phoenix.app",
       "/Applications/Nix Apps/Farstep.app",
       "/Applications/Nix Apps/Ghidra.app",
       "/Applications/Nix Apps/Helium.app",
@@ -129,6 +130,8 @@
     "receipt": "complete.json"
   },
   "screenCapture": {
+    "anomaly.hex": { "reminderKey": null },
+    "com.discord.DesktopGpui": { "reminderKey": null },
     "com.lwouis.alt-tab-macos": { "reminderKey": "com.lwouis.alt-tab-macos" },
     "com.openai.sky.CUAService": { "reminderKey": "com.openai.sky.CUAService" }
   },

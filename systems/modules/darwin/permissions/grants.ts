@@ -28,6 +28,8 @@ export type Grant = {
   expirySeconds: number | undefined;
 };
 
+export type GrantPlan = { path: string; grants: Grant[] };
+
 type Target = NonNullable<Grant["target"]>;
 
 // The projection consumed by grant matching, not the SQLite table schema
@@ -168,10 +170,12 @@ export function plansFor(
   installed: Client[],
   targets: Client[],
   userPath: string,
-): { path: string; grants: Grant[] }[] {
+  arctis: Client | undefined,
+): GrantPlan[] {
   const providers = explicitProviderTargets();
   const system = { path: policy.databases.system, grants: new Map<string, Grant>() };
   const user = { path: userPath, grants: new Map<string, Grant>() };
+  if (arctis) collectGrant(system, grantFor("ListenEvent", arctis));
   for (const subject of installed) {
     for (const name of policy.services.system)
       collectGrant(system, grantFor(name, subject));

@@ -1,10 +1,10 @@
 import { join } from "node:path";
 import { output, run } from "@dotfiles/core/commands";
 import policy from "@dotfiles/repo/data/macos/permissions";
-import { Effect, FileSystem, Schema } from "effect";
+import { Effect, FileSystem, Schedule, Schema } from "effect";
 
 const daemonExitTimeoutMs = 10_000;
-const daemonExitPollMs = 50;
+const daemonExitPoll = Schedule.spaced(50);
 const helperTimeoutSeconds = 30;
 const backupDirectoryMode = 0o700;
 const backupFileMode = 0o600;
@@ -30,25 +30,26 @@ const verificationSchema = Schema.fromJsonString(
 
 const waitForExit = Effect.fn(function* (pid: number) {
   const deadline = performance.now() + daemonExitTimeoutMs;
-  while (true) {
-    const exited = yield* Effect.try({
-      try: () => {
-        try {
-          process.kill(pid, 0);
-          return false;
-        } catch (cause) {
-          if (cause instanceof Error && "code" in cause && cause.code === "ESRCH")
-            return true;
-          throw cause;
-        }
-      },
-      catch: (cause) => new Error(`Could not observe usernoted PID ${pid}`, { cause }),
-    });
-    if (exited) return;
-    if (performance.now() >= deadline)
-      return yield* Effect.fail(new Error("Old notification daemon did not exit"));
-    yield* Effect.sleep(daemonExitPollMs);
-  }
+  const exited = yield* Effect.try({
+    try: () => {
+      try {
+        process.kill(pid, 0);
+        return false;
+      } catch (cause) {
+        if (cause instanceof Error && "code" in cause && cause.code === "ESRCH")
+          return true;
+        throw cause;
+      }
+    },
+    catch: (cause) => new Error(`Could not observe usernoted PID ${pid}`, { cause }),
+  }).pipe(
+    Effect.repeat({
+      schedule: daemonExitPoll,
+      until: (exited: boolean) => exited || performance.now() >= deadline,
+    }),
+  );
+  if (!exited)
+    return yield* Effect.fail(new Error("Old notification daemon did not exit"));
 });
 
 // The notification plist format is private. The major-version gate limits

@@ -141,6 +141,7 @@
     { "cask": "1password", "platforms": ["darwin"] },
     { "cask": "1password-cli", "platforms": ["darwin"] },
     { "cask": "alt-tab", "platforms": ["darwin"] },
+    { "cask": "anomaly-hex", "platforms": ["darwin"] },
     { "cask": "appcleaner", "platforms": ["darwin"] },
     { "cask": "brave-browser", "platforms": ["darwin"] },
     { "cask": "firefox", "platforms": ["darwin"] },

@@ -4,21 +4,33 @@ import { output, run } from "@dotfiles/core/commands";
 import policy from "@dotfiles/repo/data/macos/permissions";
 import { Effect, FileSystem } from "effect";
 import type { Client } from "../clients.ts";
-import type { Grant } from "../grants.ts";
-import { describeGrant, grantKey, matches, plansFor } from "../grants.ts";
+import {
+  describeGrant,
+  type Grant,
+  type GrantPlan,
+  grantKey,
+  matches,
+  plansFor,
+} from "../grants.ts";
 import { tccServicePrefix } from "../schema.ts";
 import { type Baseline, compareSchema, createBaseline } from "./baseline.ts";
-import { prepareInsert, prepareLookup, type StoredDecision } from "./store.ts";
+import {
+  type AccessReset,
+  prepareInsert,
+  prepareLookup,
+  prepareReset,
+  type StoredDecision,
+} from "./store.ts";
 
 type Plan = {
   path: string;
   db: Database;
   lookup: ReturnType<typeof prepareLookup>;
-  insert: ReturnType<typeof prepareInsert> | undefined;
-  missing: Grant[];
+  seed: Grant[];
+  reset: AccessReset;
 };
 
-export type Mode = "apply" | "check" | "dry-run" | "inspect";
+export type Mode = "apply" | "check" | "dry-run";
 
 const millisecondsPerSecond = 1000;
 const backupDirectoryMode = 0o700;
@@ -75,41 +87,43 @@ function isCurrentMatch(decision: StoredDecision, grant: Grant, now: number) {
   return true;
 }
 
-function reportGrant(enabled: boolean, label: string, grant: Grant) {
-  if (enabled) console.log(`${label}: ${describeGrant(grant)}`);
-}
-
-function reviewGrants(
-  { path, lookup, missing }: Pick<Plan, "path" | "lookup" | "missing">,
-  grants: Grant[],
-  mode: Mode,
-  now: number,
-) {
-  const reportMissing = mode === "dry-run";
-  const reportConflicts = reportMissing || mode === "check";
-  let matching = 0;
-  let preserved = 0;
-  let persistentDrift = 0;
+function reviewGrants(plan: Plan, grants: Grant[], mode: Mode) {
+  const policyLookup = prepareLookup(plan.db, true);
+  let accounted = 0;
+  let different = 0;
   for (const grant of grants) {
-    const decision = lookup(grantKey(grant));
-    if (isCurrentMatch(decision, grant, now)) {
-      matching++;
+    const key = grantKey(grant);
+    const policyDecision = policyLookup(key);
+    if (policyDecision.exact || policyDecision.overlap || policyDecision.managed)
+      continue;
+    if (mode !== "check") {
+      plan.seed.push(grant);
       continue;
     }
-    if (grant.expirySeconds === undefined) persistentDrift++;
-    if (decision.exact || decision.overlap || decision.managed) {
-      preserved++;
-      reportGrant(reportConflicts, "Preserved conflict", grant);
-      continue;
+
+    const { exact } = plan.lookup(key);
+    if (exact?.policyId === null) {
+      accounted++;
+      if (matches(exact, grant) && exact.authReason === policy.authorization.reason)
+        continue;
     }
-    missing.push(grant);
-    reportGrant(reportMissing, "Missing decision", grant);
+    if (grant.expirySeconds === undefined) {
+      different++;
+      console.log(`Declared decision differs: ${describeGrant(grant)}`);
+    }
+  }
+  if (mode === "check") {
+    const extra = plan.reset.count - accounted;
+    console.log(
+      `${plan.path}: ${different} declared decisions differ, ${extra} extra local decisions`,
+    );
+    return different + extra;
   }
   console.log(
-    `${path}: ${matching} stored matches, ${preserved} preserved conflicts, ` +
-      `${missing.length} missing decisions. Effective access not checked`,
+    `${plan.path}: reset would remove ${plan.reset.count} local decisions and seed ` +
+      `${plan.seed.length} declared decisions; ${grants.length - plan.seed.length} declarations covered or blocked by policy`,
   );
-  return persistentDrift;
+  return 0;
 }
 
 const openDatabase = (path: string, readonly: boolean) =>
@@ -118,49 +132,34 @@ const openDatabase = (path: string, readonly: boolean) =>
     (db) => Effect.sync(() => db.close()),
   );
 
-export const inspect = Effect.fn(function* (
-  installed: Client[],
-  targets: Client[],
-  userPath: string,
-  mode: Mode,
-) {
-  const fs = yield* FileSystem.FileSystem;
-  const plans = yield* attempt(() => plansFor(installed, targets, userPath));
-  const systemPath = yield* fs.realPath(policy.databases.system);
-  if (systemPath === (yield* fs.realPath(userPath)))
-    return yield* Effect.fail(
-      new Error("System and user TCC database paths resolve to the same file"),
-    );
+const inspectPlans = Effect.fn(function* (plans: GrantPlan[], mode: Mode) {
   const baseline = yield* attempt(() => createBaseline(mode === "apply"));
 
-  let missingCount = 0;
   let persistentDrift = 0;
   const captures = new Map<Grant, Plan["lookup"]>();
-  const now = unixSeconds();
   const changes: Plan[] = [];
   for (const { path, grants } of plans) {
     const db = yield* openDatabase(path, mode !== "apply");
     const plan = yield* attempt(() => {
       compareSchema(db, baseline);
+      if (grants.length === 0)
+        throw new Error(`${path}: refusing to reset TCC without any declared grants`);
       const prepared: Plan = {
         path,
         db,
         lookup: prepareLookup(db),
-        insert: mode === "apply" ? prepareInsert(db) : undefined,
-        missing: [],
+        seed: [],
+        reset: prepareReset(db),
       };
-      persistentDrift += reviewGrants(prepared, grants, mode, now);
+      persistentDrift += reviewGrants(prepared, grants, mode);
       for (const grant of grants)
         if (grant.service === screenCaptureService)
           captures.set(grant, prepared.lookup);
       return prepared;
     });
-    missingCount += plan.missing.length;
     changes.push(plan);
   }
   return {
-    plans: changes,
-    missing: missingCount,
     persistentDrift,
     screenCaptureClients: attempt(() => {
       const clients: Client[] = [];
@@ -170,27 +169,37 @@ export const inspect = Effect.fn(function* (
           clients.push(grant.client);
       return clients;
     }),
-    apply: (uid: string) => applyChanges(changes, uid, baseline),
+    apply: (uid: string, backup = true) => applyChanges(changes, uid, baseline, backup),
   };
+});
+
+export const inspect = Effect.fn(function* (
+  installed: Client[],
+  targets: Client[],
+  userPath: string,
+  mode: Mode,
+  arctis: Client | undefined,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const plans = yield* attempt(() => plansFor(installed, targets, userPath, arctis));
+  const systemPath = yield* fs.realPath(policy.databases.system);
+  if (systemPath === (yield* fs.realPath(userPath)))
+    return yield* Effect.fail(
+      new Error("System and user TCC database paths resolve to the same file"),
+    );
+  return yield* inspectPlans(plans, mode);
 });
 
 const applyPlan = (plan: Plan, baseline: Baseline) =>
   attempt(() =>
     plan.db
       .transaction(() => {
-        const { insert } = plan;
-        if (!insert) throw new Error(`TCC plan was opened read-only: ${plan.path}`);
         compareSchema(plan.db, baseline);
+        const insert = prepareInsert(plan.db);
+        plan.reset.clear();
         const lastModified = unixSeconds();
-        let inserted = 0;
-        for (const grant of plan.missing) {
+        for (const grant of plan.seed) {
           const key = grantKey(grant);
-          // Preserve decisions made while the operator reviewed the plan
-          const { exact, overlap, managed } = plan.lookup(key);
-          if (exact || overlap || managed) {
-            console.log(`Preserved new decision: ${describeGrant(grant)}`);
-            continue;
-          }
           insert(grant, key, lastModified);
           const saved = plan.lookup(key).exact;
           if (
@@ -201,24 +210,16 @@ const applyPlan = (plan: Plan, baseline: Baseline) =>
             saved.lastModified !== lastModified
           )
             throw new Error(`Could not verify TCC insert: ${describeGrant(grant)}`);
-          inserted++;
         }
-        return inserted;
       })
       .immediate(),
   );
 
-const applyChanges = Effect.fn(function* (
-  plans: Plan[],
-  uid: string,
-  baseline: Baseline,
-) {
+const backupPlans = Effect.fn(function* (plans: Plan[], uid: string) {
   const fs = yield* FileSystem.FileSystem;
-  const pending = plans.filter((plan) => plan.missing.length > 0);
-  if (pending.length === 0) return;
   const backup = join(policy.backups, new Date().toISOString().replaceAll(":", "-"));
   yield* fs.makeDirectory(backup, { recursive: true, mode: backupDirectoryMode });
-  for (const plan of pending) {
+  for (const plan of plans) {
     const path = join(
       backup,
       plan.path === policy.databases.system ? "system.db" : `user-${uid}.db`,
@@ -228,9 +229,22 @@ const applyChanges = Effect.fn(function* (
     });
   }
   console.log(`TCC backups: ${backup}`);
+});
+
+const applyChanges = Effect.fn(function* (
+  plans: Plan[],
+  uid: string,
+  baseline: Baseline,
+  backup: boolean,
+) {
+  const pending = plans.filter((plan) => plan.seed.length > 0 || plan.reset.count > 0);
+  if (pending.length === 0) return;
+  for (const plan of pending) yield* attempt(() => plan.reset.verify());
+  if (backup) yield* backupPlans(pending, uid);
+
   const committed: string[] = [];
   for (const plan of pending) {
-    const inserted = yield* applyPlan(plan, baseline).pipe(
+    yield* applyPlan(plan, baseline).pipe(
       Effect.mapError((error) => {
         const previous =
           committed.length === 0
@@ -241,11 +255,11 @@ const applyChanges = Effect.fn(function* (
         );
       }),
     );
-    if (inserted === 0) continue;
     committed.push(plan.path);
-    console.log(`${plan.path}: committed ${inserted} new TCC decisions`);
+    console.log(
+      `${plan.path}: removed ${plan.reset.count} local TCC decisions; seeded ${plan.seed.length} declared decisions`,
+    );
   }
-  if (committed.length === 0) return;
   yield* refreshDaemons(committed, uid);
   console.log("Stored TCC decisions changed. Running apps may need relaunching");
 });

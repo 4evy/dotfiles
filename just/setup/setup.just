@@ -25,7 +25,7 @@ update:
 darwin:
     tools/setup/setup.sh setup --only host
 
-# Inspect macOS TCC, reconcile notifications, or explicitly opt into TCC inserts
+# Replace local TCC decisions and reconcile declared permission preferences
 [group('setup')]
 [macos]
 [positional-arguments]

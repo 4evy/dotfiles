@@ -36,7 +36,7 @@ const writeColumns = [
   "last_modified",
 ] as const;
 
-export function prepareLookup(db: Database) {
+export function prepareLookup(db: Database, policyOnly = false) {
   // Treat overlapping rows as possible decisions, not as effective-access proof
   const accessRows = db.prepare<
     Access,
@@ -57,6 +57,7 @@ export function prepareLookup(db: Database) {
     FROM main.access
     WHERE service = ?1 AND client = ?2 AND client_type = ?3
       AND (indirect_object_identifier IN (?4, ?5, ?6) OR ?4 = ?6)
+      ${policyOnly ? "AND policy_id IS NOT NULL" : ""}
   `);
   // Some TCC schemas omit this table. Where present, tccd probes it by client
   // and service without an indirect target. Treat a hit as a possible conflict
@@ -90,6 +91,36 @@ export function prepareLookup(db: Database) {
       overlap,
       managed: managed?.get(key.service, key.client, key.clientType) != null,
     };
+  };
+}
+
+export type AccessReset = {
+  count: number;
+  verify: () => void;
+  clear: () => void;
+};
+
+export function prepareReset(db: Database): AccessReset {
+  const version = db.prepare<{ data_version: number }, []>("PRAGMA main.data_version");
+  const before = version.get()?.data_version;
+  const localRows = "main.access WHERE policy_id IS NULL";
+  const count =
+    db
+      .prepare<{ count: number }, []>(`SELECT count(*) AS count FROM ${localRows}`)
+      .get()?.count ?? 0;
+  const verify = () => {
+    if (version.get()?.data_version !== before)
+      throw new Error("TCC changed since preview. Review the reset again");
+  };
+  return {
+    count,
+    verify,
+    clear() {
+      verify();
+      const { changes } = db.prepare(`DELETE FROM ${localRows}`).run();
+      if (changes !== count)
+        throw new Error("TCC reset did not remove the previewed rows");
+    },
   };
 }
 
