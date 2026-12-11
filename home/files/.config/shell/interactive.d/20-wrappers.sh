@@ -35,7 +35,7 @@ alias hja='bun "$_dotfiles_repo_path/home/deploy/apply.ts" apply'
 alias hjd='bun "$_dotfiles_repo_path/home/deploy/apply.ts" diff'
 alias hjs='bun "$_dotfiles_repo_path/home/deploy/apply.ts" status'
 
-if [[ $(uname -s) == Darwin ]]; then
+if [[ $OSTYPE == darwin* ]]; then
 	# On 26B131, loginwindow registers the aevt/rest event after login
 	# That image contains TALLogoutSavesState. The consumer of
 	# LoginwindowLaunchesRelaunchApps is not verified

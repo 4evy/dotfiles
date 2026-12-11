@@ -68,7 +68,7 @@ check() {
 	just --justfile "$_dotfiles_repo_path/Justfile" check "$@"
 }
 
-if [[ $(uname -s) == Darwin ]]; then
+if [[ $OSTYPE == darwin* ]]; then
 	rebuild() {
 		just --justfile "$_dotfiles_repo_path/Justfile" setup darwin "$@"
 	}

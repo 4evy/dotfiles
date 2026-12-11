@@ -36,8 +36,12 @@ if [[ -n "${_dotfiles_environment_loaded:-}" ]]; then
 	return 0
 fi
 
-# Command substitutions run in subshells, so detect the platform only once
-_dotfiles_os="$(uname -s)"
+# Bash and Zsh know their platform without looking up uname on PATH
+case ${OSTYPE:-} in
+	darwin*) _dotfiles_os=Darwin ;;
+	linux*) _dotfiles_os=Linux ;;
+	*) _dotfiles_os="$(uname -s)" ;;
+esac
 
 # 01 / package-manager environment
 

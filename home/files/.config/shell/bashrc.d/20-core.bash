@@ -49,7 +49,7 @@ _dotfiles_command_path() {
 
 _dotfiles_repo_path="${DOTFILES_REPO:-}"
 if [[ -z "$_dotfiles_repo_path" ]]; then
-	if [[ $(uname -s) == Darwin ]]; then
+	if [[ $OSTYPE == darwin* ]]; then
 		_dotfiles_repo_candidates=("$HOME/Developer/dotfiles" "$HOME/dotfiles")
 	else
 		_dotfiles_repo_candidates=("$HOME/dotfiles")

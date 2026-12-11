@@ -44,7 +44,7 @@ BASH_COMPLETION_COMPAT_DIR="/dev/null"
 unset _dotfiles_bash_completion_base
 
 # Prefer the Hjem completion framework before Oh My Bash adds its definitions
-if [[ $(uname -s) == Linux ]]; then
+if [[ $OSTYPE == linux* ]]; then
 	_dotfiles_hjem_completion="${XDG_STATE_HOME:-$HOME/.local/state}/hjem/standalone/current-profile/share/bash-completion/bash_completion"
 	if [[ -z "${BASH_COMPLETION_VERSINFO[*]-}" && -r "$_dotfiles_hjem_completion" ]]; then
 		# shellcheck source=/dev/null
