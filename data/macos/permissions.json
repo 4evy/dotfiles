@@ -131,6 +131,7 @@
   },
   "screenCapture": {
     "anomaly.hex": { "reminderKey": null },
+    "cc.ffitch.shottr": { "reminderKey": null },
     "com.discord.DesktopGpui": { "reminderKey": null },
     "com.lwouis.alt-tab-macos": { "reminderKey": "com.lwouis.alt-tab-macos" },
     "com.openai.sky.CUAService": { "reminderKey": "com.openai.sky.CUAService" }
