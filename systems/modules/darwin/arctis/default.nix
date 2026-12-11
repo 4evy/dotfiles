@@ -1,4 +1,8 @@
-{ lib, pkgs, ... }:
+{
+  lib,
+  pkgs,
+  ...
+}:
 let
   src = lib.fileset.toSource {
     root = ./.;
@@ -13,11 +17,12 @@ let
       --no-compile-autoload-dotenv ${src}/volume.ts \
       --outfile "$out/bin/arctis-volume-keys"
   '';
+  executable = lib.meta.getExe' helper "arctis-volume-keys";
 in
 {
   launchd.user.agents.arctis-volume-keys.config = {
     Label = "dev.4evy.arctis-volume-keys";
-    ProgramArguments = [ "${helper}/bin/arctis-volume-keys" ];
+    ProgramArguments = [ executable ];
     EnvironmentVariables.ARCTIS_HIDAPI = "${lib.getLib pkgs.hidapi}/lib/libhidapi.dylib";
     RunAtLoad = true;
     KeepAlive = {

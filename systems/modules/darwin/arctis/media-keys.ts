@@ -3,6 +3,9 @@ import type { Delta } from "./headset.ts";
 
 const framework = (name: string) =>
   `/System/Library/Frameworks/${name}.framework/${name}`;
+const coreFoundationPath = framework("CoreFoundation");
+const objcPath = "/usr/lib/libobjc.A.dylib";
+const rtldLazy = 1;
 const headsetUID = "AppleUSBAudioEngine:SteelSeries:Arctis Nova Pro Wireless:";
 const fourCC = (name: string) => Buffer.from(name, "ascii").readUInt32BE();
 const cString = (value: string) => Buffer.from(`${value}\0`);
@@ -18,7 +21,7 @@ function loadFrameworks() {
     dlsym: { args: ["ptr", "cstring"], returns: "ptr" },
     dlclose: { args: ["ptr"], returns: "i32" },
   }).symbols;
-  const objc = dlopen("/usr/lib/libobjc.A.dylib", {
+  const objc = dlopen(objcPath, {
     objc_lookUpClass: { args: ["cstring"], returns: "ptr" },
     sel_registerName: { args: ["cstring"], returns: "ptr" },
     objc_autoreleasePoolPush: { args: [], returns: "ptr" },
@@ -31,7 +34,7 @@ function loadFrameworks() {
     },
     CGEventTapEnable: { args: ["ptr", "bool"], returns: "void" },
   }).symbols;
-  const cf = dlopen(framework("CoreFoundation"), {
+  const cf = dlopen(coreFoundationPath, {
     CFRelease: { args: ["ptr"], returns: "void" },
     CFStringCreateWithCString: { args: ["ptr", "cstring", "u32"], returns: "ptr" },
     CFStringHasPrefix: { args: ["ptr", "ptr"], returns: "u8" },
@@ -48,6 +51,43 @@ function loadFrameworks() {
     },
   }).symbols;
   return { system, objc, cg, cf, AudioObjectGetPropertyData };
+}
+
+function loadVolumeKeyDecoder(
+  objc: ReturnType<typeof loadFrameworks>["objc"],
+  ptr: Pointer | bigint,
+) {
+  const eventClass = objc.objc_lookUpClass(cString("NSEvent"));
+  if (!eventClass) throw new Error("NSEvent class unavailable");
+  const eventWithCGEvent = objc.sel_registerName(cString("eventWithCGEvent:"));
+  const type = objc.sel_registerName(cString("type"));
+  const subtype = objc.sel_registerName(cString("subtype"));
+  const data1 = objc.sel_registerName(cString("data1"));
+  const systemDefinedType = BigInt(systemDefined);
+  const library = linkSymbols({
+    event: { ptr, args: ["ptr", "ptr", "ptr"], returns: "ptr" },
+    type: { ptr, args: ["ptr", "ptr"], returns: "u64" },
+    subtype: { ptr, args: ["ptr", "ptr"], returns: "i16" },
+    data1: { ptr, args: ["ptr", "ptr"], returns: "i64" },
+  });
+  const send = library.symbols;
+  return {
+    close: () => library.close(),
+    decode(event: Pointer): Delta | undefined {
+      // AppKit 26B131 can return nil; subtype and data1 require a valid type
+      const key = send.event(eventClass, eventWithCGEvent, event);
+      if (!key || send.type(key, type) !== systemDefinedType) return;
+      if (send.subtype(key, subtype) !== auxControlButtons) return;
+
+      // NX_SUBTYPE_AUX_CONTROL_BUTTONS packs the key and state in the low word
+      // Mask the NSInteger before converting to Number so high bits cannot round it
+      const data = Number(BigInt.asUintN(32, send.data1(key, data1)));
+      if (((data >>> 8) & 0xff) !== keyDown) return;
+      const code = data >>> 16;
+      if (code === soundUp) return -2;
+      if (code === soundDown) return 2;
+    },
+  };
 }
 
 function runEventTap(
@@ -101,34 +141,19 @@ export function watchVolumeKeys(adjust: (delta: Delta) => void): void {
   const { system, objc, cf, AudioObjectGetPropertyData } = frameworks;
 
   const scope = objc.objc_autoreleasePoolPush();
-  const appKit = system.dlopen(cString(framework("AppKit")), 1); // RTLD_LAZY
+  const appKit = system.dlopen(cString(framework("AppKit")), rtldLazy);
+  const coreFoundation = system.dlopen(cString(coreFoundationPath), rtldLazy);
+  const objcLibrary = system.dlopen(cString(objcPath), rtldLazy);
   const prefix = cf.CFStringCreateWithCString(null, cString(headsetUID), 0x08000100);
   try {
-    if (!appKit || !prefix) throw new Error("Could not initialize media key watcher");
-    const eventClass = objc.objc_lookUpClass(cString("NSEvent"));
-    const msgSend = system.dlsym(appKit, cString("objc_msgSend"));
-    const modeSymbol = system.dlsym(appKit, cString("kCFRunLoopDefaultMode"));
-    if (!eventClass || !msgSend || !modeSymbol)
-      throw new Error("AppKit symbols unavailable");
-    const mode = read.u64(modeSymbol, 0);
-    const send = linkSymbols({
-      event: { ptr: msgSend, args: ["ptr", "ptr", "ptr"], returns: "ptr" },
-      subtype: { ptr: msgSend, args: ["ptr", "ptr"], returns: "i16" },
-      data1: { ptr: msgSend, args: ["ptr", "ptr"], returns: "i64" },
-    }).symbols;
-    const eventWithCGEvent = objc.sel_registerName(cString("eventWithCGEvent:"));
-    const subtype = objc.sel_registerName(cString("subtype"));
-    const data1 = objc.sel_registerName(cString("data1"));
+    if (!appKit || !coreFoundation || !objcLibrary || !prefix)
+      throw new Error("Could not initialize media key watcher");
+    const modeSymbol = system.dlsym(coreFoundation, cString("kCFRunLoopDefaultMode"));
+    if (!modeSymbol) throw new Error("CoreFoundation run loop mode unavailable");
+    const msgSend = system.dlsym(objcLibrary, cString("objc_msgSend"));
+    if (!msgSend) throw new Error("Objective-C dispatch unavailable");
+    const mode = read.u64(modeSymbol);
     const pending: Delta[] = [];
-    function recordKey(event: Pointer): void {
-      const key = send.event(eventClass, eventWithCGEvent, event);
-      if (send.subtype(key, subtype) !== auxControlButtons) return;
-      const data = Number(send.data1(key, data1));
-      if (((data >>> 8) & 0xff) !== keyDown) return;
-      const code = data >>> 16;
-      if (code === soundUp) pending.push(-2);
-      if (code === soundDown) pending.push(2);
-    }
 
     const output = new Uint32Array([fourCC("dOut"), fourCC("glob"), 0]);
     const deviceUID = new Uint32Array([fourCC("uid "), fourCC("glob"), 0]);
@@ -151,13 +176,28 @@ export function watchVolumeKeys(adjust: (delta: Delta) => void): void {
       }
     }
 
-    runEventTap(frameworks, mode, recordKey, () => {
-      for (const delta of pending) if (isHeadsetOutput()) adjust(delta);
-      pending.length = 0;
-    });
+    const decoder = loadVolumeKeyDecoder(objc, msgSend);
+    try {
+      runEventTap(
+        frameworks,
+        mode,
+        (event) => {
+          const delta = decoder.decode(event);
+          if (delta !== undefined) pending.push(delta);
+        },
+        () => {
+          for (const delta of pending) if (isHeadsetOutput()) adjust(delta);
+          pending.length = 0;
+        },
+      );
+    } finally {
+      decoder.close();
+    }
   } finally {
     if (prefix) cf.CFRelease(prefix);
     objc.objc_autoreleasePoolPop(scope);
+    if (objcLibrary) system.dlclose(objcLibrary);
+    if (coreFoundation) system.dlclose(coreFoundation);
     if (appKit) system.dlclose(appKit);
   }
 }
