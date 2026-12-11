@@ -46,7 +46,7 @@ switch (operation) {
         const deadline = GLib.get_monotonic_time() + EXTENSION_STOP_TIMEOUT_US;
         while (extensions.get_name_owner()) {
           const stopped = [obsolete, replacement].every((uuid) => {
-            const [info] = extensions
+            const info = extensions
               .call_sync(
                 "GetExtensionInfo",
                 new GLib.Variant("(s)", [uuid]),
@@ -54,9 +54,10 @@ switch (operation) {
                 EXTENSION_INFO_TIMEOUT_MS,
                 null,
               )
-              .deep_unpack();
+              .get_child_value(0);
             // ACTIVE, DEACTIVATING and ACTIVATING still own or may add bindings
-            return !BINDING_OWNING_EXTENSION_STATES.includes(info.state?.deep_unpack());
+            const state = info.lookup_value("state", null)?.deep_unpack();
+            return !BINDING_OWNING_EXTENSION_STATES.includes(state);
           });
           if (stopped) break;
           if (GLib.get_monotonic_time() >= deadline)

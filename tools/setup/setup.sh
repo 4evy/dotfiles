@@ -30,9 +30,9 @@ if bun=$(command -v bun 2>/dev/null); then
 	exit "$?"
 fi
 
-case "$(uname -s)/$(uname -m)" in
-	Darwin/arm64) platform=aarch64-darwin ;;
-	Linux/x86_64) platform=x86_64-linux ;;
+case "$(uname -sm)" in
+	'Darwin arm64') platform=aarch64-darwin ;;
+	'Linux x86_64') platform=x86_64-linux ;;
 	*)
 		echo 'Setup requires Apple Silicon macOS or x86_64 Linux' >&2
 		exit 1

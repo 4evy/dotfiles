@@ -11,9 +11,7 @@ sudo "$nix_env" --profile "$profile" --set "$farstep"
 sudo ln --symbolic --force --no-dereference "$profile/bin/farstep-desktop" /usr/local/bin/farstep-desktop
 
 user=$(id -un)
-for group in input uinput; do
-	sudo usermod --append --groups "$group" "$user"
-done
+sudo usermod --append --groups input,uinput "$user"
 sudo usermod --shell /bin/zsh "$user"
 sudo modprobe uinput
 if [[ ${DOTFILES_KEEP_INPUT_REMAPPER-} != 1 ]] && systemctl cat input-remapper.service >/dev/null 2>&1; then

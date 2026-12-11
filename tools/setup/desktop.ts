@@ -2,6 +2,7 @@
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { run } from "@dotfiles/core/commands";
+import { configHome } from "@dotfiles/core/paths";
 import { runMain } from "@dotfiles/core/runtime";
 import { desktopOutput, flatpakRefs } from "@dotfiles/workstation/desktop";
 import { Effect, FileSystem } from "effect";
@@ -104,7 +105,7 @@ const clearFontCache = Effect.fn(function* (directory: string) {
 const flatpakFonts = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const home = homedir();
-  const config = process.env.XDG_CONFIG_HOME ?? join(home, ".config");
+  const config = yield* configHome();
   const fragments = (yield* children(join(config, "fontconfig/conf.d"))).filter(
     (path) => path.endsWith(".conf"),
   );

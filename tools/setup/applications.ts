@@ -2,6 +2,7 @@
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { writeIfChanged } from "@dotfiles/core/files";
+import { configHome } from "@dotfiles/core/paths";
 import { runMain } from "@dotfiles/core/runtime";
 import rustdeskOptions from "@dotfiles/repo/data/rustdesk/options";
 import { runParser } from "@optique/core/facade";
@@ -68,7 +69,7 @@ export const rustdesk = Effect.fn(function* () {
   const home = homedir();
   const directory = macOS
     ? join(home, "Library/Preferences/com.carriez.RustDesk")
-    : join(process.env.XDG_CONFIG_HOME ?? join(home, ".config"), "rustdesk");
+    : join(yield* configHome(), "rustdesk");
   yield* fs.makeDirectory(directory, { recursive: true });
   const options: Record<string, string> = {
     ...rustdeskOptions.common,
