@@ -7,7 +7,7 @@ import { message } from "@optique/core/message";
 import { argument, flag, option } from "@optique/core/primitives";
 import { string } from "@optique/core/valueparser";
 import { Effect, FileSystem } from "effect";
-import { parseDarwinOptions } from "./cli.ts";
+import { parseDarwinOptionsEffect } from "./cli.ts";
 
 export const DOTFILES_SIGNING_IDENTITY = "Kanata Local Code Signing";
 
@@ -212,16 +212,12 @@ const parser = object({
 if (import.meta.main)
   runMain(
     Effect.gen(function* () {
-      const values = yield* Effect.try({
-        try: () =>
-          parseDarwinOptions(
-            parser,
-            "bun codesign.ts",
-            Bun.argv.slice(2),
-            message`Sign an application bundle with the local identity`,
-          ),
-        catch: (cause) => new Error(String(cause)),
-      });
+      const values = yield* parseDarwinOptionsEffect(
+        parser,
+        "bun codesign.ts",
+        Bun.argv.slice(2),
+        message`Sign an application bundle with the local identity`,
+      );
       if (!values) return;
       const { bundle } = values;
       // Apply explicit entitlements even when the bundle already has our identity

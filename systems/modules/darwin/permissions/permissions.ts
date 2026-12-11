@@ -6,7 +6,7 @@ import { message } from "@optique/core/message";
 import { flag, option } from "@optique/core/primitives";
 import { string } from "@optique/core/valueparser";
 import { Effect } from "effect";
-import { parseDarwinOptions } from "../cli.ts";
+import { parseDarwinOptionsEffect } from "../cli.ts";
 import { clients, installedArctisVolumeKeys } from "./clients.ts";
 import { notificationPermissions } from "./notifications/notifications.ts";
 import { reconcileCaptureReminders } from "./replaykit.ts";
@@ -125,17 +125,13 @@ const parser = object({
 if (import.meta.main)
   runMain(
     Effect.gen(function* () {
-      const values = yield* Effect.try({
-        try: () =>
-          parseDarwinOptions(
-            parser,
-            "dotfiles-permissions",
-            Bun.argv.slice(2),
-            message`Replace local macOS TCC decisions and reconcile declared permission preferences`,
-            message`Apply is automatic and preserves managed policy. Use --dry to preview or --check to detect drift without writes. A null reminderKey in data/macos/permissions.json leaves that app’s ReplayKit reminders unchanged`,
-          ),
-        catch: (cause) => new Error(String(cause)),
-      });
+      const values = yield* parseDarwinOptionsEffect(
+        parser,
+        "dotfiles-permissions",
+        Bun.argv.slice(2),
+        message`Replace local macOS TCC decisions and reconcile declared permission preferences`,
+        message`Apply is automatic and preserves managed policy. Use --dry to preview or --check to detect drift without writes. A null reminderKey in data/macos/permissions.json leaves that app’s ReplayKit reminders unchanged`,
+      );
       if (!values) return;
       if (!values.user)
         return yield* Effect.fail(
