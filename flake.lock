@@ -150,52 +150,52 @@
         ]
       },
       "locked": {
-        "lastModified": 1796418825,
-        "narHash": "sha256-9fDojxDYOxz3cHePIJUJZyshsix1+K8nl1OSpHkJjQk=",
-        "rev": "74beb03c2e07da1c2d34380d19b9c4fcf9e1d655",
-        "revCount": 460,
+        "lastModified": 1796939625,
+        "narHash": "sha256-5raN1WPx52c+KVwnaqNwMpljzISYc3srtbtCV/D/Etk=",
+        "rev": "b609a4fe751b56bb8928093e935a9b85ef653722",
+        "revCount": 461,
         "type": "tarball",
-        "url": "https://api.flakehub.com/f/pinned/DeterminateSystems/determinate/3.24.5/01a242ec-eaa5-7693-a078-2a3e09434a17/source.tar.gz"
+        "url": "https://api.flakehub.com/f/pinned/DeterminateSystems/determinate/3.25.0/01a261f6-799a-7f42-8c75-59aa029b2dde/source.tar.gz"
       },
       "original": {
         "type": "tarball",
-        "url": "https://flakehub.com/f/DeterminateSystems/determinate/%3D3.24.5"
+        "url": "https://flakehub.com/f/DeterminateSystems/determinate/%3D3.25.0"
       }
     },
     "determinate-nixd-aarch64-darwin": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-gzOoF0mLTE48f3+dz5RCMbDgO9Mm4/L5GCat1+EytJs=",
+        "narHash": "sha256-xmKK4fwlw8zWS3Yo4IaS7vVxPWcjb7+OlmYfEklvPqk=",
         "type": "file",
-        "url": "https://install.determinate.systems/determinate-nixd/tag/v3.24.5/macOS"
+        "url": "https://install.determinate.systems/determinate-nixd/tag/v3.25.0/macOS"
       },
       "original": {
         "type": "file",
-        "url": "https://install.determinate.systems/determinate-nixd/tag/v3.24.5/macOS"
+        "url": "https://install.determinate.systems/determinate-nixd/tag/v3.25.0/macOS"
       }
     },
     "determinate-nixd-aarch64-linux": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-m0V+rFOFabPIz+Mxn2le4S6re9153iJzUuQnshai0/s=",
+        "narHash": "sha256-lJ0W1KVenytKzihlWoT44yvyayCSfGIMHnOrPCqYIKk=",
         "type": "file",
-        "url": "https://install.determinate.systems/determinate-nixd/tag/v3.24.5/aarch64-linux"
+        "url": "https://install.determinate.systems/determinate-nixd/tag/v3.25.0/aarch64-linux"
       },
       "original": {
         "type": "file",
-        "url": "https://install.determinate.systems/determinate-nixd/tag/v3.24.5/aarch64-linux"
+        "url": "https://install.determinate.systems/determinate-nixd/tag/v3.25.0/aarch64-linux"
       }
     },
     "determinate-nixd-x86_64-linux": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-McaBw4dEg5G273VImt4HIqJvGoFiXFNLZ/wcjE65UGg=",
+        "narHash": "sha256-I6x5OlnJoaR66t9Qi2Cbub7xG5SxMtfktR548SrrM7o=",
         "type": "file",
-        "url": "https://install.determinate.systems/determinate-nixd/tag/v3.24.5/x86_64-linux"
+        "url": "https://install.determinate.systems/determinate-nixd/tag/v3.25.0/x86_64-linux"
       },
       "original": {
         "type": "file",
-        "url": "https://install.determinate.systems/determinate-nixd/tag/v3.24.5/x86_64-linux"
+        "url": "https://install.determinate.systems/determinate-nixd/tag/v3.25.0/x86_64-linux"
       }
     },
     "eupkgs": {
@@ -336,12 +336,12 @@
         "nixpkgs-regression": []
       },
       "locked": {
-        "lastModified": 1796414828,
-        "narHash": "sha256-HB2kYCdgEQXPWHeJdBFsFGP/9HPs85H8c50cIILSI4E=",
-        "rev": "90aa86e46c7837286517eb40248b9dd0f8803459",
-        "revCount": 28168,
+        "lastModified": 1796934270,
+        "narHash": "sha256-wOjz0Pj4847bYtAUC7NIzunSeOuZKgnKdet33L1Zco4=",
+        "rev": "c767ae7a4446ed6ab469bd44b3850ea11bb91bb2",
+        "revCount": 28190,
         "type": "tarball",
-        "url": "https://api.flakehub.com/f/pinned/DeterminateSystems/nix-src/3.24.5/01a242d2-1e94-7aa2-abe7-4e1f9bf8a07e/source.tar.gz"
+        "url": "https://api.flakehub.com/f/pinned/DeterminateSystems/nix-src/3.25.0/01a261e8-9ff1-7043-a865-d8f34f23fe08/source.tar.gz"
       },
       "original": {
         "type": "tarball",
@@ -661,13 +661,13 @@
     "source-karabiner-vhid-package": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-YiRfENhb85QzJgonq/EFUauEydh4oJwX1tn9pZXWcLo=",
+        "narHash": "sha256-kd0XyI81L+nu26Z3varOxdwrjFDdHnRMCIdHKffbjHI=",
         "type": "file",
-        "url": "https://raw.githubusercontent.com/pqrs-org/Karabiner-DriverKit-VirtualHIDDevice/v8.9.0/dist/Karabiner-DriverKit-VirtualHIDDevice-8.9.0.pkg"
+        "url": "https://raw.githubusercontent.com/pqrs-org/Karabiner-DriverKit-VirtualHIDDevice/v9.0.0/dist/Karabiner-DriverKit-VirtualHIDDevice-9.0.0.pkg"
       },
       "original": {
         "type": "file",
-        "url": "https://raw.githubusercontent.com/pqrs-org/Karabiner-DriverKit-VirtualHIDDevice/v8.9.0/dist/Karabiner-DriverKit-VirtualHIDDevice-8.9.0.pkg"
+        "url": "https://raw.githubusercontent.com/pqrs-org/Karabiner-DriverKit-VirtualHIDDevice/v9.0.0/dist/Karabiner-DriverKit-VirtualHIDDevice-9.0.0.pkg"
       }
     },
     "source-kmscon": {
@@ -769,17 +769,17 @@
     "source-oh-my-zsh": {
       "flake": false,
       "locked": {
-        "lastModified": 1796834004,
-        "narHash": "sha256-NbWjPNJQQKwZlVxHhhvhdsSP2J0Y7EfyhFUzXJl85JE=",
+        "lastModified": 1796932338,
+        "narHash": "sha256-0JMXpxT4kxFTkE5E1iG2iHG6ygSSyS7k3a1HpXmBif4=",
         "owner": "ohmyzsh",
         "repo": "ohmyzsh",
-        "rev": "03c2dc27ad25c0525a67afd118f9d9f398333785",
+        "rev": "8e3f188f0163b652e8c899bc47aae5ba66cfce45",
         "type": "github"
       },
       "original": {
         "owner": "ohmyzsh",
         "repo": "ohmyzsh",
-        "rev": "03c2dc27ad25c0525a67afd118f9d9f398333785",
+        "rev": "8e3f188f0163b652e8c899bc47aae5ba66cfce45",
         "type": "github"
       }
     },
@@ -820,17 +820,17 @@
     "source-zsh-syntax-highlighting": {
       "flake": false,
       "locked": {
-        "lastModified": 1791566209,
-        "narHash": "sha256-ekCMmobd/OaCYStIoEx0l0HEn+6cD98jPlG8lMLl5bQ=",
+        "lastModified": 1796835989,
+        "narHash": "sha256-xjJiPSuwxkKkcjT0w1zd4U4KmKG+Jh2s+vVuwvaR5Zk=",
         "owner": "zsh-users",
         "repo": "zsh-syntax-highlighting",
-        "rev": "e6683f20e5c38d3e5447f45845d04ddda75d0f23",
+        "rev": "71cc62871d79f0e68bfd6ccecbc624bb1a0ebbc2",
         "type": "github"
       },
       "original": {
         "owner": "zsh-users",
         "repo": "zsh-syntax-highlighting",
-        "rev": "e6683f20e5c38d3e5447f45845d04ddda75d0f23",
+        "rev": "71cc62871d79f0e68bfd6ccecbc624bb1a0ebbc2",
         "type": "github"
       }
     },

@@ -92,7 +92,7 @@
           nixpkgs-regression.follows = "";
         };
       };
-      url = "https://flakehub.com/f/DeterminateSystems/determinate/=3.24.5";
+      url = "https://flakehub.com/f/DeterminateSystems/determinate/=3.25.0";
     };
 
     darwin = {
@@ -135,7 +135,7 @@
 
     source-oh-my-zsh = {
       flake = false;
-      url = "github:ohmyzsh/ohmyzsh/03c2dc27ad25c0525a67afd118f9d9f398333785";
+      url = "github:ohmyzsh/ohmyzsh/8e3f188f0163b652e8c899bc47aae5ba66cfce45";
     };
     source-zsh-autosuggestions = {
       flake = false;
@@ -143,7 +143,7 @@
     };
     source-zsh-syntax-highlighting = {
       flake = false;
-      url = "github:zsh-users/zsh-syntax-highlighting/e6683f20e5c38d3e5447f45845d04ddda75d0f23";
+      url = "github:zsh-users/zsh-syntax-highlighting/71cc62871d79f0e68bfd6ccecbc624bb1a0ebbc2";
     };
     source-fzf-tab = {
       flake = false;
@@ -175,7 +175,7 @@
     source-karabiner-vhid-package = {
       flake = false;
       # Upstream's tagged copy avoids the unreliable release download route
-      url = "file+https://raw.githubusercontent.com/pqrs-org/Karabiner-DriverKit-VirtualHIDDevice/v8.9.0/dist/Karabiner-DriverKit-VirtualHIDDevice-8.9.0.pkg";
+      url = "file+https://raw.githubusercontent.com/pqrs-org/Karabiner-DriverKit-VirtualHIDDevice/v9.0.0/dist/Karabiner-DriverKit-VirtualHIDDevice-9.0.0.pkg";
     };
 
     source-kmscon = {

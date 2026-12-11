@@ -4,11 +4,11 @@
     "rev": "be3dbdddb4adf706dc7f1a0c4e7e78b07bc5d31b"
   },
   "darwin": {
-    "version": "0-unstable-2026-12-05",
-    "rev": "88a77f2948bb1d533a98548e5eb047fa82874644"
+    "version": "0-unstable-2026-12-09",
+    "rev": "d4a722594c87f100a23aac4800fa435a4e0e418c"
   },
   "hashes": {
-    "aarch64-darwin": "sha256-MGn3/pPmf5QwILoFnt5P55NxQFzjzOGepd9bYh9LNlk=",
+    "aarch64-darwin": "sha256-gTwcZk/AsCWBnUIDaQT1MwKknK04e9j1Ea0f9P/tFf0=",
     "aarch64-linux": "sha256-XUbtLYXzZPgH+Hhs7LdxxozIE+y9WmRgKNCCrgmMX3s=",
     "x86_64-linux": "sha256-WvMXtxk4gl3Wad3Ed/ixJs9cyUmHvPBSGqlh1AJEi1M="
   }

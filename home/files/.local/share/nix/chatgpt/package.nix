@@ -41,12 +41,12 @@
 let
   unwrapped = stdenv.mkDerivation (finalAttrs: {
     pname = "chatgpt";
-    version = "26.1204.51411";
+    version = "26.1209.21633";
 
     src = fetchurl {
       url = "https://persistent.oaistatic.com/codex-app-prod/linux/rpm/x86_64/chatgpt-${finalAttrs.version}-1.x86_64.rpm";
       name = "chatgpt.x86_64.rpm";
-      hash = "sha256-EgwjxA2R/Nk2TGrz8E2Gk8HPYwd+vdx/IuQCkZM1mU8=";
+      hash = "sha256-6raVdjfJLX7K7Mqmj8OHRktgssbAHsSNFOQDY67YJj0=";
     };
 
     nativeBuildInputs = lib.attrsets.attrValues {
