@@ -57,6 +57,7 @@
 
   inputs = {
     # Retain Home Manager for AI's flake module and Darwin program modules
+    # Keep Ghidra on AI's separate nixpkgs pin to avoid system-update rebuilds
     ai = {
       inputs = {
         bun2nix.follows = "bun2nix";
@@ -112,7 +113,11 @@
 
     # Numen and Soulver's main package sets follow this transitively
     # Soulver keeps its separate libxml2 ABI compatibility pin
-    vicinae.inputs.nixpkgs.follows = "nixpkgs";
+    vicinae.inputs = {
+      nixpkgs.follows = "nixpkgs";
+      # Both consumers use the same three platforms
+      systems.follows = "bun2nix/systems";
+    };
     vicinae.url = "github:vicinaehq/vicinae";
 
     hjem = {
