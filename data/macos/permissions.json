@@ -83,7 +83,11 @@
     "version": 1,
     "flags": 0,
     "serviceOverrides": {
-      "Calendar": { "value": 4, "version": 2 },
+      "Calendar": {
+        "value": 4,
+        "version": 2,
+        "fullAccessBundleIdentifiers": ["com.mowglii.ItsycalApp"]
+      },
       "Photos": { "value": 2, "version": 2 },
       "Pasteboard": { "value": 2, "version": 2 },
       "ExternalCameraMedia": { "value": 4, "version": 2 },

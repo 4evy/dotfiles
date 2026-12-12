@@ -46,7 +46,13 @@ export type Access = {
   lastModified: number;
 };
 
-const authorizationOverrides: Record<string, { value: number; version: number }> =
+type Authorization = {
+  value: number;
+  version: number;
+  fullAccessBundleIdentifiers?: readonly string[];
+};
+
+const authorizationOverrides: Record<string, Authorization> =
   policy.authorization.serviceOverrides;
 const ephemeralExpiries = new Map(
   policy.services.ephemeral.map(({ service, expirySeconds }) => [
@@ -56,13 +62,17 @@ const ephemeralExpiries = new Map(
 );
 
 function grantFor(service: string, client: Client, target?: Target): Grant {
-  const authorization = authorizationOverrides[service] ?? policy.authorization;
+  const authorization: Authorization =
+    authorizationOverrides[service] ?? policy.authorization;
+  const fullAccess =
+    client.type === tccClientTypes.bundleIdentifier &&
+    authorization.fullAccessBundleIdentifiers?.includes(client.identifier);
   const expirySeconds = ephemeralExpiries.get(service);
   return {
     service: `${tccServicePrefix}${service}`,
     client,
     target,
-    authValue: authorization.value,
+    authValue: fullAccess ? policy.authorization.value : authorization.value,
     authVersion: authorization.version,
     expirySeconds,
   };
