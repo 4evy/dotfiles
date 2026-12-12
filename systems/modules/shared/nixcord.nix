@@ -5,7 +5,7 @@
   ...
 }:
 let
-  inherit (import ../../../home/applications/discord/equicord { inherit inputs lib; }) settings;
+  equicord = import ../../../home/applications/discord/equicord { inherit inputs lib; };
 in
 {
   _class = null;
@@ -22,10 +22,9 @@ in
       );
       phoenix = {
         enable = true;
-        sunbird.enable = true;
+        sunbird = import ../../../home/applications/discord/sunbird { inherit inputs lib pkgs; };
       };
     };
-    inherit (settings) quickCss;
-    config = settings.nixcordConfig;
+    inherit (equicord) config quickCss;
   };
 }

@@ -10,15 +10,16 @@ let
     inherit lib palette;
     exceptions = lib.trivial.readFile ./css/css.css;
   };
-  settings =
-    (import ./settings.nix {
-      inherit lib;
-      parseRules = lib.trivial.importJSON "${inputs.nixcord}/modules/plugins/parse-rules.json";
-    })
-    // {
-      inherit quickCss;
-    };
+  policy = lib.trivial.importJSON ./plugins.json;
 in
 {
-  inherit quickCss settings;
+  inherit quickCss;
+  config = {
+    inherit (policy) useQuickCss;
+    plugins =
+      lib.attrsets.genAttrs policy.enabled (_: {
+        enable = true;
+      })
+      // policy.configured;
+  };
 }

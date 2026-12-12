@@ -326,11 +326,6 @@ onChange = false
 systems = ["darwin", "linux"]
 
 [[hooks]]
-name = "sunbird_settings.sh"
-application = "discord"
-onChange = false
-
-[[hooks]]
 name = "super_engineering_settings.sh"
 onChange = false
 systems = ["darwin"]

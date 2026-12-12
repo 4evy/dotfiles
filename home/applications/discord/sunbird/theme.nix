@@ -23,10 +23,4 @@ let
     }
   '') palette;
 in
-writeText "catppuccin-custom.js" ''
-  // @description Catppuccin Custom colors for Discord Phoenix
-  // @platform desktop
-  if (phoenix.themes?.supported()) {
-    phoenix.themes.setCss(${lib.strings.toJSON css});
-  }
-''
+writeText "catppuccin-custom.theme.css" css

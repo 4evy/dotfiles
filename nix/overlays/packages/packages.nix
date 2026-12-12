@@ -24,12 +24,6 @@ in
   # Use the managed Bun runtime rather than bypassing its upstream override
   dotfiles-workstation = callPackage ../../../tools/workstation/package.nix { };
   dotfiles-typescript-tools = callPackage ../../../package.nix { };
-  equicord-settings = callPackage ../../../home/applications/discord/equicord/package.nix {
-    inherit inputs;
-  };
-  sunbird-plugins = callPackage ../../../home/applications/discord/sunbird {
-    inherit inputs;
-  };
   hyper-window-tiling = callPackage ../../../tools/tiling/package.nix { };
   rex = callPackage ../../../packages/rex/package.nix { };
   super-engineering = callPackage ../../../packages/super-engineering/package.nix { };

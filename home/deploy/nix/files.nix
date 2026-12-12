@@ -6,8 +6,7 @@
   repository,
   os,
   sunbirdHome,
-  includeEquicord,
-  includeSunbird,
+  includeDiscord,
   commandPath,
   environment ? { },
 }:
@@ -23,7 +22,7 @@ let
     (lib.trivial.importJSON "${inputs.ai}/apps/omp/runtime/upstream/package.json").dependencies;
   normalizeFile = import ./file/entry.nix { inherit lib; };
   configHome = environment.XDG_CONFIG_HOME or "";
-  inherit (pkgs) equicord-settings;
+  inherit (pkgs) equicord-settings sunbird-plugins;
   hexDigitsPerByte = 2;
   surfaceBackgroundPercent = 85;
   surfaceForegroundPercent = 15;
@@ -301,33 +300,31 @@ lib.lists.map file entries
       "r/rex"
       "72/rex"
     ]
-++ lib.lists.optionals includeEquicord (
-  # Nixcord owns these on NixOS; standalone Linux needs writable copies
-  lib.lists.map
+++ lib.lists.optionals includeDiscord (
+  # On Darwin and NixOS the system module installs these files
+  lib.lists.concatMap
     (
-      name:
-      normalizeFile
-        {
-          target = "Equicord/settings/${name}";
+      { relativeTo, files }:
+      lib.attrsets.mapAttrsToList (
+        target: source:
+        normalizeFile {
+          inherit target;
           mutable = true;
-        }
-        {
-          relativeTo = if lib.strings.hasPrefix "/" configHome then configHome else "${home}/.config";
-          source = "${equicord-settings}/${name}";
-        }
+        } { inherit relativeTo source; }
+      ) files
     )
     [
-      "settings.json"
-      "quickCss.css"
+      {
+        relativeTo = "${
+          if lib.strings.hasPrefix "/" configHome then configHome else "${home}/.config"
+        }/Equicord/settings";
+        files = equicord-settings.entries;
+      }
+      {
+        relativeTo = sunbirdHome;
+        files = lib.attrsets.removeAttrs sunbird-plugins.entries [ "phoenix" ];
+      }
     ]
-)
-++ lib.lists.optionals includeSunbird (
-  lib.attrsets.mapAttrsToList (filename: source: {
-    inherit source;
-    target = "plugins/${filename}";
-    relativeTo = sunbirdHome;
-    clobber = false;
-  }) pkgs.sunbird-plugins.plugins
 )
 ++ lib.lists.optionals (os == "darwin") [
   (homebrewPath false)

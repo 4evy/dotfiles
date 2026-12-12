@@ -20,12 +20,10 @@ let
 
   inherit (dotfilesPackageUpdaters) withInputs;
   inherit (patched) kanata;
-  inherit (inputs.nixcord.packages.${system})
-    discord
-    discord-phoenix-patched
-    equicord
-    sunbird
-    ;
+  nixcord = import ../../home/applications/discord/hjem.nix {
+    inherit inputs;
+    pkgs = final;
+  };
   heliumPin = lib.trivial.importJSON ../../data/nix/helium-darwin.json;
   inherit (import ../../data/nix/applications.nix) mitosGrammars;
   heliumDarwin = upstreamHelium.overrideAttrs (
@@ -200,19 +198,18 @@ in
         '';
       })
   );
-  nixcord-discord = hostGraphics (withInputs [ "nixcord" ] (
-    discord.override {
-      withEquicord = true;
-      inherit equicord;
-      withKrisp = true;
-      commandLineArgs = lib.lists.optionals stdenv.hostPlatform.isLinux (
-        lib.trivial.importJSON ../../home/applications/discord/flags.json
-      );
-    }
-  )) [ ];
-  discord-phoenix-sunbird = hostGraphics (withInputs [ "nixcord" ] (
-    discord-phoenix-patched.override { inherit sunbird; }
-  )) [ ];
+  nixcord-discord = hostGraphics (withInputs [ "nixcord" ] nixcord.finalPackage.discord) [ ];
+  discord-phoenix-sunbird = hostGraphics (withInputs [ "nixcord" ] nixcord.finalPackage.phoenix) [ ];
+  equicord-settings = withInputs [ "nixcord" ] (linkFarm "equicord-settings" nixcord.equicord);
+  sunbird-plugins = withInputs [ "nixcord" ] (
+    linkFarm "sunbird-plugins" (
+      nixcord.sunbird
+      // {
+        # The plugin bundle lives beside the runtime loaded by Phoenix
+        phoenix = nixcord.finalPackage.phoenix;
+      }
+    )
+  );
   # Use the fork's CLI package without building a MkDocs site
   jj-patched = withInputs [ "source-jj" ] (
     (callPackage (inputs.source-jj + "/default.nix") {

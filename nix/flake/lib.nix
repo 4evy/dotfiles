@@ -50,7 +50,9 @@ in
         patchesSource = inputs.patches.outPath;
         checkNames = lib.attrsets.mapAttrs (_: lib.attrsets.attrNames) inputs.self.checks;
         equicordQuickCss = equicord.quickCss;
-        equicordSettingsJson = equicord.settings.jsonConfig;
+        # Read Nixcord's JSON input directly, without building the Fedora files
+        equicordSettingsJson =
+          inputs.self.packages.x86_64-linux.equicord-settings.entries."settings.json".value;
         patchStackSources = inputs.patches.stackSources;
         spectrumBuildData = {
           stackSources = inputs.patches.stackSources;

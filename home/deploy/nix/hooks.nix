@@ -2,7 +2,6 @@
   pkgs,
   os,
   brewPrefix,
-  sunbirdHome,
 }:
 let
   inherit (pkgs) lib;
@@ -141,25 +140,6 @@ let
             /bin/launchctl bootstrap "$domain" "$HJEM_HOME_DIR/Library/LaunchAgents/com.carriez.RustDesk.plist"
           fi
         fi
-      '';
-    };
-    "sunbird_settings.sh" = {
-      runtimeInputs = [ pkgs.coreutils ];
-      text = ''
-        settings=${lib.strings.escapeShellArg "${sunbirdHome}/plugins.json"}
-        # Sunbird saves user choices here. Seed only a new installation
-        if [[ -e "$settings" || -L "$settings" ]]; then exit 0; fi
-        seed=$(mktemp "$settings.XXXXXXXXXX")
-        trap 'rm -f -- "$seed"' EXIT
-        printf '%s\n' ${
-          lib.strings.escapeShellArg (
-            lib.strings.toJSON {
-              inherit (pkgs.sunbird-plugins) settings;
-            }
-          )
-        } >"$seed"
-        # Publish a complete, writable file without overwriting a concurrent save
-        ln -T -- "$seed" "$settings" || [[ -e "$settings" || -L "$settings" ]]
       '';
     };
     "super_engineering_settings.sh" = {

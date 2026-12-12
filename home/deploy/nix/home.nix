@@ -34,11 +34,7 @@ let
   repository = configured "HJEM_WORKING_TREE" (
     if os == "darwin" then "/Users/evy/Developer/dotfiles" else "/var/home/evy/dotfiles"
   );
-  discordData =
-    if os == "darwin" then
-      "${home}/Library/Application Support/libdiscord"
-    else
-      "${configured "XDG_DATA_HOME" "${home}/.local/share"}/discord-phoenix";
+  discordData = "${configured "XDG_DATA_HOME" "${home}/.local/share"}/discord-phoenix";
   sunbirdHome = configured "PHOENIX_HOME" "${configured "LIBDISCORD_DATA_DIR" discordData}/sunbird";
   brewPrefix = configured "HOMEBREW_PREFIX" (
     if os == "darwin" then "/opt/homebrew" else "/home/linuxbrew/.linuxbrew"
@@ -152,8 +148,7 @@ let
       environment
       commandPath
       ;
-    includeEquicord = platform == "linux" && fedora.discord;
-    includeSunbird = selected { application = "discord"; };
+    includeDiscord = platform == "linux" && fedora.discord;
     # An empty systems list has always meant all platforms for templates
     entries = lib.lists.filter (entry: (entry.systems or [ ]) == [ ] || enabled entry) fileGroups.right;
   };
@@ -162,7 +157,6 @@ let
       pkgs
       os
       brewPrefix
-      sunbirdHome
       ;
   };
   # Include every platform so disabled hooks are not mistaken for dead code
