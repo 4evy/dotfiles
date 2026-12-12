@@ -25,7 +25,7 @@
     ],
     "catalog": {
       "@types/bun": "1.4.5",
-      "typescript": "7.2.0-dev.20261209.1"
+      "typescript": "7.2.0-dev.20261211.1"
     }
   },
   "scripts": {
@@ -41,12 +41,12 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
     "@catppuccin/palette": "1.8.0",
-    "@oh-my-pi/pi-coding-agent": "19.4.9",
+    "@oh-my-pi/pi-coding-agent": "19.5.1",
     "@types/bun": "catalog:",
     "@types/culori": "4.0.1",
     "culori": "4.0.2",
-    "fallow": "3.55.0",
-    "fallow-type-aware": "3.55.0",
+    "fallow": "3.57.0",
+    "fallow-type-aware": "3.57.0",
     "typescript": "catalog:"
   },
   "dependencies": {
