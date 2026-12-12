@@ -45,6 +45,7 @@ in
           inputs.ai.lib.mkConfigs {
             inherit (runtime) system;
             inherit host;
+            overrides.".codex/config.toml" = lib.trivial.importJSON ../../home/data/codex/config.json;
           };
         patchesSource = inputs.patches.outPath;
         checkNames = lib.attrsets.mapAttrs (_: lib.attrsets.attrNames) inputs.self.checks;

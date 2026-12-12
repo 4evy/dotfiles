@@ -1,3 +1,24 @@
 {
-  "model": "gpt-6.2-sol"
+  "model": "gpt-6.3-astra",
+  "tool_output_token_limit": 16384,
+  "tui": {
+    "terminal_resize_reflow_max_rows": 1000,
+    "status_line": [
+      "model-with-reasoning",
+      "project-name",
+      "permissions",
+      "approval-mode",
+      "context-remaining",
+      "five-hour-limit",
+      "weekly-limit"
+    ]
+  },
+  "plugins": {
+    "chrome@dotfiles-chatgpt-bundled": { "enabled": false },
+    "codex-app-tools@dotfiles-chatgpt-bundled": { "enabled": false },
+    "deep-research@dotfiles-chatgpt-bundled": { "enabled": false },
+    "latex@dotfiles-chatgpt-bundled": { "enabled": false },
+    "visualize@dotfiles-chatgpt-bundled": { "enabled": false },
+    "visualize@openai-bundled": { "enabled": false }
+  }
 }

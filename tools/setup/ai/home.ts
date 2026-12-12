@@ -1,6 +1,5 @@
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
-import codexConfig from "@dotfiles/home/data/codex/config";
 import ompConfig from "@dotfiles/home/data/omp/config";
 import keybindings from "@dotfiles/home/data/omp/keybindings";
 import opencodeConfig from "@dotfiles/home/data/opencode/config";
@@ -76,7 +75,6 @@ const configRules: Record<string, ConfigRule> = {
     format: "toml",
     preserveCurrent: true,
     onlyIfCurrentExists: true,
-    overrides: codexConfig,
   },
   ".omp/agent/config.yml": {
     format: "yaml",
