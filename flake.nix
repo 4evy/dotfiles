@@ -143,7 +143,7 @@
     };
     source-zsh-syntax-highlighting = {
       flake = false;
-      url = "github:zsh-users/zsh-syntax-highlighting/75db6016bc1b23be337a27e50dabe6d00b23bc3c";
+      url = "github:zsh-users/zsh-syntax-highlighting/0c549153c86faeac6078497c9c34a4abb11da001";
     };
     source-fzf-tab = {
       flake = false;

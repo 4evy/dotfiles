@@ -820,17 +820,17 @@
     "source-zsh-syntax-highlighting": {
       "flake": false,
       "locked": {
-        "lastModified": 1797062546,
-        "narHash": "sha256-MxLv+kd8m02jPI61H0nr9xeSAVJaO1NCIt32JdXNjnE=",
+        "lastModified": 1797062965,
+        "narHash": "sha256-PZpGR5kP5SBBnhKEzxtjEA2jWM8xUAGURkyoommG9J4=",
         "owner": "zsh-users",
         "repo": "zsh-syntax-highlighting",
-        "rev": "75db6016bc1b23be337a27e50dabe6d00b23bc3c",
+        "rev": "0c549153c86faeac6078497c9c34a4abb11da001",
         "type": "github"
       },
       "original": {
         "owner": "zsh-users",
         "repo": "zsh-syntax-highlighting",
-        "rev": "75db6016bc1b23be337a27e50dabe6d00b23bc3c",
+        "rev": "0c549153c86faeac6078497c9c34a4abb11da001",
         "type": "github"
       }
     },
