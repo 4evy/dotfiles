@@ -13,6 +13,15 @@ let
     # Keep the source's 88-column formatting while checking other diagnostics
     flakeIgnore = [ "E501" ];
   } ./affinity.py;
+  # Profile overrides need a transport even on a fresh install
+  localCodexServers = {
+    "1password".command = "/Applications/1Password.app/Contents/MacOS/1password-mcp";
+    # Keep startup independent of Affinity's app-hosted SSE server
+    affinity = {
+      command = lib.meta.getExe affinity;
+      enabled = true;
+    };
+  };
   primaryUser = config.system.primary.user;
   primaryHome = config.users.users.${primaryUser}.home;
   mediaAnalysisLabel = "com.apple.mediaanalysisd";
@@ -48,8 +57,6 @@ in
       # Hjem owns the shared command files
       ".omp/agent/commands/commit.md".enable = false;
       ".omp/agent/commands/rebase.md".enable = false;
-      # Preserve the locally maintained review profile
-      ".codex/review.config.toml".enable = false;
     };
 
     # App-materialized plugin manifests retain store paths across activations
@@ -87,10 +94,14 @@ in
   };
 
   programs = {
-    # Keep startup independent of Affinity's app-hosted SSE server
-    codex.settings.mcp_servers.affinity = {
-      command = lib.meta.getExe affinity;
-      enabled = true;
+    codex = {
+      settings.mcp_servers = localCodexServers;
+      profiles = {
+        review.mcp_servers = lib.attrsets.mapAttrs (_: _: { enabled = false; }) localCodexServers;
+        safe.mcp_servers = lib.attrsets.mapAttrs (_: _: {
+          default_tools_approval_mode = "prompt";
+        }) localCodexServers;
+      };
     };
 
     ai = {
