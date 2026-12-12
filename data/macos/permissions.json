@@ -50,7 +50,24 @@
     ],
     "applicationTargets": [
       { "service": "AppleEvents", "signedOnly": false },
-      { "service": "SystemPolicyAppDataDetailed", "signedOnly": true }
+      {
+        "service": "SystemPolicyAppDataDetailed",
+        "signedOnly": true,
+        "clientBundleIdentifiers": [
+          "com.1password.1password",
+          "com.apple.Terminal",
+          "com.apple.dt.Xcode",
+          "com.openai.codex",
+          "com.openai.codex.cli",
+          "com.openai.sky.CUAService",
+          "com.raycast.macos",
+          "com.superlogical.rex",
+          "dev.zed.Zed",
+          "engineering.super.app",
+          "net.freemacsoft.AppCleaner",
+          "org.farstep.Farstep"
+        ]
+      }
     ],
     "fileProviderDomains": [],
     "ephemeral": [{ "service": "SystemPolicySysAdminFiles", "expirySeconds": 60 }],

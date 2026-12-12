@@ -160,10 +160,16 @@ function collectApplicationGrants(
   subject: Client,
   targets: Client[],
 ) {
-  for (const scoped of policy.services.applicationTargets)
+  for (const scoped of policy.services.applicationTargets) {
+    if (
+      scoped.clientBundleIdentifiers &&
+      !scoped.clientBundleIdentifiers.includes(subject.identifier)
+    )
+      continue;
     for (const receiver of targets)
       if (!scoped.signedOnly || receiver.type === tccClientTypes.bundleIdentifier)
         collectGrant(plan, grantFor(scoped.service, subject, receiver));
+  }
 }
 
 export function plansFor(
