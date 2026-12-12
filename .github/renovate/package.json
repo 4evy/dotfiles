@@ -1,9 +1,9 @@
 {
   "devDependencies": {
-    "renovate": "45.24.6"
+    "renovate": "45.30.3"
   },
   "patchedDependencies": {
-    "renovate@45.24.6": "patches/renovate@45.24.6.patch"
+    "renovate@45.30.3": "patches/renovate@45.30.3.patch"
   },
   "name": "dotfiles-renovate",
   "private": true,

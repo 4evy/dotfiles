@@ -31,7 +31,7 @@ index 6f01335..d796e57 100644
      autoMergeAllowed
      mergeCommitAllowed
 diff --git a/dist/modules/platform/github/index.js b/dist/modules/platform/github/index.js
-index dfed6fd..c31d451 100644
+index 87480c6..a038fef 100644
 --- a/dist/modules/platform/github/index.js
 +++ b/dist/modules/platform/github/index.js
 @@ -409,7 +409,10 @@ async function initRepo({ repository, forkCreation, forkOrg, forkToken, gitUrl,
@@ -91,7 +91,7 @@ index dfed6fd..c31d451 100644
  	const base = targetBranch;
  	const head = `${config.repository.split("/")[0]}:${sourceBranch}`;
 diff --git a/dist/util/git/index.js b/dist/util/git/index.js
-index 05ab9b6..4f9845b 100644
+index 83ecdaf..c54f27a 100644
 --- a/dist/util/git/index.js
 +++ b/dist/util/git/index.js
 @@ -621,6 +621,8 @@ async function resetHardFromRemote(remoteAndBranch) {
