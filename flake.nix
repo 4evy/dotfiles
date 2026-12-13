@@ -135,7 +135,7 @@
 
     source-oh-my-zsh = {
       flake = false;
-      url = "github:ohmyzsh/ohmyzsh/8e3f188f0163b652e8c899bc47aae5ba66cfce45";
+      url = "github:ohmyzsh/ohmyzsh/102f98ab59368c5aa4041713c369ba102c1ca923";
     };
     source-zsh-autosuggestions = {
       flake = false;
