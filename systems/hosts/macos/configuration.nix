@@ -9,7 +9,10 @@ let
 
   jaq = lib.meta.getExe pkgs.jaq;
   affinity = pkgs.writers.writePython3Bin "affinity-mcp" {
-    libraries = [ pkgs.python3Packages.mcp_1 ];
+    libraries = [
+      pkgs.python3Packages.mcp
+      pkgs.python3Packages.jsonschema
+    ];
     # Keep the source's 88-column formatting while checking other diagnostics
     flakeIgnore = [ "E501" ];
   } ./affinity.py;
