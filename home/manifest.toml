@@ -193,7 +193,7 @@ files = [
   { source = ".local/lib/chatgpt/computer/use.sh", target = ".local/lib/chatgpt/computer-use.sh", application = "chatgpt", executable = true, systems = [
     "linux",
   ] },
-  { source = ".local/bin/helium-user-agent", application = "helium", symlink = true },
+  { source = ".local/bin/helium-user-agent", application = "helium", executable = true },
   { source = ".local/lib/just/launch.sh", target = ".local/bin/dotfiles-just-lsp", executable = true },
   ".local/lib/bun.lock",
   { source = ".local/lib/typescript/lsp/lsp.ts", mutable = true },

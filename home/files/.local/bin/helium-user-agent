@@ -1,1 +1,2 @@
-../lib/helium/helium.ts
+#!/bin/sh
+exec bun "@HOME@/.local/lib/helium/helium.ts" "$@"
