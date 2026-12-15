@@ -1,6 +1,6 @@
 {
   "modelRoles": {
-    "default": "openai-codex/gpt-6.2-sol",
+    "default": "openai-codex/gpt-6.3-astra",
     "web": "openai-codex/gpt-6.2-sol"
   },
   "theme": {
