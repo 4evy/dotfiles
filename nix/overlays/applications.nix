@@ -13,7 +13,27 @@ let
     symlinkJoin
     writeShellApplication
     ;
-  inherit (eupkgs) yt-dlp-script;
+  # Reuse the Mac's bottled downloader and codecs with the system package set
+  yt-dlp-script =
+    if stdenv.hostPlatform.isDarwin then
+      eupkgs.yt-dlp-script.override {
+        inherit (final)
+          bashNonInteractive
+          cacert
+          coreutils
+          jq
+          makeWrapper
+          shellcheck
+          ;
+        inherit runCommand;
+        ffmpeg-headless = "/opt/homebrew";
+        yt-dlp = {
+          outPath = "/opt/homebrew";
+          version = "homebrew";
+        };
+      }
+    else
+      eupkgs.yt-dlp-script;
   upstreamHelium = eupkgs.helium-browser;
   system = stdenv.hostPlatform.system;
   patched = inputs.patches.packages.${system};
