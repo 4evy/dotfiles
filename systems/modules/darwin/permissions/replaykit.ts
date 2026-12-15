@@ -58,7 +58,7 @@ export const reconcileCaptureReminders = Effect.fn(function* (
       return yield* Effect.fail(
         new Error(`Cannot read ReplayKit approval: ${stderr.trim()}`),
       );
-    // On 26B131, replayd uses LastUsed for the idle reminder and rewrites it
+    // On 27.3 (26C62), replayd uses LastUsed for the idle reminder and rewrites it
     // during capture. The other dates alone do not imply the reminder is quiet
     const used = stdout.match(/^\s*kScreenCaptureApprovalLastUsed = "([^"]+)";$/m)?.[1];
     return (
@@ -79,7 +79,7 @@ export const reconcileCaptureReminders = Effect.fn(function* (
   }
   if (mode !== "apply" || pending.length === 0) return pending.length;
 
-  // On 26B131, replayd's SCAlertStatsManager reads these date fields from
+  // On 27.3 (26C62), replayd's SCAlertStatsManager reads these date fields from
   // ScreenCaptureApprovals.plist. That store does not grant capture in TCC
   const dates = [lastAlerted, lastUsed, privacyHint].flatMap((key) => [
     key,
@@ -95,7 +95,7 @@ export const reconcileCaptureReminders = Effect.fn(function* (
         new Error(`ReplayKit approval did not persist: ${key}`),
       );
   }
-  // On 26B131, replayd handles SIGTERM for orderly shutdown and reads the
+  // On 27.3 (26C62), replayd handles SIGTERM for orderly shutdown and reads the
   // store at startup. Signal delivery does not acknowledge a store reload
   const signal = yield* run(["/usr/bin/pkill", "-TERM", "-u", uid, "-x", "replayd"], {
     capture: true,

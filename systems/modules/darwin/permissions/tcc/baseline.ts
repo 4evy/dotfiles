@@ -1,8 +1,9 @@
 import { Database } from "bun:sqlite";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempDisposableSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { tccSchemaWorkerArgs } from "@dotfiles/core/darwin";
-import { validateWrites } from "./store.ts";
+import { Schema } from "effect";
+import { validateFineGrainedWrites, validateWrites } from "./store.ts";
+import { tccSchemaWorkerArgs } from "./worker.ts";
 
 const daemon = "/System/Library/PrivateFrameworks/TCC.framework/Support/tccd";
 const workerTimeoutMs = 15_000;
@@ -231,6 +232,22 @@ function runWorker(root: string, argv: string[]) {
     );
 }
 
+export type FineGrainedService = {
+  readonly service: string;
+  readonly tableName: string;
+  readonly schemaType: number;
+  readonly supportsCoarse: boolean;
+  readonly ddl: string;
+  readonly catalogSql: string;
+};
+
+type CatalogObject = {
+  type: string;
+  name: string;
+  tbl_name: string;
+  sql: string | null;
+};
+
 export type Baseline = {
   readonly version: number;
   readonly catalog: readonly {
@@ -239,64 +256,150 @@ export type Baseline = {
     tbl_name: string;
     sql: string | null;
   }[];
+  readonly fineGrained: ReadonlyMap<string, FineGrainedService>;
+  readonly fineGrainedTables: ReadonlyMap<string, FineGrainedService>;
+  readonly compositionParents: ReadonlyMap<string, readonly string[]>;
 };
 
-function readCatalog(db: Database): Baseline {
+const fineGrainedTablePattern = /^fine_grained_table_[A-Za-z0-9_]+$/;
+const textIdFineGrainedSchema = 1;
+
+const workerMetadataSchema = Schema.fromJsonString(
+  Schema.Struct({
+    compositionParents: Schema.Record(Schema.String, Schema.String),
+    fineGrained: Schema.Array(
+      Schema.Struct({
+        service: Schema.String,
+        tableName: Schema.String,
+        schemaType: Schema.Number,
+        supportsCoarse: Schema.Boolean,
+        ddl: Schema.String,
+      }),
+    ),
+  }),
+);
+
+type WorkerMetadata = typeof workerMetadataSchema.Type;
+
+function readCatalog(db: Database) {
   const version = db
     .query<{ value: number }, []>("SELECT value FROM main.admin WHERE key = 'version'")
     .get()?.value;
   if (version === undefined || !Number.isSafeInteger(version) || version <= 0)
     throw new Error(`${db.filename}: invalid TCC schema version`);
   const catalog = db
-    .query<Baseline["catalog"][number], []>(
+    .query<CatalogObject, []>(
       "SELECT type, name, tbl_name, sql FROM main.sqlite_schema ORDER BY type, name",
     )
     .all();
   return { version, catalog };
 }
 
+function resolveCompositionParents(direct: Readonly<Record<string, string>>) {
+  const resolved = new Map<string, readonly string[]>();
+  for (const service of Object.keys(direct)) {
+    const chain: string[] = [];
+    const seen = new Set<string>([service]);
+    let current = direct[service];
+    while (current !== undefined) {
+      if (seen.has(current))
+        throw new Error(`Cyclic TCC service composition detected at ${service}`);
+      seen.add(current);
+      chain.push(current);
+      current = direct[current];
+    }
+    resolved.set(service, chain);
+  }
+  return resolved;
+}
+
+function prepareFineGrainedServices(
+  db: Database,
+  entries: WorkerMetadata["fineGrained"],
+  forWrite: boolean,
+) {
+  using scratch = Database.deserialize(db.serialize());
+  scratch.run("PRAGMA foreign_keys = ON");
+  const fineGrained = new Map<string, FineGrainedService>();
+  const fineGrainedTables = new Map<string, FineGrainedService>();
+  const readTableSql = scratch.prepare<{ sql: string | null }, [string]>(
+    "SELECT sql FROM main.sqlite_schema WHERE type = 'table' AND name = ?",
+  );
+  for (const entry of entries) {
+    if (!fineGrainedTablePattern.test(entry.tableName))
+      throw new Error(`Unsupported TCC fine-grained table name: ${entry.tableName}`);
+    scratch.run(entry.ddl);
+    const catalogSql = readTableSql.get(entry.tableName)?.sql;
+    if (!catalogSql)
+      throw new Error(
+        `Native TCC fine-grained DDL did not create table ${entry.tableName}`,
+      );
+    if (forWrite && entry.schemaType === textIdFineGrainedSchema)
+      validateFineGrainedWrites(scratch, entry.tableName);
+    const service: FineGrainedService = { ...entry, catalogSql };
+    if (fineGrained.has(service.service) || fineGrainedTables.has(service.tableName))
+      throw new Error(
+        `Duplicate TCC fine-grained service metadata: ${service.service}`,
+      );
+    fineGrained.set(service.service, service);
+    fineGrainedTables.set(service.tableName, service);
+  }
+  return { fineGrained, fineGrainedTables };
+}
+
 export function createBaseline(forWrite: boolean): Baseline {
   if (process.platform !== "darwin" || process.arch !== "arm64")
     throw new Error("Native TCC schema initialization requires Apple Silicon macOS");
   const { image, ddl } = makeInitializerBundle();
-  const root = mkdtempSync("/private/tmp/dotfiles-tcc-schema.");
-  try {
-    const output = join(root, "out");
-    mkdirSync(output, { mode: scratchDirectoryMode });
-    const path = join(output, "TCC.db");
-    const bundle = join(root, "tccd.bundle");
-    writeFileSync(bundle, image, { mode: bundleFileMode });
-    runWorker(root, [
-      "/usr/bin/codesign",
-      "--sign",
-      "-",
-      "--force",
-      "--identifier",
-      "local.dotfiles.tcc-schema",
-      bundle,
-    ]);
-    const profile = `(version 1)
+  using scratch = mkdtempDisposableSync("/private/tmp/dotfiles-tcc-schema.");
+  const root = scratch.path;
+  const output = join(root, "out");
+  mkdirSync(output, { mode: scratchDirectoryMode });
+  const path = join(output, "TCC.db");
+  const metadataPath = join(output, "metadata.json");
+  const bundle = join(root, "tccd.bundle");
+  writeFileSync(bundle, image, { mode: bundleFileMode });
+  runWorker(root, [
+    "/usr/bin/codesign",
+    "--sign",
+    "-",
+    "--force",
+    "--identifier",
+    "local.dotfiles.tcc-schema",
+    bundle,
+  ]);
+  const profile = `(version 1)
 (deny default)
 (allow file-read* (subpath "/System/Library") (subpath "/usr/lib") (subpath "${root}"))
 (allow file-write* (subpath "${output}"))
 (allow sysctl-read)`;
-    runWorker(root, tccSchemaWorkerArgs(profile, bundle, path, ddl));
-    using db = new Database(path, { readonly: true, create: false });
-    const integrity = db
-      .query<{ integrity_check: string }, []>("PRAGMA integrity_check")
-      .get();
-    if (
-      integrity?.integrity_check !== "ok" ||
-      db.query("SELECT 1 FROM main.access LIMIT 1").get()
-    )
-      throw new Error(
-        "Native TCC initializer did not produce a valid empty access table",
-      );
-    if (forWrite) validateWrites(db);
-    return readCatalog(db);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
+  runWorker(root, tccSchemaWorkerArgs(profile, bundle, path, ddl, metadataPath));
+  using db = new Database(path, { readonly: true, create: false });
+  const integrity = db
+    .query<{ integrity_check: string }, []>("PRAGMA integrity_check")
+    .get();
+  if (
+    integrity?.integrity_check !== "ok" ||
+    db.query("SELECT 1 FROM main.access LIMIT 1").get()
+  )
+    throw new Error(
+      "Native TCC initializer did not produce a valid empty access table",
+    );
+  if (forWrite) validateWrites(db);
+  const metadata = Schema.decodeSync(workerMetadataSchema)(
+    readFileSync(metadataPath, "utf8"),
+  );
+  const { fineGrained, fineGrainedTables } = prepareFineGrainedServices(
+    db,
+    metadata.fineGrained,
+    forWrite,
+  );
+  return {
+    ...readCatalog(db),
+    fineGrained,
+    fineGrainedTables,
+    compositionParents: resolveCompositionParents(metadata.compositionParents),
+  };
 }
 
 // Ignore whitespace between SQL tokens, not inside literals or quoted names
@@ -306,6 +409,29 @@ function normalize(sql: string | null) {
       ?.match(/'(?:[^']|'')*'|"(?:[^"]|"")*"|`(?:[^`]|``)*`|\[[^\]]*\]|\w+|[^\s]/g)
       ?.join("\0") ?? null
   );
+}
+
+function checkExtraCatalogObject(
+  filename: string,
+  object: CatalogObject,
+  baseline: Baseline,
+) {
+  if (
+    object.type === "trigger" &&
+    (object.tbl_name.toLowerCase() === "access" ||
+      baseline.fineGrainedTables.has(object.tbl_name))
+  )
+    throw new Error(`${filename}: unexpected TCC trigger ${object.name}`);
+  if (object.type !== "table") return;
+  const expected = baseline.fineGrainedTables.get(object.name);
+  if (!expected) return;
+  if (
+    object.tbl_name !== expected.tableName ||
+    normalize(object.sql) !== normalize(expected.catalogSql)
+  )
+    throw new Error(
+      `${filename}: table ${object.name} differs from the fresh TCC fine-grained schema`,
+    );
 }
 
 export function compareSchema(db: Database, baseline: Baseline) {
@@ -318,7 +444,7 @@ export function compareSchema(db: Database, baseline: Baseline) {
     throw new Error(
       `${db.filename}: TCC schema ${actual.version} is newer than the installed tccd baseline ${baseline.version}`,
     );
-  const live = new Map(actual.catalog.map((object) => [object.name, object]));
+  const live = new Map(actual.catalog.values().map((object) => [object.name, object]));
   for (const expected of baseline.catalog) {
     const object = live.get(expected.name);
     if (
@@ -333,9 +459,7 @@ export function compareSchema(db: Database, baseline: Baseline) {
     live.delete(expected.name);
   }
   // This is a bootstrap comparison, not a full model of daemon startup DDL
-  // Assume additive objects are compatible unless a trigger can intercept access writes
-  for (const { type, tbl_name, name } of live.values()) {
-    if (type === "trigger" && tbl_name.toLowerCase() === "access")
-      throw new Error(`${db.filename}: unexpected access trigger ${name}`);
-  }
+  // Verify lazy fine-grained tables and reject triggers on managed tables
+  for (const object of live.values())
+    checkExtraCatalogObject(db.filename, object, baseline);
 }

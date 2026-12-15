@@ -186,7 +186,7 @@ const homebrewCasks = Effect.fn(function* (expand: ExpandPath, user: string) {
       "--file",
       manifest,
     ]);
-    for (const token of casks.trim().split(/\s+/).filter(Boolean)) declared.add(token);
+    for (const token of casks.match(/\S+/g) ?? []) declared.add(token);
   }
   const installed = yield* Schema.decodeEffect(caskInventory)(
     yield* output([...brew, "info", "--json=v2", "--cask", "--installed"]),
@@ -230,7 +230,7 @@ const farstepResources = Effect.fn(function* (
   expand: ExpandPath,
 ) {
   const fs = yield* FileSystem.FileSystem;
-  const packages = new Set(policy.farstep.packages.map(expand));
+  const packages = new Set(policy.farstep.packages.values().map(expand));
   const capturePackages = new Set<string>();
   // Activation runs before launchd installs the new plist
   if (process.env.DOTFILES_FARSTEP_PACKAGE)
@@ -246,7 +246,7 @@ const farstepResources = Effect.fn(function* (
     // Wrapped launch arguments discover the capture app, not additional Sky clients
     (executable === args[0] ? packages : capturePackages).add(root);
   }
-  const resources = new Set(policy.sky.resources.map(expand));
+  const resources = new Set(policy.sky.resources.values().map(expand));
   for (const root of packages) {
     capturePackages.add(root);
     const sky = join(root, policy.farstep.sky);
@@ -319,12 +319,12 @@ export const clients = Effect.fn(function* (home: string, uid: string, user: str
   const expand: ExpandPath = (path) =>
     path.replaceAll("{home}", home).replaceAll("{uid}", uid).replaceAll("{repo}", repo);
   const apps = new Map<string, boolean>(
-    policy.applications.targets.map((path) => [expand(path), false]),
+    policy.applications.targets.values().map((path) => [expand(path), false]),
   );
   for (const path of policy.applications.bundles) apps.set(expand(path), true);
   yield* addHomebrewApplications(apps, expand, user);
   const resources = yield* farstepResources(apps, expand);
-  const executables = new Set(policy.executables.map(expand));
+  const executables = new Set(policy.executables.values().map(expand));
   for (const root of resources) {
     for (const name of policy.sky.apps) apps.set(join(root, name), true);
     for (const name of policy.sky.executables) executables.add(join(root, name));

@@ -5,4 +5,3 @@ export {
   type PreferenceDomain,
   withCoreFoundation,
 } from "./core-foundation.ts";
-export { tccSchemaWorkerArgs } from "./tcc-schema.ts";

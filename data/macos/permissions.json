@@ -73,9 +73,13 @@
     "fileProviderDomains": [],
     "ephemeral": [{ "service": "SystemPolicySysAdminFiles", "expirySeconds": 60 }],
     "excluded": {
+      "AccessibilityPerTarget": "Per-target Accessibility; superseded by broad Accessibility grants",
       "All": "Reset pseudo-service, not a wildcard grant",
+      "ListenEventPerTarget": "Per-target ListenEvent; superseded by broad ListenEvent grants",
       "Location": "Separate locationd authorization, not a TCC service",
-      "SystemPolicyDeveloperFiles": "Deprecated in the native macOS service metadata"
+      "PostEventPerTarget": "Per-target PostEvent; superseded by broad PostEvent grants",
+      "SystemPolicyDeveloperFiles": "Deprecated in the native macOS service metadata",
+      "SystemPolicyPrivateFolders": "Per-folder private storage policy; superseded by SystemPolicyAllFiles grants"
     }
   },
   "authorization": {
