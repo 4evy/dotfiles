@@ -1,6 +1,7 @@
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { run } from "@dotfiles/core/commands";
 import { UsageError } from "@dotfiles/core/errors";
+import { safeRelativePath } from "@dotfiles/core/paths";
 import { object } from "@optique/core/constructs";
 import { formatMessage } from "@optique/core/message";
 import { map } from "@optique/core/modifiers";
@@ -14,7 +15,9 @@ const GIT_DIFF_CHANGED_EXIT_CODE = 1;
 const ANSI_RESET = "\u001b[0m";
 
 const recordMetadata = Schema.fromJsonString(
-  Schema.Struct({ paths: Schema.NonEmptyArray(Schema.String) }),
+  Schema.Struct({
+    paths: Schema.TupleWithRest(Schema.Tuple([Schema.NonEmptyString]), [Schema.String]),
+  }),
 );
 const styles: Record<string, string> = {
   A: "\u001b[32m",
@@ -22,12 +25,6 @@ const styles: Record<string, string> = {
   M: "\u001b[36m",
 };
 
-function safeRelativePath(value: string): boolean {
-  return (
-    !isAbsolute(value) &&
-    value.split("/").every((part) => part !== "" && part !== "." && part !== "..")
-  );
-}
 const regularFile = Effect.fn("jjDiff.regularFile")(function* (path: string) {
   const fs = yield* FileSystem.FileSystem;
   return yield* fs.lstat(path).pipe(
@@ -52,7 +49,7 @@ const parseArguments = Effect.fn("jjDiff.parseArguments")(function* (args: strin
   );
   if (!parsed.success)
     return yield* Effect.fail(new UsageError(formatMessage(parsed.error)));
-  const { format, left, right, repository, width } = parsed.value;
+  const { left, right, repository, width } = parsed.value;
   if (!safeRelativePath(left) || !safeRelativePath(right))
     return yield* Effect.fail(
       new UsageError("Snapshot paths must be safe relative paths"),
@@ -65,7 +62,7 @@ const parseArguments = Effect.fn("jjDiff.parseArguments")(function* (args: strin
     );
   if (width < 1 || !Number.isSafeInteger(width))
     return yield* Effect.fail(new UsageError(`Invalid output width: ${width}`));
-  return { format, left, right, repository, width };
+  return parsed.value;
 });
 const recordTarget = Effect.fn("jjDiff.recordTarget")(function* (path: string) {
   const fs = yield* FileSystem.FileSystem;
@@ -75,8 +72,6 @@ const recordTarget = Effect.fn("jjDiff.recordTarget")(function* (path: string) {
     Effect.mapError(() => new Error(`Record metadata has no target path: ${path}`)),
   );
   const target = parsed.paths[0];
-  if (!target)
-    return yield* Effect.fail(new Error(`Record metadata has no target path: ${path}`));
   if (!safeRelativePath(target))
     return yield* Effect.fail(new Error(`Unsafe record target: ${target}`));
   return target;
@@ -131,15 +126,9 @@ const materializeRecords = Effect.fn("jjDiff.materializeRecords")(function* (
 });
 const cleanup = Effect.fn("jjDiff.cleanup")(function* (workspaces: string[]) {
   const fs = yield* FileSystem.FileSystem;
-  const failures: string[] = [];
-  for (const path of workspaces)
-    yield* fs.remove(path, { recursive: true, force: true }).pipe(
-      Effect.catch(() =>
-        Effect.sync(() => {
-          failures.push(path);
-        }),
-      ),
-    );
+  const failures = yield* Effect.filter(workspaces, (path) =>
+    Effect.isFailure(fs.remove(path, { recursive: true, force: true })),
+  );
   if (failures.length)
     return yield* Effect.fail(
       new Error(`Failed to remove plaintext workspace: ${failures.join(", ")}`),
@@ -277,12 +266,13 @@ export const jjDiff = Effect.fn("jjDiff")(function* (args: string[]) {
       Effect.gen(function* () {
         const leftVault = join(left, RECORDS_VAULT_PATH);
         const rightVault = join(right, RECORDS_VAULT_PATH);
-        let same = false;
-        if ((yield* regularFile(leftVault)) && (yield* regularFile(rightVault))) {
-          const leftBytes = yield* fs.readFile(leftVault);
-          const rightBytes = yield* fs.readFile(rightVault);
-          same = Buffer.compare(leftBytes, rightBytes) === 0;
-        }
+        const same =
+          (yield* regularFile(leftVault)) &&
+          (yield* regularFile(rightVault)) &&
+          Buffer.compare(
+            yield* fs.readFile(leftVault),
+            yield* fs.readFile(rightVault),
+          ) === 0;
         if (!same) {
           yield* materializeRecords(left, repository, workspaces);
           yield* materializeRecords(right, repository, workspaces);

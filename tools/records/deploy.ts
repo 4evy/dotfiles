@@ -1,12 +1,16 @@
 import { homedir, hostname } from "node:os";
 import { dirname, isAbsolute, join, normalize, resolve } from "node:path";
 import { Effect, FileSystem, PlatformError } from "effect";
+import * as v from "valibot";
 import {
   isWithin,
   marshalJSON,
   parseJSONObject,
   pathExists,
   pathInfo,
+  privateDirectoryMode,
+  privateExecutableMode,
+  privateFileMode,
   RecordValidationError,
   replaceTextFile,
   validate,
@@ -17,20 +21,19 @@ import { type RecordItem, records, type Vault, validRelativePath } from "./vault
 
 const deploymentManifestVersion = 3;
 const deploymentManifestFilename = ".manifest.json";
-const privateFileMode = 0o600;
-const privateDirectoryMode = 0o700;
-const privateExecutableMode = 0o700;
 
-interface DeploymentFile {
-  type: "symlink";
-  source: string;
-  target: string;
-}
-
-interface DeploymentManifest {
-  version: typeof deploymentManifestVersion;
-  files: DeploymentFile[];
-}
+const deploymentFile = v.strictObject({
+  type: v.literal("symlink"),
+  source: v.string(),
+  target: v.string(),
+});
+const previousManifest = v.strictObject({
+  version: v.exactOptional(v.pipe(v.number(), v.integer())),
+  files: v.nullish(v.custom<unknown[]>(Array.isArray)),
+});
+const previousFile = v.partial(
+  v.strictObject({ ...deploymentFile.entries, type: v.string() }),
+);
 
 interface DeploymentPlan {
   files: { path: string; body: string; mode: number }[];
@@ -49,13 +52,7 @@ export function deploy(v: Vault, directory = "") {
         new Error("runtime records must stay outside the repository and Nix store"),
       );
     const value = yield* v.decryptCollections();
-    const system =
-      process.platform === "win32"
-        ? "windows"
-        : process.platform === "sunos"
-          ? "solaris"
-          : process.platform;
-    const plan = yield* validate(() => planDeployment(value, root, home, system, host));
+    const plan = yield* validate(() => planDeployment(value, root, home, host));
     const manifestPath = join(root, deploymentManifestFilename);
     const prune = yield* validateDeployment(root, manifestPath, plan);
     yield* privateDirectory(root);
@@ -80,18 +77,15 @@ function planDeployment(
   value: Record<string, RecordItem[]>,
   root: string,
   home: string,
-  system: string,
   host: string,
 ): DeploymentPlan {
-  const manifest: DeploymentManifest = {
-    version: deploymentManifestVersion,
-    files: [],
-  };
+  const entries: v.InferOutput<typeof deploymentFile>[] = [];
   const files: DeploymentPlan["files"] = [];
   const destinations = new Set([join(root, deploymentManifestFilename)]);
   for (const { record: item } of records(value)) {
-    if (item.systems.length !== 0 && !item.systems.includes(system)) continue;
-    const body = bodyFor(item, system, host, home);
+    if (item.systems.length && !item.systems.some((os) => os === process.platform))
+      continue;
+    const body = bodyFor(item, host, home);
     const mode = item.executable ? privateExecutableMode : privateFileMode;
     for (const target of item.paths) {
       if (!validRelativePath(target)) {
@@ -103,7 +97,7 @@ function planDeployment(
       }
       destinations.add(path);
       files.push({ path, body, mode });
-      manifest.files.push({
+      entries.push({
         type: "symlink",
         source: path,
         target: join(home, target),
@@ -115,6 +109,7 @@ function planDeployment(
     destinations,
     "runtime record destinations must not overlap",
   );
+  const manifest = { version: deploymentManifestVersion, files: entries };
   return { files, encoded: `${marshalJSON(manifest)}\n` };
 }
 
@@ -183,38 +178,26 @@ function validateDeployment(root: string, manifestPath: string, plan: Deployment
     );
     const sources = yield* validate(() => previousSources(previous, manifestPath));
     for (const source of sources) yield* validateDeploymentFile(root, source);
-    return sources.filter((source) => !retained.has(source));
+    return sources.difference(retained);
   });
 }
 
 function previousSources(
   previous: Record<string, unknown>,
   manifestPath: string,
-): string[] {
-  if (
-    Object.keys(previous).some((key) => key !== "version" && key !== "files") ||
-    (previous.version !== undefined && !Number.isInteger(previous.version)) ||
-    (previous.files != null && !Array.isArray(previous.files))
-  )
+): Set<string> {
+  if (!v.is(previousManifest, previous))
     throw new RecordValidationError("invalid previous runtime records manifest");
   if (previous.version !== deploymentManifestVersion)
     throw new RecordValidationError("unsupported previous runtime records manifest");
   const seen = new Set<string>();
-  for (const entry of (previous.files ?? []) as unknown[]) {
-    if (
-      entry === null ||
-      typeof entry !== "object" ||
-      Array.isArray(entry) ||
-      Object.keys(entry).some(
-        (key) => key !== "type" && key !== "source" && key !== "target",
-      ) ||
-      Object.values(entry).some((field) => typeof field !== "string")
-    )
+  for (const entry of previous.files ?? []) {
+    if (Array.isArray(entry) || !v.is(previousFile, entry))
       throw new RecordValidationError("invalid previous runtime records manifest");
-    const old = entry as Record<string, string>;
-    const source = old.source ?? "";
+    const { source, type } = entry;
     if (
-      old.type !== "symlink" ||
+      type !== "symlink" ||
+      !source ||
       !isAbsolute(source) ||
       normalize(source) !== source ||
       source === manifestPath ||
@@ -223,15 +206,18 @@ function previousSources(
       throw new RecordValidationError("invalid previous runtime records source");
     seen.add(source);
   }
-  return [...seen];
+  return seen;
 }
 
-function bodyFor(item: RecordItem, system: string, host: string, home: string): string {
-  const variants = item.variants;
+function bodyFor(item: RecordItem, host: string, home: string): string {
+  const { variants } = item;
   const variant =
     variants?.findLast(
-      (entry) => entry.system === system && (entry.hostname ?? "") === host,
-    ) ?? variants?.findLast((entry) => entry.system === system && !entry.hostname);
+      ({ system, hostname }) => system === process.platform && hostname === host,
+    ) ??
+    variants?.findLast(
+      ({ system, hostname }) => system === process.platform && !hostname,
+    );
   const body = variant?.body ?? item.body;
   if (!item.render) return body;
   // Expand the two supported runtime placeholders after variant selection

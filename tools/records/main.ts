@@ -19,34 +19,38 @@ import {
 import { Vault } from "./vault.ts";
 import { packWorkspace, unpackWorkspace } from "./workspace.ts";
 
-type Operation = (vault: Vault) => Effect.Effect<void, Error, RuntimeServices>;
+type Operation = (
+  vault: Vault,
+  path?: string,
+) => Effect.Effect<void, Error, RuntimeServices>;
 
-function selectOperation(args: string[]) {
+const onPath =
+  (operation: Operation) =>
+  (path: string | undefined): Operation =>
+  (vault) =>
+    operation(vault, path);
+
+function selectOperation(args: string[]): {
+  selected: Operation | number;
+  stdout: string;
+  stderr: string;
+} {
   let stdout = "";
   let stderr = "";
-  const path = optional(argument(string({ metavar: "PATH" })));
+  const pathValue = string({ metavar: "PATH" });
+  const path = optional(argument(pathValue));
   const parser = or(
-    command(
-      "deploy",
-      map(
-        optional(option("--directory", string({ metavar: "PATH" }))),
-        (directory): Operation =>
-          (vault) =>
-            deploy(vault, directory ?? ""),
-      ),
-      {
-        description: message`Decrypt records into protected runtime files for Hjem`,
-      },
-    ),
+    command("deploy", map(optional(option("--directory", pathValue)), onPath(deploy)), {
+      description: message`Decrypt records into protected runtime files for Hjem`,
+    }),
     command(
       "unpack",
       map(
         path,
         (directory): Operation =>
-          (vault) =>
-            directory === undefined
-              ? unpackSource(vault)
-              : unpackWorkspace(vault, directory),
+          directory === undefined
+            ? unpackSource
+            : (vault) => unpackWorkspace(vault, directory),
       ),
       {
         description: message`Materialize records or decrypt a protected workspace`,
@@ -57,39 +61,20 @@ function selectOperation(args: string[]) {
       map(
         path,
         (directory): Operation =>
-          (vault) =>
-            directory === undefined
-              ? packSource(vault)
-              : packWorkspace(vault, directory),
+          directory === undefined
+            ? packSource
+            : (vault) => packWorkspace(vault, directory),
       ),
       {
         description: message`Re-encrypt materialized records or a protected workspace`,
       },
     ),
-    command(
-      "check",
-      map(
-        path,
-        (directory): Operation =>
-          (vault) =>
-            check(vault, directory ?? ""),
-      ),
-      {
-        description: message`Validate the vault, records, or a protected workspace`,
-      },
-    ),
-    command(
-      "edit",
-      map(
-        path,
-        (target): Operation =>
-          (vault) =>
-            editSource(vault, target ?? ""),
-      ),
-      {
-        description: message`Materialize and edit the source tree or one record`,
-      },
-    ),
+    command("check", map(path, onPath(check)), {
+      description: message`Validate the vault, records, or a protected workspace`,
+    }),
+    command("edit", map(path, onPath(editSource)), {
+      description: message`Materialize and edit the source tree or one record`,
+    }),
     command("layout", constant(layout), {
       description: message`Show target-to-source mappings and attributes`,
     }),
@@ -102,7 +87,7 @@ function selectOperation(args: string[]) {
         ),
         ([collection, index]): Operation =>
           (vault) =>
-            editWorkspace(vault, collection ?? "", index ?? ""),
+            editWorkspace(vault, collection, index),
       ),
       { hidden: true },
     ),
@@ -121,7 +106,7 @@ function selectOperation(args: string[]) {
     stderr: (text) => {
       stderr += `${text}\n`;
     },
-  }) as Operation | number;
+  });
   return { selected, stdout, stderr };
 }
 

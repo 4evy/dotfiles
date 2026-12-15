@@ -3,8 +3,11 @@ import { dirname, isAbsolute, relative, sep } from "node:path";
 import { writeAtomicFile, writeExclusiveFile } from "@dotfiles/core/files";
 import { Effect, FileSystem, Predicate, Stdio, Stream } from "effect";
 import { visit } from "jsonc-parser";
+import { walkUp } from "walk-up-path";
 
-const privateFileMode = 0o600;
+export const privateFileMode = 0o600;
+export const privateDirectoryMode = 0o700;
+export const privateExecutableMode = 0o700;
 const executableBits = 0o111;
 const permissionBits = 0o777;
 const jsonIndentSpaces = 2;
@@ -37,14 +40,7 @@ export function pathInfo(path: string) {
 
 export function validateDirectoryChain(path: string, message: string) {
   return Effect.gen(function* () {
-    const directories = [path];
-    for (let current = path; ; ) {
-      const parent = dirname(current);
-      if (parent === current) break;
-      directories.push(parent);
-      current = parent;
-    }
-    for (const directory of directories.reverse()) {
+    for (const directory of walkUp(path).toArray().reverse()) {
       const info = yield* pathInfo(directory);
       if (info !== undefined && info.type !== "Directory")
         return yield* Effect.fail(new Error(message));
@@ -81,7 +77,8 @@ export function validatePathOverlaps(
   message: string,
 ): void {
   for (const path of paths) {
-    for (let parent = dirname(path); parent !== root; parent = dirname(parent)) {
+    for (const parent of walkUp(dirname(path))) {
+      if (parent === root) break;
       if (paths.has(parent)) throw new RecordValidationError(message);
     }
   }
@@ -111,11 +108,10 @@ export function removeEmptyDirectory(path: string) {
   });
 }
 
-export function readUTF8(path: string, label: string) {
+export function readUTF8(path: string, label: string, missing = `missing ${label}`) {
   return Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
-    if (!(yield* isRegular(path)))
-      return yield* Effect.fail(new Error(`missing ${label}`));
+    if (!(yield* isRegular(path))) return yield* Effect.fail(new Error(missing));
     const content = yield* fs.readFile(path);
     return yield* Effect.try({
       try: () =>
@@ -182,6 +178,7 @@ function sortObjectKeys(_key: string, value: unknown): unknown {
   return Object.fromEntries(
     Object.keys(value)
       .sort()
+      .values()
       .map((key) => [key, value[key]]),
   );
 }

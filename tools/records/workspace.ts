@@ -2,11 +2,11 @@ import { basename, dirname, join, resolve } from "node:path";
 import { Effect, FileSystem } from "effect";
 import {
   isDirectory,
-  isRegular,
   isWithin,
   marshalPrettyJSON,
   parseJSONObject,
   pathExists,
+  privateDirectoryMode,
   RecordValidationError,
   readUTF8,
   validate,
@@ -14,6 +14,7 @@ import {
 } from "./files.ts";
 import {
   collectionNames,
+  comparableRecord,
   decodeRecord,
   equalCollections,
   formatVersion,
@@ -24,7 +25,6 @@ import {
   validateCollections,
 } from "./vault.ts";
 
-const privateDirectoryMode = 0o700;
 const groupAndOtherPermissionBits = 0o077;
 const formatFilename = "format.json";
 const metadataFilename = "metadata.json";
@@ -38,27 +38,18 @@ export function unpackWorkspace(v: Vault, destination: string) {
     const { root, created } = yield* prepareDestination(v, destination);
     const value = yield* v.decryptCollections();
     const plan = yield* validate(() => planWorkspace(root, value));
+    const write = writeWorkspacePlan(plan).pipe(
+      Effect.andThen(v.stdout(`unpacked ${recordCount(value)} records into ${root}\n`)),
+    );
+    const cleanup = Effect.gen(function* () {
+      if (created) return yield* fs.remove(root, { recursive: true, force: true });
+      if (!(yield* directoryEmpty(root)))
+        yield* v.stderr(`records: protected workspace retained at ${root}\n`);
+    });
     yield* Effect.uninterruptibleMask((restore) =>
       Effect.gen(function* () {
         if (created) yield* fs.makeDirectory(root, { mode: privateDirectoryMode });
-        yield* restore(
-          Effect.gen(function* () {
-            yield* writeWorkspacePlan(plan);
-            yield* v.stdout(`unpacked ${recordCount(value)} records into ${root}\n`);
-          }),
-        ).pipe(
-          Effect.onError(() =>
-            (created
-              ? fs.remove(root, { recursive: true, force: true })
-              : Effect.gen(function* () {
-                  if (!(yield* directoryEmpty(root)))
-                    yield* v.stderr(
-                      `records: protected workspace retained at ${root}\n`,
-                    );
-                })
-            ).pipe(Effect.ignore),
-          ),
-        );
+        yield* restore(write).pipe(Effect.onError(() => Effect.ignore(cleanup)));
       }),
     );
   });
@@ -108,15 +99,21 @@ function prepareDestination(v: Vault, destination: string) {
 export function existingWorkspace(v: Vault, source: string) {
   return Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
-    let path = resolve(source);
+    const requested = resolve(source);
     const info = yield* fs
-      .lstat(path)
-      .pipe(Effect.mapError(() => new Error(`workspace is not a directory: ${path}`)));
+      .lstat(requested)
+      .pipe(
+        Effect.mapError(() => new Error(`workspace is not a directory: ${requested}`)),
+      );
     if (info.type === "SymbolicLink")
-      return yield* Effect.fail(new Error(`workspace must not be a symlink: ${path}`));
+      return yield* Effect.fail(
+        new Error(`workspace must not be a symlink: ${requested}`),
+      );
     if (info.type !== "Directory")
-      return yield* Effect.fail(new Error(`workspace is not a directory: ${path}`));
-    path = yield* fs.realPath(path);
+      return yield* Effect.fail(
+        new Error(`workspace is not a directory: ${requested}`),
+      );
+    const path = yield* fs.realPath(requested);
     if (isWithin(v.repository, path))
       return yield* Effect.fail(
         new Error("plaintext workspaces must be outside the repository"),
@@ -150,21 +147,14 @@ function planWorkspace(
     if (!items) throw new RecordValidationError(`missing collection: ${collection}`);
     for (const [index, item] of items.entries()) {
       const recordRoot = join(collectionRoot, indexName(index));
-      const metadata = {
-        executable: item.executable,
-        paths: item.paths,
-        private: item.private,
-        render: item.render,
-        systems: item.systems,
-        ...(item.variants?.length ? { variants: item.variants } : {}),
-      };
+      const { body, ...metadata } = comparableRecord(item);
       plan.push(
         { path: recordRoot },
         {
           path: join(recordRoot, metadataFilename),
           body: `${marshalPrettyJSON(metadata)}\n`,
         },
-        { path: join(recordRoot, bodyFilename), body: item.body },
+        { path: join(recordRoot, bodyFilename), body },
       );
     }
   }
@@ -239,9 +229,11 @@ function readWorkspaceRecord(root: string, collection: string, index: number) {
       `${label} metadata`,
     );
     const bodyPath = join(root, bodyFilename);
-    if (!(yield* isRegular(bodyPath)))
-      return yield* Effect.fail(new Error(`${label} body must be a regular file`));
-    metadata.body = yield* readUTF8(bodyPath, `${label} body`);
+    metadata.body = yield* readUTF8(
+      bodyPath,
+      `${label} body`,
+      `${label} body must be a regular file`,
+    );
     return yield* validate(() => decodeRecord(metadata, collection, index));
   });
 }

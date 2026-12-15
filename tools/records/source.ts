@@ -1,8 +1,10 @@
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { output, run } from "@dotfiles/core/commands";
-import { Effect, Exit, FileSystem, Predicate } from "effect";
+import { Effect, Exit, FileSystem } from "effect";
 import { split } from "shellwords-ts";
+import * as schema from "valibot";
+import { walkUp } from "walk-up-path";
 import {
   isDirectory,
   isRegular,
@@ -10,6 +12,10 @@ import {
   marshalJSON,
   parseJSON,
   pathExists,
+  pathInfo,
+  privateDirectoryMode,
+  privateExecutableMode,
+  privateFileMode,
   RecordValidationError,
   readUTF8,
   removeEmptyDirectory,
@@ -20,7 +26,6 @@ import {
   writePrivate,
 } from "./files.ts";
 import {
-  equalCollections,
   indexName,
   layoutVersion,
   type RecordItem,
@@ -28,7 +33,6 @@ import {
   recordCount,
   records,
   type Vault,
-  validateCollections,
   validRelativePath,
 } from "./vault.ts";
 import {
@@ -40,14 +44,20 @@ import {
   writeWorkspace,
 } from "./workspace.ts";
 
-type SourceFile = { path: string; body: string; mode: number };
-const privateFileMode = 0o600;
-const privateDirectoryMode = 0o700;
-const privateExecutableMode = 0o700;
+type SourceFile = {
+  path: string;
+  entry: Pick<RecordItem, "body">;
+  mode: number;
+  current: RecordRef;
+};
+const editorOptions = {
+  stdin: "inherit",
+  outputMode: "inherit",
+  stderr: "inherit",
+} as const;
 const layoutPaddedColumns = 4;
 const layoutColumnGap = 2;
-// The base body precedes the zero-indexed platform variants
-const baseVariantIndex = -1;
+
 export function check(v: Vault, source = "") {
   return Effect.gen(function* () {
     const value =
@@ -90,54 +100,48 @@ function variantSourcePath(
   target: string,
   variant: number,
 ): string {
-  const path = sourcePathFor(v, target);
-  return variant < 0
-    ? path
-    : join(
-        v.source,
-        ".variants",
-        current.collection,
-        indexName(current.index),
-        indexName(variant),
-        target,
-      );
+  return join(
+    v.source,
+    ".variants",
+    current.collection,
+    indexName(current.index),
+    indexName(variant),
+    target,
+  );
 }
 
 function* recordSourceFiles(v: Vault, current: RecordRef): Generator<SourceFile> {
-  const item = current.record;
-  for (
-    let variant = baseVariantIndex;
-    variant < (item.variants?.length ?? 0);
-    variant++
-  ) {
-    const body = variant < 0 ? item.body : item.variants?.[variant]?.body;
-    if (body === undefined) throw new RecordValidationError("missing record variant");
-    for (const target of item.paths) {
+  const { record } = current;
+  const mode = record.executable ? privateExecutableMode : privateFileMode;
+  for (const target of record.paths)
+    yield { path: sourcePathFor(v, target), entry: record, mode, current };
+  for (const [index, entry] of (record.variants ?? []).entries())
+    for (const target of record.paths)
       yield {
-        path: variantSourcePath(v, current, target, variant),
-        body,
-        mode: item.executable ? privateExecutableMode : privateFileMode,
+        path: variantSourcePath(v, current, target, index),
+        entry,
+        mode,
+        current,
       };
-    }
-  }
 }
 
 function sourceFiles(v: Vault, value: Record<string, RecordItem[]>): SourceFile[] {
   const seen = new Set<string>();
   const result: SourceFile[] = [];
-  for (const current of records(value)) {
-    for (const source of recordSourceFiles(v, current)) {
-      if (seen.has(source.path))
-        throw new RecordValidationError(
-          `${current.collection} record ${indexName(current.index)} has a duplicate source path`,
-        );
-      if (source.path === v.marker || source.path === v.searchIgnore)
-        throw new RecordValidationError(
-          "plaintext records must not overlap records metadata",
-        );
-      seen.add(source.path);
-      result.push(source);
-    }
+  for (const source of records(value).flatMap((record) =>
+    recordSourceFiles(v, record),
+  )) {
+    const { path, current } = source;
+    if (seen.has(path))
+      throw new RecordValidationError(
+        `${current.collection} record ${indexName(current.index)} has a duplicate source path`,
+      );
+    if (path === v.marker || path === v.searchIgnore)
+      throw new RecordValidationError(
+        "plaintext records must not overlap records metadata",
+      );
+    seen.add(path);
+    result.push(source);
   }
   validatePathOverlaps(
     v.source,
@@ -162,14 +166,9 @@ export function unpackSource(v: Vault) {
     const conflicts: string[] = [];
     for (const source of sources) {
       yield* validateSourceParents(source.path);
-      if (!(yield* pathExists(source.path))) continue;
-      if (yield* isRegular(source.path)) {
-        if (
-          Buffer.compare(yield* fs.readFile(source.path), Buffer.from(source.body)) ===
-          0
-        )
-          continue;
-      }
+      const info = yield* pathInfo(source.path);
+      if (!info) continue;
+      if (info.type === "File" && (yield* matchesSource(source))) continue;
       conflicts.push(relative(v.repository, source.path));
     }
     if (conflicts.length)
@@ -185,7 +184,7 @@ export function unpackSource(v: Vault) {
       );
     // Resolve every conflict and calculate all metadata before changing Git excludes
     const overlay = yield* planSearchIgnore(v, sources);
-    const paths = [...sources.map((source) => source.path), v.searchIgnore];
+    const paths = localExcludePaths(v, sources);
     const exclude = yield* planLocalExcludes(v, paths);
     yield* replaceTextFile(exclude.path, exclude.body, exclude.mode);
     yield* verifyGitExcludes(v, paths);
@@ -197,13 +196,11 @@ export function unpackSource(v: Vault) {
             recursive: true,
             mode: privateDirectoryMode,
           });
-          yield* writePrivate(source.path, source.body).pipe(
-            Effect.tap(() =>
-              Effect.sync(() => {
-                created.push(source.path);
-              }),
-            ),
-            Effect.uninterruptible,
+          yield* Effect.uninterruptible(
+            Effect.gen(function* () {
+              yield* writePrivate(source.path, source.entry.body);
+              created.push(source.path);
+            }),
           );
         }
         yield* fs.chmod(source.path, source.mode);
@@ -228,16 +225,16 @@ export function packSource(v: Vault) {
     const fs = yield* FileSystem.FileSystem;
     yield* requireUnpackedMarker(v);
     const current = yield* v.decryptCollections();
-    yield* validateSearchIgnore(v, yield* validate(() => sourceFiles(v, current)));
-    const updated = yield* collectionsWithSourceBodies(v, current);
-    const sources = yield* validate(() => sourceFiles(v, updated));
-    if (equalCollections(updated, current)) yield* v.stdout("records unchanged\n");
-    else yield* v.packCollections(updated);
+    const sources = yield* validate(() => sourceFiles(v, current));
+    yield* validateSearchIgnore(v, sources);
+    const edits = yield* sourceEdits(v, sources);
+    if (edits.size) {
+      for (const [entry, body] of edits) entry.body = body;
+      yield* v.packCollections(current);
+    } else yield* v.stdout("records unchanged\n");
     for (const source of sources) {
-      if (
-        Buffer.compare(yield* fs.readFile(source.path), Buffer.from(source.body)) !== 0
-      )
-        yield* replaceTextFile(source.path, source.body, source.mode);
+      if (!(yield* matchesSource(source)))
+        yield* replaceTextFile(source.path, source.entry.body, source.mode);
       yield* fs.chmod(source.path, source.mode);
     }
     yield* concealSourceFiles(v, sources);
@@ -253,11 +250,13 @@ export function layout(v: Vault) {
       const widths = Array.from({ length: layoutPaddedColumns }, (_, column) =>
         rows.reduce((width, row) => Math.max(width, row[column]?.length ?? 0), 0),
       );
+      const pad = (cell: string, column: number) => {
+        const width = widths[column];
+        return width === undefined ? cell : cell.padEnd(width + layoutColumnGap);
+      };
       return rows
-        .map(
-          (row) =>
-            `${row.map((cell, column) => (column < layoutPaddedColumns ? cell.padEnd((widths[column] ?? 0) + layoutColumnGap) : cell)).join("")}\n`,
-        )
+        .values()
+        .map((row) => `${row.values().map(pad).join("")}\n`)
         .join("");
     });
     yield* v.stdout(output);
@@ -296,19 +295,13 @@ function appendRecordLayoutRows(v: Vault, current: RecordRef, rows: string[][]) 
 export function editSource(v: Vault, target = "") {
   return Effect.gen(function* () {
     yield* unpackSource(v);
-    const editor = yield* validate(() =>
-      editorCommand(process.env.VISUAL ?? process.env.EDITOR ?? ""),
-    );
+    const editor = yield* editorCommand;
     const value = target ? yield* v.decryptCollections() : undefined;
     const home = process.env.HOME || homedir();
     const path = value
       ? yield* validate(() => resolveEditorTarget(v, target, value, home))
       : v.source;
-    yield* run([...editor, path], {
-      stdin: "inherit",
-      outputMode: "inherit",
-      stderr: "inherit",
-    });
+    yield* run([...editor, path], editorOptions);
     yield* packSource(v);
   });
 }
@@ -317,28 +310,20 @@ export function editWorkspace(v: Vault, collection = "", index = "") {
   return Effect.gen(function* () {
     yield* validate(() => validateEditTarget(collection, index));
     const fs = yield* FileSystem.FileSystem;
+    const edit = Effect.fn(function* (root: string) {
+      yield* fs.chmod(root, privateDirectoryMode);
+      yield* writeWorkspace(root, yield* v.decryptCollections());
+      const target = join(root, collection, index ? indexName(Number(index)) : "");
+      if (!(yield* isDirectory(target)))
+        return yield* Effect.fail(new Error("record does not exist"));
+      const editor = yield* editorCommand;
+      yield* v.stdout(`editing protected workspace ${root}\n`);
+      yield* run([...editor, target], editorOptions);
+      yield* packWorkspace(v, root);
+    });
     yield* Effect.acquireUseRelease(
       fs.makeTempDirectory({ prefix: "dotfiles-records-" }),
-      (root) =>
-        Effect.gen(function* () {
-          yield* fs.chmod(root, privateDirectoryMode);
-          yield* writeWorkspace(root, yield* v.decryptCollections());
-          const target = collection
-            ? join(root, collection, ...(index ? [indexName(Number(index))] : []))
-            : root;
-          if (!(yield* isDirectory(target)))
-            return yield* Effect.fail(new Error("record does not exist"));
-          const editor = yield* validate(() =>
-            editorCommand(process.env.VISUAL ?? process.env.EDITOR ?? ""),
-          );
-          yield* v.stdout(`editing protected workspace ${root}\n`);
-          yield* run([...editor, target], {
-            stdin: "inherit",
-            outputMode: "inherit",
-            stderr: "inherit",
-          });
-          yield* packWorkspace(v, root);
-        }),
+      edit,
       (root, exit) =>
         (Exit.isSuccess(exit)
           ? fs.remove(root, { recursive: true })
@@ -348,64 +333,48 @@ export function editWorkspace(v: Vault, collection = "", index = "") {
   });
 }
 
-function editorCommand(setting: string): string[] {
-  const words = split(setting);
+const editorCommand = validate(() => {
+  const words = split(process.env.VISUAL ?? process.env.EDITOR ?? "");
   if (!words.length)
     throw new RecordValidationError("VISUAL or EDITOR must name an editor");
   return words;
-}
+});
 
-function collectionsWithSourceBodies(v: Vault, value: Record<string, RecordItem[]>) {
-  return Effect.gen(function* () {
-    const updated = structuredClone(value);
-    for (const current of records(updated)) {
-      const item = current.record;
-      for (
-        let variant = baseVariantIndex;
-        variant < (item.variants?.length ?? 0);
-        variant++
-      ) {
-        const unique = new Set<string>();
-        for (const target of item.paths) {
-          const path = yield* validate(() =>
-            variantSourcePath(v, current, target, variant),
-          );
-          yield* validateSourceParents(path);
-          const label = relative(v.repository, path);
-          if (!(yield* isRegular(path)))
-            return yield* Effect.fail(new Error(`missing plaintext record: ${label}`));
-          unique.add(yield* readUTF8(path, `plaintext record ${label}`));
-        }
-        yield* validate(() => {
-          const entry = variant < 0 ? item : item.variants?.[variant];
-          if (!entry) throw new RecordValidationError("missing record variant");
-          if (unique.size === 2 && unique.has(entry.body)) unique.delete(entry.body);
-          if (unique.size !== 1)
-            throw new RecordValidationError(
-              `plaintext copies for ${current.collection} record ${indexName(current.index)} contain conflicting edits`,
-            );
-          const body = unique.values().next().value;
-          if (body === undefined)
-            throw new RecordValidationError("missing plaintext record body");
-          entry.body = body;
-        });
-      }
-    }
-    yield* validate(() => validateCollections(updated));
-    return updated;
-  });
-}
+const matchesSource = Effect.fn(function* ({ path, entry }: SourceFile) {
+  const fs = yield* FileSystem.FileSystem;
+  return Buffer.from(entry.body).equals(yield* fs.readFile(path));
+});
+
+// Each base or variant owns all its copies. Only edits that agree can be merged
+const sourceEdits = Effect.fn(function* (v: Vault, sources: SourceFile[]) {
+  const edits = new Map<SourceFile["entry"], string>();
+  for (const { path, entry, current } of sources) {
+    yield* validateSourceParents(path);
+    const label = relative(v.repository, path);
+    const body = yield* readUTF8(
+      path,
+      `plaintext record ${label}`,
+      `missing plaintext record: ${label}`,
+    );
+    if (body === entry.body) continue;
+    if (edits.getOrInsert(entry, body) !== body)
+      return yield* Effect.fail(
+        new RecordValidationError(
+          `plaintext copies for ${current.collection} record ${indexName(current.index)} contain conflicting edits`,
+        ),
+      );
+  }
+  return edits;
+});
 
 function checkMaterialized(v: Vault, value: Record<string, RecordItem[]>) {
   return Effect.gen(function* () {
     yield* requireUnpackedMarker(v);
     const sources = yield* validate(() => sourceFiles(v, value));
-    yield* validateLocalExcludes(v, [
-      ...sources.map((source) => source.path),
-      v.searchIgnore,
-    ]);
+    const paths = localExcludePaths(v, sources);
+    yield* validateLocalExcludes(v, paths);
     yield* validateSearchIgnore(v, sources);
-    if (!equalCollections(yield* collectionsWithSourceBodies(v, value), value))
+    if ((yield* sourceEdits(v, sources)).size)
       return yield* Effect.fail(
         new Error(
           "plaintext records differ from the encrypted vault, run `just records pack`",
@@ -419,10 +388,7 @@ function concealSourceFiles(v: Vault, sources: SourceFile[]) {
     const fs = yield* FileSystem.FileSystem;
     for (const source of sources) {
       yield* validateSourceParents(source.path);
-      if (
-        !(yield* isRegular(source.path)) ||
-        Buffer.compare(yield* fs.readFile(source.path), Buffer.from(source.body)) !== 0
-      )
+      if (!(yield* isRegular(source.path)) || !(yield* matchesSource(source)))
         return yield* Effect.fail(
           new Error(
             `refusing to remove unverified plaintext record: ${relative(v.repository, source.path)}`,
@@ -432,7 +398,8 @@ function concealSourceFiles(v: Vault, sources: SourceFile[]) {
     yield* validateSearchIgnore(v, sources);
     yield* requireUnpackedMarker(v);
     yield* clearSearchIgnore(v);
-    const removable = [...sources.map((source) => source.path), v.marker];
+    const removable = sources.map((source) => source.path);
+    removable.push(v.marker);
     for (const path of removable) yield* fs.remove(path);
     yield* pruneSourceDirectories(v, removable);
     const exclude = yield* localExcludePath(v);
@@ -449,12 +416,11 @@ function concealSourceFiles(v: Vault, sources: SourceFile[]) {
 
 function pruneSourceDirectories(v: Vault, paths: string[]) {
   return Effect.gen(function* () {
-    for (const directory of new Set(paths.map(dirname))) {
-      let current = directory;
-      while (current !== v.source && isWithin(v.source, current)) {
+    for (const directory of new Set(paths.values().map(dirname))) {
+      for (const current of walkUp(directory)) {
+        if (current === v.source || !isWithin(v.source, current)) break;
         if (!(yield* isDirectory(current)) || !(yield* directoryEmpty(current))) break;
         yield* removeEmptyDirectory(current);
-        current = dirname(current);
       }
     }
   });
@@ -472,22 +438,20 @@ function localExcludePath(v: Vault) {
   );
 }
 
-function localExcludeEntries(v: Vault, paths: string[]): string[] {
-  return [v.marker, ...paths].map((path) => `/${relative(v.repository, path)}`).sort();
+function localExcludePaths(v: Vault, sources: SourceFile[]): string[] {
+  const paths = sources.map(({ path }) => relative(v.repository, path));
+  paths.push(relative(v.repository, v.searchIgnore), relative(v.repository, v.marker));
+  return paths;
+}
+
+function localExcludeEntries(paths: string[]): string[] {
+  return paths.map((path) => `/${path}`).sort();
 }
 
 function verifyGitExcludes(v: Vault, paths: string[]) {
   return Effect.forEach(
-    [...paths, v.marker],
-    (path) =>
-      runGit(
-        v,
-        "check-ignore",
-        "--quiet",
-        "--no-index",
-        "--",
-        relative(v.repository, path),
-      ),
+    paths,
+    (path) => runGit(v, "check-ignore", "--quiet", "--no-index", "--", path),
     { discard: true },
   );
 }
@@ -502,7 +466,7 @@ function planLocalExcludes(v: Vault, paths: string[]) {
     const [content, mode] = yield* readOptionalTextFile(path);
     return {
       path,
-      body: localExcludeBlock.replace(content, localExcludeEntries(v, paths)),
+      body: localExcludeBlock.replace(content, localExcludeEntries(paths)),
       mode,
     };
   });
@@ -517,7 +481,7 @@ function validateLocalExcludes(v: Vault, paths: string[]) {
         new Error("missing local Git exclude file, run `just records unpack`"),
       );
     const content = yield* fs.readFileString(exclude);
-    if (content !== localExcludeBlock.replace(content, localExcludeEntries(v, paths)))
+    if (content !== localExcludeBlock.replace(content, localExcludeEntries(paths)))
       return yield* Effect.fail(
         new Error("local Git exclude block is stale, run `just records unpack`"),
       );
@@ -606,6 +570,8 @@ function writeMarker(v: Vault) {
   });
 }
 
+const markerSchema = schema.strictObject({ version: schema.literal(layoutVersion) });
+
 function requireUnpackedMarker(v: Vault) {
   return Effect.gen(function* () {
     if (!(yield* isRegular(v.marker)))
@@ -614,11 +580,7 @@ function requireUnpackedMarker(v: Vault) {
       );
     const content = yield* readUTF8(v.marker, "records marker");
     const marker = yield* validate(() => parseJSON(content, "records marker"));
-    if (
-      !Predicate.isObject(marker) ||
-      Object.keys(marker).some((key) => key !== "version") ||
-      marker.version !== layoutVersion
-    )
+    if (!schema.is(markerSchema, marker))
       return yield* Effect.fail(new Error("unsupported records marker"));
   });
 }
