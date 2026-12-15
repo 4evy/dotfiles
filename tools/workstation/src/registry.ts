@@ -3,11 +3,10 @@ import type { RuntimeServices } from "@dotfiles/core/runtime";
 import { formatMessage } from "@optique/core/message";
 import { parseSync } from "@optique/core/parser";
 import { constant } from "@optique/core/primitives";
-import type { Scope } from "effect";
-import { Effect } from "effect";
-import { discord } from "./apps/discord/discord.ts";
+import { Effect, type Scope, Struct } from "effect";
 import { desktopAudit } from "./desktop/audit.ts";
 import { gnomeAccent } from "./desktop/gnome.ts";
+import { discord } from "./discord.ts";
 import { jjDiff } from "./jj/diff.ts";
 import { terminalProfile } from "./macos/terminal.ts";
 
@@ -51,4 +50,4 @@ export const commands = {
   },
 } satisfies Record<string, Command>;
 export type CommandName = keyof typeof commands;
-export const commandNames = Object.keys(commands) as CommandName[];
+export const commandNames = Struct.keys(commands);

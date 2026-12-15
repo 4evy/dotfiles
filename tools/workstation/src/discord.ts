@@ -18,43 +18,26 @@ import {
   Schema,
   SchemaTransformation,
 } from "effect";
-import { forwardedArguments } from "../../lib/arguments.ts";
+import { forwardedArguments } from "./lib/arguments.ts";
 
 const PRIVATE_SETTINGS_MODE = 0o600;
 
-const truthy = [true, 1, "1", "on", "true", "yes", "t", "y"] as const;
-const falsy = [false, 0, "0", "off", "false", "no", "f", "n"] as const;
-const coercibleBoolean = Schema.Unknown.pipe(
-  Schema.decode<typeof Schema.Unknown>(
-    SchemaTransformation.transform<unknown, unknown>({
-      decode: (value) => (typeof value === "string" ? value.toLowerCase() : value),
-      encode: (value) => value,
-    }),
-  ),
-  Schema.decodeTo(Schema.Literals([...truthy, ...falsy])),
-  Schema.decodeTo(
+// Validate existing values, but don't coerce them just to overwrite them
+const switchValue = Schema.optionalKey(
+  Schema.Union([
     Schema.Boolean,
-    SchemaTransformation.transform({
-      decode: (value) => truthy.some((item) => item === value),
-      encode: (value) => value,
-    }),
-  ),
+    Schema.Literals([0, 1]),
+    Schema.String.check(Schema.isPattern(/^(?:[01tfyn]|on|off|true|false|yes|no)$/i)),
+  ]),
 );
 const switches = Schema.StructWithRest(
-  Schema.Struct({
-    force_high_performance_gpu: coercibleBoolean.pipe(
-      Schema.withDecodingDefault(Effect.succeed(true)),
-    ),
-  }),
+  Schema.Struct({ force_high_performance_gpu: switchValue }),
   [Schema.Record(Schema.String, Schema.Unknown)],
 );
 const settingsSchema = Schema.StructWithRest(
   Schema.Struct({
-    enableHardwareAcceleration: coercibleBoolean.pipe(
-      Schema.withDecodingDefault(Effect.succeed(true)),
-    ),
-    DANGEROUS_ENABLE_DEVTOOLS_ONLY_ENABLE_IF_YOU_KNOW_WHAT_YOURE_DOING:
-      coercibleBoolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+    enableHardwareAcceleration: switchValue,
+    DANGEROUS_ENABLE_DEVTOOLS_ONLY_ENABLE_IF_YOU_KNOW_WHAT_YOURE_DOING: switchValue,
     chromiumSwitches: Schema.Unknown.pipe(
       Schema.decode<typeof Schema.Unknown>(
         SchemaTransformation.transform<unknown, unknown>({
