@@ -79,7 +79,7 @@ if [[ $OSTYPE == darwin* ]]; then
 else
 	if [[ -e /etc/NIXOS ]]; then
 		rebuild() {
-			sudo nixos-rebuild switch --flake "$_dotfiles_repo_path#nixos" "$@"
+			nh os switch --hostname nixos "$_dotfiles_repo_path" "$@"
 		}
 	else
 		rebuild() {
