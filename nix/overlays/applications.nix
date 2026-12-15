@@ -239,13 +239,23 @@ in
         doCheck = false;
       }
   );
-  kanata-with-cmd = kanata.overrideAttrs (old: {
-    cargoBuildFeatures = [ "cmd" ];
-    cargoCheckFeatures = [ "cmd" ];
-    passthru = (old.passthru or { }) // {
-      updateScript = dotfilesPackageUpdaters.flakeInputs [ "patches" ];
-    };
-  });
+  kanata-with-cmd = kanata.overrideAttrs (
+    old:
+    lib.attrsets.optionalAttrs stdenv.hostPlatform.isDarwin {
+      # The keyboard service only needs the executable, skip the static library
+      cargoBuildFlags = (old.cargoBuildFlags or [ ]) ++ [
+        "--bin"
+        "kanata"
+      ];
+    }
+    // {
+      cargoBuildFeatures = [ "cmd" ];
+      cargoCheckFeatures = [ "cmd" ];
+      passthru = (old.passthru or { }) // {
+        updateScript = dotfilesPackageUpdaters.flakeInputs [ "patches" ];
+      };
+    }
+  );
   tweezle = withInputs [ "tweezle" ] (callPackage (inputs.tweezle + "/nix/package.nix") { });
   yt-dlp-script = withInputs [ "eupkgs" ] yt-dlp-script;
 }
