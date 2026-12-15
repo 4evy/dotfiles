@@ -5,8 +5,8 @@
         "source": "source"
       },
       "locked": {
-        "lastModified": 1797286674,
-        "narHash": "sha256-DYf+d931HLIfDE7cEsptcn6xT5cu0MgL811cfKKFO1E=",
+        "lastModified": 1797297289,
+        "narHash": "sha256-ihA3y8FWBj9j+5Fu8qOhUpVXnrYW7+JKxeJFNEvp1Ms=",
         "type": "tarball",
         "url": "https://github.com/4evy/ai/releases/latest/download/ai-prebuilt.tar.gz"
       },
@@ -219,11 +219,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797229446,
-        "narHash": "sha256-AKZex1Hwo+lB332SNIzzP6OIcf75sfauE4/XYKeqTbw=",
+        "lastModified": 1797310876,
+        "narHash": "sha256-5PEYfDPO4v67E9YaRXO1wMsw4GcOr/sC+TNHcv3DpzM=",
         "owner": "euvlok",
         "repo": "pkgs",
-        "rev": "09ee71400cefed013569733ea6ed9d2592056f4e",
+        "rev": "be245122a5abb299b21feff56ff27fc0282d8d31",
         "type": "github"
       },
       "original": {
@@ -426,11 +426,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797294000,
-        "narHash": "sha256-TzJ8yW+qxpey7GS1PNm0bxTBG0JFnm1kNqs3oFuKBto=",
+        "lastModified": 1797323320,
+        "narHash": "sha256-8qJqPrX1h8g39GrcanZT6fGuDvFNPUciTb8TzhPVaFg=",
         "owner": "4evy",
         "repo": "nixcord",
-        "rev": "d5b2e7e9a3497aeb10d05daf6fa0631197cc5b08",
+        "rev": "30e741a8dd6d9ea918a99f66389b17612e134145",
         "type": "github"
       },
       "original": {
@@ -470,11 +470,11 @@
     },
     "nixpkgs-unstable": {
       "locked": {
-        "lastModified": 1797223575,
-        "narHash": "sha256-D947O4KG/rNLkN6HK1Ug3TnjZgvVfIxMw7gsHMd4BEw=",
-        "rev": "f56b7191d809249788d7f197f635b2526b860bca",
+        "lastModified": 1797314405,
+        "narHash": "sha256-070OyFJKnwfggHCSwUrFQzdNRX/P42hYB1GYLnX9HcM=",
+        "rev": "082643466abda56ec087bdb1279e1e1777d9c5ca",
         "type": "tarball",
-        "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1142429.f56b7191d809/nixexprs.tar.zst"
+        "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1143038.082643466abd/nixexprs.tar.zst"
       },
       "original": {
         "type": "tarball",
@@ -697,17 +697,17 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1797284196,
-        "narHash": "sha256-arOnhg6/C4YF7/QULi+Y840wy1J7yXB5t/gJJR/9A74=",
+        "lastModified": 1797295200,
+        "narHash": "sha256-miQRHkNpn6lhqPhCH5csU4eXN2NRhHYzb/yYpiaxsUY=",
         "owner": "4evy",
         "repo": "ai",
-        "rev": "4e7af60e410149ad3709ff35870635b346838d38",
+        "rev": "ec57f49e9a19027eed4af22d9aea8db1ab1e2065",
         "type": "github"
       },
       "original": {
         "owner": "4evy",
         "repo": "ai",
-        "rev": "4e7af60e410149ad3709ff35870635b346838d38",
+        "rev": "ec57f49e9a19027eed4af22d9aea8db1ab1e2065",
         "type": "github"
       }
     },
