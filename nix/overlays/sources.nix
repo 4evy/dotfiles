@@ -116,7 +116,7 @@ let
     });
 in
 final: _prev: {
-  dotfilesPackageUpdaters = final.callPackage ../lib/package-updaters.nix { };
+  dotfilesPackageUpdaters = final.callPackage ../lib/update { };
   dotfilesSourcePins = lib.attrsets.mapAttrs' (
     name: source:
     lib.attrsets.nameValuePair (lib.strings.removePrefix "source-" name) (

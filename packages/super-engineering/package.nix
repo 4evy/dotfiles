@@ -29,7 +29,7 @@
 }:
 
 let
-  inherit (import ../../lib/nix/update-script.nix { inherit lib; })
+  inherit (import ../../nix/lib/update/script.nix { inherit lib; })
     prefetchHash
     replaceFileFromCommand
     ;

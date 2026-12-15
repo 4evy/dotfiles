@@ -14,12 +14,8 @@
 let
   # The repository formats Python separately from the writer's 79-column check
   writerOptions.flakeIgnore = [ "E501" ];
-  updateFlakeInputs =
-    writers.writePython3Bin "update-flake-inputs" writerOptions
-      ./update-flake-inputs.py;
-  updateBinaryPins =
-    writers.writePython3Bin "update-binary-pins" writerOptions
-      ../../packages/update-binary-pins.py;
+  updateFlakeInputs = writers.writePython3Bin "update-flake-inputs" writerOptions ./inputs.py;
+  updateBinaryPins = writers.writePython3Bin "update-binary-pins" writerOptions ./pins.py;
 
   /**
     Package the updater for a binary pin owned by this repository
@@ -128,7 +124,7 @@ in
       bun install --ignore-scripts --lockfile-only
       BUN_NIX_BUN2NIX=${lib.meta.getExe bun2nix} \
         BUN_NIX_NIXFMT=${lib.meta.getExe nixfmt} \
-        ${lib.meta.getExe bash} ${../../tools/bun/generate-nix.sh}
+        ${lib.meta.getExe bash} ${../../../tools/bun/generate-nix.sh}
     '';
   });
 

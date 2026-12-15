@@ -21,7 +21,7 @@ let
   inherit (stdenvNoCC) buildPlatform hostPlatform;
   inherit (hostPlatform) isDarwin isLinux system;
   canExecute = buildPlatform.canExecute hostPlatform;
-  inherit (import ../../lib/nix/update-script.nix { inherit lib; })
+  inherit (import ../../nix/lib/update/script.nix { inherit lib; })
     prefetchHash
     replaceFileFromCommand
     ;
