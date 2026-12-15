@@ -13,17 +13,17 @@ platforms:
   - linux/amd64
 
 stages:
-  - from-file: spectrum/stages/dnf-module.yml
-  - from-file: spectrum/stages/bun-dependencies.yml
-  - from-file: spectrum/stages/workstation.yml
-  - from-file: spectrum/stages/tiling/tiling.yml
-  - from-file: spectrum/stages/kanata-inputs.yml
-  - from-file: spectrum/stages/kanata.yml
-  - from-file: spectrum/stages/files.yml
+  - from-file: stages/dnf-module.yml
+  - from-file: stages/bun-dependencies.yml
+  - from-file: stages/workstation.yml
+  - from-file: stages/tiling.yml
+  - from-file: stages/kanata/inputs.yml
+  - from-file: stages/kanata/kanata.yml
+  - from-file: stages/files.yml
 
 modules:
   # Put immutable, remote-heavy work first. Local source and configuration
   # changes then invalidate only the cheap assembly/finalization tail.
-  - from-file: spectrum/modules/software.yml
-  - from-file: spectrum/modules/local.yml
-  - from-file: spectrum/modules/system.yml
+  - from-file: modules/software.yml
+  - from-file: modules/local.yml
+  - from-file: modules/system.yml

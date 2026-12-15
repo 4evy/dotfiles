@@ -18,7 +18,7 @@ import { alignModuleVersions, biomeSchema } from "./pins.ts";
 
 const chatgptDirectory = "home/files/.local/share/nix/chatgpt";
 const chatgptPackagePath = `${chatgptDirectory}/package.nix`;
-const spectrumSoftwareRecipe = "systems/spectrum/recipes/spectrum/modules/software.yml";
+const spectrumSoftwareRecipe = "systems/spectrum/recipes/modules/software.yml";
 
 const changedPaths = Effect.fn(function* () {
   const paths = yield* output(["git", "diff", "HEAD", "--name-only", "-z"], {

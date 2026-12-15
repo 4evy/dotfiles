@@ -39,7 +39,7 @@ modules:
     dest: /out
 
   - type: copy@v1
-    src: systems/spectrum/recipes/spectrum/sources/system
+    src: systems/spectrum/recipes/sources/system
     dest: /out
 
   - type: copy@v1

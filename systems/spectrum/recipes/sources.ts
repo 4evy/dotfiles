@@ -5,7 +5,7 @@ import { writeJson } from "@dotfiles/core/files";
 import { runMain } from "@dotfiles/core/runtime";
 import { Effect, FileSystem, Schema } from "effect";
 
-const ROOT = resolve(import.meta.dir, "../../../../..");
+const ROOT = resolve(import.meta.dir, "../../..");
 const Base = Schema.Struct({
   "base-image": Schema.String.check(
     Schema.isPattern(/^[a-z0-9.-]+(:[0-9]+)?(\/[a-z0-9._-]+)+$/),
@@ -63,9 +63,7 @@ function patchesPin(lock: typeof Lock.Type): unknown {
 const main = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   yield* requireCommands("nix");
-  const recipe = yield* fs.readFileString(
-    join(ROOT, "systems/spectrum/recipes/spectrum.yml"),
-  );
+  const recipe = yield* fs.readFileString(join(import.meta.dir, "spectrum.yml"));
   const base = yield* Schema.decodeUnknownEffect(Base)(
     yield* Effect.try({
       try: () => Bun.YAML.parse(recipe),
@@ -90,7 +88,7 @@ const main = Effect.gen(function* () {
       new Error(`Invalid Kanata source repository: ${kanata.canonical}`),
     );
   const patches = yield* Schema.decodeUnknownEffect(GitHubPin)(patchesPin(lock));
-  const directory = join(ROOT, "systems/spectrum/recipes/spectrum/sources");
+  const directory = join(import.meta.dir, "sources");
   const rootfs = join(directory, "system");
   yield* fs.makeDirectory(join(rootfs, "etc/nix"), { recursive: true });
   yield* fs.makeDirectory(join(rootfs, "etc/dconf/db/local.d"), {

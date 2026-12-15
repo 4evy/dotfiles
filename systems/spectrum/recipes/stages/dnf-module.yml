@@ -19,9 +19,9 @@ stages:
 
       # Only the main package transaction needs the 1Password launcher
       - type: copy@v1
-        src: systems/spectrum/files/dnf-module/dnf
+        src: systems/spectrum/files/dnf/dnf
         dest: /modules/dnf/dnf
 
       - type: copy@v1
-        src: systems/spectrum/files/dnf
+        src: systems/spectrum/files/dnf/repos
         dest: /modules/config/dnf

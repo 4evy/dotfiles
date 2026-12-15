@@ -63,8 +63,7 @@ tmp/
 
 /.bluebuild-scripts_*
 
-/systems/spectrum/recipes/spectrum/sources/*
-!/systems/spectrum/recipes/spectrum/sources/sources.ts
+/systems/spectrum/recipes/**/sources/
 
 /Sources/
 

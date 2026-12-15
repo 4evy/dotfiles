@@ -4,11 +4,11 @@ name: kanata-inputs
 from: scratch
 modules:
   - type: copy@v1
-    src: systems/spectrum/recipes/spectrum/sources/kanata.json
+    src: systems/spectrum/recipes/sources/kanata.json
     dest: /src/sources.json
 
   - type: copy@v1
-    src: systems/spectrum/recipes/spectrum/sources/patches.json
+    src: systems/spectrum/recipes/sources/patches.json
     dest: /src/patches.json
 
   - type: copy@v1

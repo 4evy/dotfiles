@@ -102,7 +102,7 @@ const findAsset = Effect.fn(function* (repository: string, tag: string, name: st
 
 const releasePins = {
   rustdesk: {
-    path: "systems/spectrum/recipes/spectrum/modules/software.yml",
+    path: "systems/spectrum/recipes/modules/software.yml",
     repository: "rustdesk/rustdesk",
     pattern:
       /https:\/\/github\.com\/rustdesk\/rustdesk\/releases\/download\/([^/\s"]+)\/rustdesk-[^/\s"]+\.rpm/g,

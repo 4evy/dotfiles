@@ -140,9 +140,7 @@
     {
       "customType": "regex",
       "description": "Track pinned Spectrum builder images",
-      "managerFilePatterns": [
-        "/^systems\\/spectrum\\/recipes\\/spectrum\\/stages\\/.*\\.yml$/"
-      ],
+      "managerFilePatterns": ["/^systems\\/spectrum\\/recipes\\/stages\\/.*\\.yml$/"],
       "matchStrings": [
         "from:\\s+(?<depName>[^\\s:@]+(?:/[^\\s:@]+)+):(?<currentValue>[^\\s@]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
       ],
@@ -152,9 +150,7 @@
     {
       "customType": "regex",
       "description": "Track annotated GitHub release assets in the Spectrum recipe",
-      "managerFilePatterns": [
-        "/^systems\\/spectrum\\/recipes\\/spectrum(?:\\.yml|\\/.*\\.yml)$/"
-      ],
+      "managerFilePatterns": ["/^systems\\/spectrum\\/recipes\\/.*\\.yml$/"],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>[^\\s]+)\\s+- https://github\\.com/[^\\s]+/releases/download/v?(?<currentValue>[^/\\s]+)/[^\\s]+"
       ]
@@ -162,9 +158,7 @@
     {
       "customType": "regex",
       "description": "Track pinned BlueBuild module image digests",
-      "managerFilePatterns": [
-        "/^systems\\/spectrum\\/recipes\\/spectrum(?:\\.yml|\\/.*\\.yml)$/"
-      ],
+      "managerFilePatterns": ["/^systems\\/spectrum\\/recipes\\/.*\\.yml$/"],
       "matchStrings": [
         "source:\\s+(?<depName>ghcr\\.io/blue-build/modules/[a-z-]+):(?<currentValue>[^\\s@]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
       ],
@@ -358,7 +352,7 @@
       "data/nix/helium-darwin.json",
       "data/nix/mitos.json",
       "home/theme/palette/palette.json",
-      "systems/spectrum/recipes/spectrum/modules/software.yml",
+      "systems/spectrum/recipes/modules/software.yml",
       "biome.jsonc",
       "packages/**",
       "systems/spectrum/recipes/**/*.yml",

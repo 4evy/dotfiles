@@ -99,7 +99,7 @@ jobs:
       - name: Prepare Sources and Verify Bluefin
         run: |
           bun install --production --frozen-lockfile --ignore-scripts
-          base=$(bun systems/spectrum/recipes/spectrum/sources/sources.ts)
+          base=$(bun systems/spectrum/recipes/sources.ts)
           # Bluefin's image signature uses a key; its build provenance is keyless
           nix run --inputs-from . nixpkgs-unstable#cosign -- verify-attestation \
             --type=slsaprovenance1 \

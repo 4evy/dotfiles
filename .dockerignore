@@ -7,8 +7,8 @@
 !data/rustdesk/options.json
 
 !systems/spectrum/files/**
-!systems/spectrum/recipes/spectrum/sources/system/**
-!systems/spectrum/recipes/spectrum/sources/*.json
+!systems/spectrum/recipes/sources/system/**
+!systems/spectrum/recipes/sources/*.json
 !systems/spectrum/recovery/sshd_config
 
 # BlueBuild extracts embedded build helpers here before building the image
