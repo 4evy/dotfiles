@@ -18,7 +18,7 @@ let
           (_: pyPrev: {
             # Serialize X11 request/reply pairs so concurrent calls cannot steal replies
             i3ipc = pyPrev.i3ipc.overridePythonAttrs (old: {
-              patches = (old.patches or [ ]) ++ [ ./i3ipc/i3ipc.patch ];
+              patches = (old.patches or [ ]) ++ [ ./i3ipc.patch ];
               passthru = (old.passthru or { }) // {
                 inherit (sourcePin) updateScript;
               };

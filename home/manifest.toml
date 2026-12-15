@@ -389,9 +389,9 @@ systems = ["darwin"]
 
 [[hooks]]
 name = "toshy.sh"
-command = ["bun", "@REPOSITORY@/tools/setup/toshy.ts"]
+command = ["@REPOSITORY@/tools/setup/toshy/toshy.sh"]
 inputs = [
-  "tools/setup/toshy.ts",
+  "tools/setup/toshy",
   "packages/toshy/user",
   "home/files/.config/systemd/user/toshy-config.service.d",
   "systems/spectrum/files/system/usr/lib/systemd/user/toshy-kanata-device.path",
