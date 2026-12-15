@@ -1,0 +1,52 @@
+---
+name: Darwin Binaries
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - .github/workflows/darwin-binaries.yaml
+      - .github/actions/setup/nix/**
+      - flake.nix
+      - flake.lock
+      - nix/flake/**
+      - nix/overlays/**
+      - tools/setup/darwin/binaries.sh
+  workflow_dispatch: null
+
+permissions: {}
+
+jobs:
+  binaries:
+    runs-on: macos-26
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write # sign the archive with the workflow identity
+      attestations: write # publish build provenance
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set Up Nix
+        uses: ./.github/actions/setup/nix # zizmor: ignore[self-repository]
+
+      - name: Build Patched Tools
+        id: archive
+        run: tools/setup/darwin/binaries.sh pack
+
+      - name: Attest the Binary Archive
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/${{ steps.archive.outputs.name }}.gz
+
+      - name: Upload the Binary Archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.archive.outputs.name }}
+          path: ${{ runner.temp }}/${{ steps.archive.outputs.name }}.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30

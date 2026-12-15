@@ -21,6 +21,9 @@ in
       patchStackSources = inputs.patches.stackSources;
       lib = {
         aiCache = inputs.ai.lib.binaryCache;
+        darwinBinaries = {
+          inherit (inputs.self.packages.aarch64-darwin) jj-patched kanata-with-cmd tweezle;
+        };
         /**
           Render AI configurations using the followed input and host metadata
 
