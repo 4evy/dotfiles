@@ -52,7 +52,7 @@ runMain(
       { cwd: root },
     );
     // Stage the native home tree so workspace metadata cannot become a target
-    const sources = new Map<string, string>();
+    const sources = new Set<string>();
     for (const file of discovery.split("\0")) {
       if (!file.startsWith(DEPLOYED_SOURCE_PREFIX)) continue;
       const extension = extname(file);
@@ -63,7 +63,7 @@ runMain(
         return yield* Effect.fail(new Error(`Duplicate staged path: ${target}`));
       const original = join(root, file);
       if (!(yield* fs.exists(original))) continue;
-      sources.set(target, file);
+      sources.add(target);
       yield* stageSource(original, join(staging, target));
     }
     yield* fs.writeFileString(
@@ -72,7 +72,7 @@ runMain(
         extends: join(root, "home/tsconfig.json"),
         include: [],
         files: sources
-          .keys()
+          .values()
           .filter((path) => scriptExtensions[extname(path)])
           .toArray(),
       }),
@@ -98,9 +98,8 @@ runMain(
       },
     );
     process.stdout.write(
-      compiler.stdout.replace(/^(.+?)(\(\d+,\d+\):)/gm, (line, file, location) => {
-        const source = sources.get(file);
-        return source === undefined ? line : `${source}${location}`;
+      compiler.stdout.replace(/^(.+?)\(\d+,\d+\):/gm, (line, file) => {
+        return sources.has(file) ? `${DEPLOYED_SOURCE_PREFIX}${line}` : line;
       }),
     );
     process.exitCode = compiler.code;
