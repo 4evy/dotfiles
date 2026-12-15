@@ -1,16 +1,15 @@
 {
   config,
   inputs,
-  moduleLocation,
   ...
 }:
 {
   _class = "flake";
 
+  imports = [ inputs.darwin.flakeModules.default ];
+
   flake = {
     darwin.modules.default = {
-      _class = "darwin";
-      _file = "${toString moduleLocation}#darwin.modules.default";
       imports = [
         ../../systems/modules/darwin
         inputs.ai.darwinModules.default

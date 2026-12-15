@@ -124,11 +124,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797169660,
-        "narHash": "sha256-qjs+P6GSRALYTZKeqCBgKHjTCP+hC086Fhd3/lbyPv0=",
+        "lastModified": 1797170100,
+        "narHash": "sha256-djyvVjaQmK+AfRc+zzPQjRlXzDSceP7bhfRXEWFU0E0=",
         "owner": "4evy",
         "repo": "ndw",
-        "rev": "65bad65f558a96c93d17f2c8982b82a41c9e56df",
+        "rev": "aa99dccf8a98a39caaadf1d4cff75e1f6ccefca3",
         "type": "github"
       },
       "original": {

@@ -74,20 +74,10 @@ in
       inherit (inputs.hjem.packages.${stdenv.hostPlatform.system}) hjem;
       inherit (inputs.self.packages.aarch64-darwin) dotfiles-nix-tools dotfiles-workstation;
     };
-    files.shells = {
-      known.macOS = true;
-      text = ''
-        /bin/bash
-        /bin/csh
-        /bin/dash
-        /bin/ksh
-        /bin/sh
-        /bin/tcsh
-        /bin/zsh
-        /opt/homebrew/bin/bash
-        /opt/homebrew/bin/zsh
-      '';
-    };
+    shells = [
+      "/opt/homebrew/bin/bash"
+      "/opt/homebrew/bin/zsh"
+    ];
   };
 
   # Homebrew keeps ownership of its installed daemon and mutable state

@@ -8,12 +8,11 @@ let
   inherit (pkgs) dotfiles-typescript-tools;
   permissionsHelper = lib.meta.getExe' dotfiles-typescript-tools "dotfiles-permissions";
   farstepPackage =
-    config.launchd.user.agents.farstep-desktop.serviceConfig.EnvironmentVariables.FARSTEP_PACKAGE_PATH
-      or null;
+    config.launchd.agents.farstep-desktop.config.EnvironmentVariables.FARSTEP_PACKAGE_PATH or null;
   farstepEnv = lib.strings.optionalString (
     farstepPackage != null
   ) "DOTFILES_FARSTEP_PACKAGE=${lib.strings.escapeShellArg farstepPackage} ";
-  arctisExecutable = lib.lists.head config.launchd.user.agents.arctis-volume-keys.config.ProgramArguments;
+  arctisExecutable = lib.lists.head config.launchd.agents.arctis-volume-keys.config.ProgramArguments;
 in
 {
   environment.system.packages = [ dotfiles-typescript-tools ];

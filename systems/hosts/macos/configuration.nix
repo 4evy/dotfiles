@@ -97,6 +97,8 @@ in
   };
 
   programs = {
+    nh.darwinFlake = "${primaryHome}/Developer/dotfiles#evy";
+
     codex = {
       settings.mcp_servers = localCodexServers;
       profiles = {

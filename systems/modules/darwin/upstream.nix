@@ -31,8 +31,7 @@
       }
     ];
     # Preserve upstream mkDefault/mkForce priorities across this bridge
-    programs.zsh.env.extra = lib.modules.mkAliasAndWrapDefsWithPriority lib.trivial.id options.environment.extraInit;
-    programs.bash.bashrc.extra = lib.modules.mkAliasAndWrapDefsWithPriority lib.trivial.id options.environment.extraInit;
+    environment.shellInit = lib.modules.mkAliasAndWrapDefsWithPriority lib.trivial.id options.environment.extraInit;
     # Reject AI file conflicts before any system activation steps run
     system.activation.steps.legacy-users.checks = lib.modules.mkIf config.programs.ai.user.enable (
       lib.darwin.shell.asUser config.system.primary.user [
