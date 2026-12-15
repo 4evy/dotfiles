@@ -7,7 +7,7 @@ import { download } from "@dotfiles/core/http";
 import { runMain } from "@dotfiles/core/runtime";
 import { runParser } from "@optique/core/facade";
 import { constant } from "@optique/core/primitives";
-import { Effect, FileSystem, Schema } from "effect";
+import { Console, Effect, FileSystem, Schema } from "effect";
 
 const macOS = process.platform === "darwin";
 const AVATAR_SIZE_PX = 256;
@@ -26,6 +26,16 @@ const PrivateConfigSchema = Schema.Struct({
 });
 
 const avatar = Effect.fn("heliumAvatar")(function* (profile: string, cache: string) {
+  const bytes = yield* download(
+    `https://avatars.githubusercontent.com/4evy?s=${AVATAR_SIZE_PX}`,
+    (response) => response.arrayBuffer,
+  ).pipe(
+    Effect.catch((error) =>
+      Console.warn(`Skipping Helium avatar update: ${error.message}`),
+    ),
+  );
+  if (!bytes) return;
+
   const fs = yield* FileSystem.FileSystem;
   const temporary = yield* fs.makeTempDirectoryScoped({
     directory: cache,
@@ -33,10 +43,6 @@ const avatar = Effect.fn("heliumAvatar")(function* (profile: string, cache: stri
   });
   const original = join(temporary, "avatar");
   const png = join(temporary, "avatar.png");
-  const bytes = yield* download(
-    `https://github.com/4evy.png?size=${AVATAR_SIZE_PX}`,
-    (response) => response.arrayBuffer,
-  );
   yield* fs.writeFile(original, new Uint8Array(bytes));
   yield* run(
     [
