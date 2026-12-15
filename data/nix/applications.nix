@@ -6,8 +6,4 @@
     helium = true;
     zed = true;
   };
-
-  # null builds all supported Mitos grammars; [] builds none
-  # For example: [ "bash" "nix" "rust" "typescript" ]
-  mitosGrammars = null;
 }

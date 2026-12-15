@@ -45,7 +45,6 @@ let
     pkgs = final;
   };
   heliumPin = lib.trivial.importJSON ../../data/nix/helium-darwin.json;
-  inherit (import ../../data/nix/applications.nix) mitosGrammars;
   heliumDarwin = upstreamHelium.overrideAttrs (
     finalAttrs: old: {
       inherit (heliumPin) version;
@@ -159,65 +158,7 @@ in
           inherit (helium-browser) updateScript;
         };
       });
-  mitos = withInputs [ "source-mitos" ] (
-    (callPackage (inputs.source-mitos + "/default.nix") {
-      gitRev = inputs.source-mitos.rev;
-      grammarOverlays = lib.lists.optionals stdenv.hostPlatform.isLinux [
-        # Match Nixpkgs' strict-aliasing workaround for the Haskell grammar on GCC 16
-        (
-          _grammarFinal: grammarPrev:
-          let
-            inherit (grammarPrev) haskell;
-          in
-          lib.attrsets.optionalAttrs (grammarPrev ? haskell) {
-            haskell = haskell.overrideAttrs (old: {
-              env = (old.env or { }) // {
-                NIX_CFLAGS_COMPILE = (old.env.NIX_CFLAGS_COMPILE or "") + " -fno-strict-aliasing";
-              };
-              passthru = (old.passthru or { }) // {
-                updateScript = dotfilesPackageUpdaters.flakeInputs [ "source-mitos" ];
-              };
-            });
-          }
-        )
-      ];
-      /**
-        Build the selected grammars, excluding sources that reject public fetches.
-
-        # Inputs
-
-        `grammar`: Upstream grammar descriptor with a `name`.
-
-        # Type
-
-        `includeGrammarIf :: { name :: String; ... } -> Bool`
-
-        # Examples
-
-        ```nix
-        includeGrammarIf { name = "lpf"; }
-        => false
-        ```
-      */
-      includeGrammarIf =
-        grammar:
-        (mitosGrammars == null || lib.lists.elem grammar.name mitosGrammars)
-        && !(lib.lists.elem grammar.name [
-          "lpf"
-          "blueprint"
-          "t32"
-          "rpmspec"
-          "nginx"
-          "debian"
-        ]);
-    }).overrideAttrs
-      (old: {
-        postInstall = (old.postInstall or "") + ''
-          ln -s ms "$out/bin/hx"
-          ln -s ms "$out/bin/mi"
-        '';
-      })
-  );
+  mitos = callPackage ../../packages/mitos/package.nix { };
   nixcord-discord = hostGraphics (withInputs [ "nixcord" ] nixcord.finalPackage.discord) [ ];
   discord-phoenix-sunbird = hostGraphics (withInputs [ "nixcord" ] nixcord.finalPackage.phoenix) [ ];
   equicord-settings = withInputs [ "nixcord" ] (linkFarm "equicord-settings" nixcord.equicord);

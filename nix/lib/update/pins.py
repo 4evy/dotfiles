@@ -36,7 +36,7 @@ def write_pin(path, updated):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("package", choices=["bun", "helium-darwin"])
+    parser.add_argument("package", choices=["bun", "helium-darwin", "mitos"])
     parser.add_argument("--version")
     args = parser.parse_args()
 
@@ -54,6 +54,15 @@ def main():
                 platform: f"{archive}.zip"
                 for platform, archive, _ in csv.reader(source, BunAssetTSV)
             }
+    elif args.package == "mitos":
+        path = Path("data/nix/mitos.json")
+        repository, prefix = "mitos-editor/mitos", ""
+        pin = json.loads(path.read_text())
+        current = pin["version"]
+        assets = {
+            platform: f"mitos-{{version}}-{asset['target']}.tar.xz"
+            for platform, asset in pin["assets"].items()
+        }
     else:
         path = Path("data/nix/helium-darwin.json")
         repository, prefix = "imputnet/helium-macos", ""
@@ -61,13 +70,23 @@ def main():
         current = pin["version"]
         assets = {"aarch64-darwin": pin["asset"]}
     version = current if args.version == "skip" else args.version
-    endpoint = "latest" if version is None else f"tags/{prefix}{version}"
+    if version is None and args.package == "mitos":
+        # GitHub's latest endpoint excludes nightly prereleases
+        endpoint = ""
+    else:
+        endpoint = "/latest" if version is None else f"/tags/{prefix}{version}"
     release = json.loads(
         subprocess.check_output(
-            ["gh", "api", f"repos/{repository}/releases/{endpoint}"],
+            ["gh", "api", f"repos/{repository}/releases{endpoint}"],
             env=environment,
         )
     )
+    if not endpoint:
+        release = next(
+            item
+            for item in release
+            if not item["draft"] and item["tag_name"].startswith("nightly-")
+        )
     tag = release["tag_name"]
     if not tag.startswith(prefix):
         raise ValueError(f"Unexpected release tag: {tag}")
@@ -75,7 +94,12 @@ def main():
         version = tag.removeprefix(prefix)
     elif tag != f"{prefix}{version}":
         raise ValueError(f"Release tag does not match selected version: {tag}")
-    if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", version):
+    pattern = (
+        r"nightly-\d{4}-\d{2}-\d{2}-[a-f0-9]{12}"
+        if args.package == "mitos"
+        else r"[0-9]+(?:\.[0-9]+)+"
+    )
+    if not re.fullmatch(pattern, version):
         raise ValueError(f"Unexpected binary release version: {version}")
 
     hashes = {}
@@ -124,7 +148,30 @@ def main():
         )
     else:
         pin["version"] = version
-        pin["hash"] = "sha256-" + base64.b64encode(hashes["aarch64-darwin"]).decode()
+        for platform, digest in hashes.items():
+            asset = pin["assets"][platform] if args.package == "mitos" else pin
+            asset["hash"] = "sha256-" + base64.b64encode(digest).decode()
+        if args.package == "mitos":
+            # The nightly archives omit the Linux desktop files
+            desktop = {}
+            for name in (
+                "contrib/Mitos.desktop",
+                "contrib/Mitos.appdata.xml",
+                "book/theme/favicon.svg",
+            ):
+                content = subprocess.check_output(
+                    [
+                        "gh",
+                        "api",
+                        "-H",
+                        "Accept: application/vnd.github.raw+json",
+                        f"repos/{repository}/contents/{name}?ref={tag}",
+                    ],
+                    env=environment,
+                )
+                digest = hashlib.sha256(content).digest()
+                desktop[name] = "sha256-" + base64.b64encode(digest).decode()
+            pin["desktop"] = desktop
         write_pin(path, json.dumps(pin, indent=2) + "\n")
 
 

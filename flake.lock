@@ -610,7 +610,6 @@
         "source-karabiner-vhid-package": "source-karabiner-vhid-package",
         "source-kmscon": "source-kmscon",
         "source-libtsm": "source-libtsm",
-        "source-mitos": "source-mitos",
         "source-nix-gl-host": "source-nix-gl-host",
         "source-noto-color-emoji": "source-noto-color-emoji",
         "source-oh-my-bash": "source-oh-my-bash",
@@ -806,22 +805,6 @@
         "owner": "kmscon",
         "ref": "main",
         "repo": "libtsm",
-        "type": "github"
-      }
-    },
-    "source-mitos": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1797168412,
-        "narHash": "sha256-TGnfI7PFASFftALMkmq7UViUJvd7XSsMMhj7bNg/e14=",
-        "owner": "mitos-editor",
-        "repo": "mitos",
-        "rev": "975691b1463764751eba621be109e6ee88b79351",
-        "type": "github"
-      },
-      "original": {
-        "owner": "mitos-editor",
-        "repo": "mitos",
         "type": "github"
       }
     },

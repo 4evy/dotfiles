@@ -22,6 +22,7 @@
     in
     {
       packages = {
+        update-mitos = dotfilesPackageUpdaters.binaryPinPackage "mitos";
         update-bun = dotfilesPackageUpdaters.binaryPinPackage "bun";
         update-helium-darwin = dotfilesPackageUpdaters.binaryPinPackage "helium-darwin";
         inherit (pkgs)
@@ -49,11 +50,11 @@
                 "eupkgs"
                 "ai"
                 "source-jj"
-                "source-mitos"
                 "patches"
                 "tweezle"
                 "nixcord"
               ])
+              (dotfilesPackageUpdaters.binaryPin "mitos")
               dotfilesPackageUpdaters.localWorkspace
             ]
             ++ lib.lists.optionals isDarwin [

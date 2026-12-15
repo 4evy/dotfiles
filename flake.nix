@@ -158,11 +158,6 @@
       url = "github:4evy/jj/patches";
     };
 
-    source-mitos = {
-      flake = false;
-      url = "github:mitos-editor/mitos";
-    };
-
     source-karabiner-vhid-package = {
       flake = false;
       # Upstream's tagged copy avoids the unreliable release download route

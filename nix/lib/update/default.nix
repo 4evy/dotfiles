@@ -21,7 +21,7 @@ let
     Package the updater for a binary pin owned by this repository
 
     # Inputs
-    `name`: binary pin name, either `"bun"` or `"helium-darwin"`
+    `name`: binary pin name, such as `"bun"`, `"mitos"` or `"helium-darwin"`
 
     # Type
     `binaryPinPackage :: String -> Derivation`

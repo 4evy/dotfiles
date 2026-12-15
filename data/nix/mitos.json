@@ -1,0 +1,18 @@
+{
+  "version": "nightly-2026-12-13-975691b14637",
+  "assets": {
+    "aarch64-darwin": {
+      "target": "aarch64-macos",
+      "hash": "sha256-CV/4xCkjI9KuZgwhkcIHC7OEGrZLlLrH5E6zHgPewgM="
+    },
+    "x86_64-linux": {
+      "target": "x86_64-linux",
+      "hash": "sha256-yFwacBporrebV16G5q2KYru3xSQud2qsgHXMrr/DWlw="
+    }
+  },
+  "desktop": {
+    "contrib/Mitos.desktop": "sha256-+5ZnQ2fcKyVX6HgbKxWnJNtoCinI7LFbV9wX6MwF+TI=",
+    "contrib/Mitos.appdata.xml": "sha256-edhriUunXh/VltioQgA7cM/gaxk0/dCK5vWXHvkAOS0=",
+    "book/theme/favicon.svg": "sha256-scaACUxLiszqOcaofKZEG/5aHH6uzpQFum1Mg6eyesQ="
+  }
+}

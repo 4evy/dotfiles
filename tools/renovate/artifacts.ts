@@ -52,14 +52,14 @@ const updatePins = Effect.fn(function* (changed: Set<string>) {
           capture: true,
         }),
     })),
-    {
-      input: "data/nix/helium-darwin.json",
+    ...["helium-darwin", "mitos"].map((name) => ({
+      input: `data/nix/${name}.json`,
       update: () =>
-        run(["nix", "run", ".#update-helium-darwin", "--", "--version=skip"], {
+        run(["nix", "run", `.#update-${name}`, "--", "--version=skip"], {
           cwd: root,
           capture: true,
         }),
-    },
+    })),
     {
       input: ".github/actions/setup/check/tools/action.yaml",
       update: updateMise,

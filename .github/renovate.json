@@ -98,6 +98,17 @@
     },
     {
       "customType": "regex",
+      "description": "Track Mitos nightly release binaries",
+      "managerFilePatterns": ["/^data/nix/mitos\\.json$/"],
+      "matchStrings": [
+        "\"version\":\\s*\"(?<currentValue>nightly-\\d{4}-\\d{2}-\\d{2}-[a-f0-9]{12})\""
+      ],
+      "depNameTemplate": "mitos-editor/mitos",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "regex:^nightly-(?<major>\\d{4})-(?<minor>\\d{2})-(?<patch>\\d{2})-[a-f0-9]{12}$"
+    },
+    {
+      "customType": "regex",
       "description": "Track the Darwin Helium release override",
       "managerFilePatterns": ["/^data/nix/helium-darwin\\.json$/"],
       "matchStrings": ["\"version\":\\s*\"(?<currentValue>[0-9.]+)\""],
@@ -281,6 +292,10 @@
       "enabled": false
     },
     {
+      "matchPackageNames": ["mitos-editor/mitos"],
+      "ignoreUnstable": false
+    },
+    {
       "description": "Track nightly digests even when their published version is unchanged",
       "matchDatasources": [
         "custom.rex-server",
@@ -341,6 +356,7 @@
       "data/homebrew/installer.json",
       "data/nix/bun-assets.tsv",
       "data/nix/helium-darwin.json",
+      "data/nix/mitos.json",
       "home/theme/palette/palette.json",
       "systems/spectrum/recipes/spectrum/modules/software.yml",
       "biome.jsonc",
