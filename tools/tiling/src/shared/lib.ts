@@ -1,6 +1,6 @@
 import bindings from "@dotfiles/tiling/bindings" with { type: "json" };
-import type { NonEmptyArray } from "effect/Array";
 import presets from "../../presets.json" with { type: "json" };
+import type { geometry, policy } from "./schema.js";
 
 const CYCLE_RESET_AFTER_MS = 900;
 const singleCell = [1, 1] as const;
@@ -17,18 +17,9 @@ export type Size = {
   height: number;
 };
 
-export type BindingName = keyof typeof bindings;
-
-export type Binding = {
-  kde: { title: string; accelerator: string };
-  gnome: { summary: string; accelerator: string };
-} & (
-  | { action: "cycle"; presets: NonEmptyArray<LayoutPreset> }
-  | { action: "maximize"; presets: [] }
-);
-
-// Both bundle builds validate this JSON contract with Effect Schema
-export const BINDINGS = bindings as Record<BindingName, Binding>;
+// Both builds validate the JSON before bundling. Keep Effect out of QJSEngine
+export type BindingName = keyof typeof policy.Type;
+export const BINDINGS = bindings as unknown as typeof policy.Type;
 export const BINDING_NAMES = Object.keys(BINDINGS) as BindingName[];
 
 export type CycleState = {
@@ -37,23 +28,10 @@ export type CycleState = {
   lastUsed: number;
 };
 
-type Anchor = "start" | "center" | "end";
-type Layout = { anchor: readonly [horizontal: Anchor, vertical: Anchor] } & (
-  | { kind: "center" }
-  | { kind: "inset"; basisPoints: number }
-  | {
-      kind: "grid";
-      grid: readonly [columns: number, rows: number];
-      cell: readonly [column: number, row: number];
-      span?: readonly [columns: number, rows: number];
-    }
-);
-
+type Layout = (typeof geometry.Type)[string];
+type Anchor = Layout["anchor"][number];
 export type LayoutPreset = keyof typeof presets;
-// Both bundle builds validate the geometry before emitting platform code
 const LAYOUT_PRESETS = presets as unknown as Record<LayoutPreset, Layout>;
-
-export const LAYOUT_PRESET_NAMES = Object.keys(LAYOUT_PRESETS) as LayoutPreset[];
 
 export function createCycleState(): CycleState {
   return {

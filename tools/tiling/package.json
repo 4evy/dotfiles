@@ -11,8 +11,8 @@
   },
   "scripts": {
     "build": "bun run typecheck && bun run build:gnome && bun run build:kde",
-    "build:gnome": "bun run scripts/gnome/schema/generate.ts && bun build src/gnome/extension.ts --format=esm --target=browser --minify --external='gi://*' --external='resource:///*' --outfile=dist/gnome/extension.js",
-    "build:kde": "bun run scripts/gnome/schema/generate.ts --check && bun build src/kde/main.ts --format=iife --target=browser --minify --outfile=dist/kde/contents/code/main.js",
+    "build:gnome": "bun run scripts/schema.ts && bun build src/gnome/extension.ts --format=esm --target=browser --minify --external='gi://*' --external='resource:///*' --outfile=dist/gnome/extension.js",
+    "build:kde": "bun run scripts/schema.ts --check && bun build src/kde/main.ts --format=iife --target=browser --minify --outfile=dist/kde/contents/code/main.js",
     "check": "bun run check:fallow && bun run build",
     "check:fallow": "bun run fallow audit --format compact --quiet --gate all",
     "typecheck": "bun run tsc --noEmit -p tsconfig.json && bun run tsc --noEmit -p scripts/tsconfig.json"
