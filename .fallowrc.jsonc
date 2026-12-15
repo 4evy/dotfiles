@@ -1,5 +1,7 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
+  // Gate on code complexity, not estimated coverage
+  "health": { "maxCrap": 0 },
   "entry": [
     "tools/{setup,renovate}/**/*.ts",
     "tools/workstation/src/cli.ts",

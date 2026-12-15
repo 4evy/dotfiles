@@ -25,13 +25,13 @@
     ],
     "catalog": {
       "@types/bun": "1.4.5",
-      "typescript": "7.2.0-dev.20261211.1"
+      "typescript": "7.2.0-dev.20261214.1"
     }
   },
   "scripts": {
     "check": "bun run check:biome && bun run check:fallow && bun run tsc -p tsconfig.json && bun run --sequential --workspaces check",
     "check:biome": "bun run biome check .",
-    "check:fallow": "bun run fallow dead-code --type-aware && bun run fallow health --complexity --max-crap 0 && bun run fallow dupes --fail-on-issues",
+    "check:fallow": "bun run fallow dead-code --type-aware && bun run fallow health --complexity && bun run fallow dupes --fail-on-issues",
     "format": "just dev fmt",
     "lint": "bun run biome lint .",
     "lint:fix": "bun run biome lint --write .",
@@ -39,14 +39,14 @@
     "typecheck": "bun run tsc -p tsconfig.json && bun run --sequential --workspaces typecheck"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.11",
     "@catppuccin/palette": "1.8.0",
     "@oh-my-pi/pi-coding-agent": "19.6.0",
     "@types/bun": "catalog:",
     "@types/culori": "4.0.1",
     "culori": "4.0.2",
-    "fallow": "3.57.0",
-    "fallow-type-aware": "3.57.0",
+    "fallow": "3.58.0",
+    "fallow-type-aware": "3.58.0",
     "typescript": "catalog:"
   },
   "dependencies": {
