@@ -101,7 +101,11 @@
         dotfiles-nix-tools = buildEnv {
           name = "dotfiles-nix-tools";
           passthru.updateScript = dotfilesPackageUpdaters.flakeInputs (
-            [ "nixpkgs" ] ++ lib.lists.optionals isDarwin [ "raycast" ]
+            [ "nixpkgs" ]
+            ++ lib.lists.optionals isDarwin [
+              "nixpkgs-unstable"
+              "raycast"
+            ]
           );
           paths =
             lib.attrsets.attrValues {

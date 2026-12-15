@@ -238,7 +238,8 @@
     };
 
     raycast = {
-      inputs.nixpkgs.follows = "nixpkgs";
+      # The new Raycast DMG needs the APFS unpacker from unstable-small
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
       url = "github:4evy/raycast";
     };
 
