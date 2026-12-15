@@ -25,7 +25,7 @@ const PrivateConfigSchema = Schema.Struct({
   ),
 });
 
-const avatar = Effect.fn("heliumAvatar")(function* (profile: string, cache: string) {
+const avatar = Effect.fn("heliumAvatar")(function* (profile: string) {
   const bytes = yield* download(
     `https://avatars.githubusercontent.com/4evy?s=${AVATAR_SIZE_PX}`,
     (response) => response.arrayBuffer,
@@ -37,10 +37,7 @@ const avatar = Effect.fn("heliumAvatar")(function* (profile: string, cache: stri
   if (!bytes) return;
 
   const fs = yield* FileSystem.FileSystem;
-  const temporary = yield* fs.makeTempDirectoryScoped({
-    directory: cache,
-    prefix: "avatar.",
-  });
+  const temporary = yield* fs.makeTempDirectoryScoped({ prefix: "avatar." });
   const original = join(temporary, "avatar");
   const png = join(temporary, "avatar.png");
   yield* fs.writeFile(original, new Uint8Array(bytes));
@@ -123,7 +120,6 @@ const prepareProfile = Effect.fn("heliumPrepareProfile")(function* (
   config: (typeof WrapperConfigSchema.Type)["browser"],
   platform: string,
   variables: Record<string, string>,
-  cache: string,
 ) {
   const fs = yield* FileSystem.FileSystem;
   let profile = config.paths[platform]?.profile_dir;
@@ -132,7 +128,7 @@ const prepareProfile = Effect.fn("heliumPrepareProfile")(function* (
   for (const [key, value] of Object.entries(variables))
     profile = profile.replaceAll(`\${${key}}`, value);
   yield* fs.makeDirectory(profile, { recursive: true });
-  yield* avatar(profile, cache);
+  yield* avatar(profile);
 });
 
 export const helium = Effect.fn("helium")(function* () {
@@ -148,13 +144,21 @@ export const helium = Effect.fn("helium")(function* () {
     data_home: process.env.XDG_DATA_HOME || join(home, ".local/share"),
   };
   const applyProfile = yield* profileAvailable();
-  const cache = join(
-    process.env.XDG_CACHE_HOME ?? join(home, ".cache"),
+  const installDir = join(variables.data_home, "dotfiles/helium");
+  // Tweezle needs its previous ownership record to update existing definitions
+  const ledger = "extensions/external-definitions.json";
+  const previous = join(
+    process.env.XDG_CACHE_HOME || join(home, ".cache"),
     "dotfiles/helium",
+    ledger,
   );
-  yield* fs.makeDirectory(cache, { recursive: true });
+  const current = join(installDir, ledger);
+  if (!(yield* fs.exists(current)) && (yield* fs.exists(previous))) {
+    yield* fs.makeDirectory(join(installDir, "extensions"), { recursive: true });
+    yield* fs.copyFile(previous, current);
+  }
   if (applyProfile) {
-    yield* prepareProfile(config, platform, variables, cache);
+    yield* prepareProfile(config, platform, variables);
   } else {
     // Launcher updates are safe while Chromium owns its profile
     console.log("Helium is running, refreshing launchers without profile changes");
@@ -168,7 +172,7 @@ export const helium = Effect.fn("helium")(function* () {
       "--platform",
       platform,
       "--install-dir",
-      cache,
+      installDir,
       "--bin-dir",
       join(home, ".local/bin"),
       ...(applyProfile ? ["--input", "-"] : ["--no-profile"]),
