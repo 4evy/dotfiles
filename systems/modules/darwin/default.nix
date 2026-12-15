@@ -47,6 +47,19 @@ in
   '';
 
   users.users.${config.system.primary.user}.shell = "/opt/homebrew/bin/zsh";
+  launchd.agents.dotfiles-clean.config = {
+    Label = "dev.4evy.dotfiles-clean";
+    ProgramArguments = [
+      "/opt/homebrew/bin/uv"
+      "run"
+      "--offline"
+      "--no-project"
+      "${../../../tools/setup/darwin/clean.py}"
+      "--apply"
+    ];
+    StartInterval = 86400;
+    ProcessType = "Background";
+  };
   programs = {
     nh = {
       enable = true;
