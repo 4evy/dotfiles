@@ -163,12 +163,12 @@ ublock_assets = true
 
 [extension_settings]
 files = [
-  "settings/twitter/control/settings.json",
-  "settings/youtube/enhancer/settings.json",
-  "settings/twitter/minimal/settings.json",
-  "settings/github/refined/settings.json",
-  "settings/ublock/origin/settings.json",
-  "settings/ublock/origin/helium.json",
+  "settings/twitter/control.json",
+  "settings/youtube-enhancer.json",
+  "settings/twitter/minimal.json",
+  "settings/refined-github.json",
+  "settings/ublock/origin.json",
+  "settings/ublock/helium.json",
 ]
 
 [extensions]
