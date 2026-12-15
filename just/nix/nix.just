@@ -19,7 +19,7 @@ update *inputs: (_doctor 'nix')
 [group('dev')]
 [macos]
 cache-darwin:
-    /bin/bash tools/setup/cache-darwin.sh
+    /bin/bash tools/setup/darwin/cache.sh
 
 # Install Nix and activate the Linux user environment through Hjem
 [default]

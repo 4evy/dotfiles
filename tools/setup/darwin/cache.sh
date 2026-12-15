@@ -9,13 +9,12 @@ roots=()
 closure=$("$nix" path-info -r /run/current-system)
 while IFS= read -r path; do
 	name=${path#/nix/store/*-}
-	if [[ $name =~ ^(ghidra|mitos|z3)-[0-9]+(\.[0-9]+)+$ ||
-		$name =~ ^(jujutsu|jj-patched)-[0-9] ]]; then
+	if [[ $name =~ ^(ghidra-native|ghidra-bsim-lshvector|z3|jujutsu|jj-patched|kanata-patched|tweezle)-[0-9] ]]; then
 		roots+=("$path")
 	fi
 done <<<"$closure"
 if ((${#roots[@]} == 0)); then
-	echo 'No Ghidra, Z3, Mitos or patched jj output in the active system' >&2
+	echo 'No native tool outputs in the active system' >&2
 	exit 1
 fi
 
@@ -33,8 +32,13 @@ sudo /bin/sh -eu -c '
 ' _ "$nix" "$keys"
 url=file://$cache
 public=$(sudo /bin/sh -ec 'exec "$1" key convert-secret-to-public < "$2/signing-key"' _ "$nix" "$keys")
-sudo "$nix" copy --to "$url?compression=zstd&secret-key=$keys/signing-key" "${roots[@]}"
-"$nix" store verify --store "$url" --trusted-public-keys "$public" --sigs-needed 1 "${roots[@]}"
+# Replace only generated cache files after verifying the new generation
+stage=$(sudo /usr/bin/mktemp -d "$cache/stage.XXXXXX")
+trap 'sudo /usr/bin/find "$stage" -depth -delete' EXIT
+sudo "$nix" copy --to "file://$stage?compression=zstd&secret-key=$keys/signing-key" "${roots[@]}"
+sudo "$nix" store verify --store "file://$stage" --trusted-public-keys "$public" --sigs-needed 1 "${roots[@]}"
+sudo /usr/bin/rsync -r --delete-after --include='/nar/' --include='/nar/*.nar.zst' \
+	--include='/*.narinfo' --include='/nix-cache-info' --exclude='*' "$stage/" "$cache/"
 
 # Install trust only after Nix validates the cached NARs and signatures
 printf 'extra-substituters = %s\nextra-trusted-public-keys = %s\n' "$url" "$public" |
