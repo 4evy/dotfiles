@@ -7,5 +7,7 @@ After=sshd-keygen.target
 [Service]
 # Use OpenSSH for user-owned Unix forwarding sockets until Tailscale fixes
 # https://github.com/tailscale/tailscale/issues/21098
-ExecStart=/usr/sbin/sshd -i -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no -o PermitRootLogin=no -o AllowUsers=evy -o "AuthorizedKeysFile /etc/ssh/authorized_keys/%%u .ssh/authorized_keys"
+# SELinux blocks sshd-session from reading /var/home on the way to
+# ~/.ssh/agent. Let sshd create a private directory per connection in /tmp
+ExecStart=/usr/sbin/sshd -i -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no -o PermitRootLogin=no -o AllowUsers=evy -o "AuthorizedKeysFile /etc/ssh/authorized_keys/%%u .ssh/authorized_keys" -o AgentSocketPath=shared:/tmp
 StandardInput=socket
