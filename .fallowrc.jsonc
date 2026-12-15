@@ -9,7 +9,7 @@
     "systems/modules/darwin/**/*.ts",
     "systems/spectrum/recipes/spectrum/sources/sources.ts",
     "home/{deploy,applications,theme}/**/*.ts",
-    "home/applications/discord/equicord/css/css.css",
+    "home/applications/discord/equicord/exceptions.css",
     "home/files/Library/Application Support/sh.cider.genten/themes/**/*.scss",
     "home/files/.local/lib/typescript/compiler.mts",
     "home/files/.omp/agent/extensions/**/*.ts",

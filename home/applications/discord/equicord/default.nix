@@ -8,7 +8,7 @@ let
     ;
   quickCss = import ./theme.nix {
     inherit lib palette;
-    exceptions = lib.trivial.readFile ./css/css.css;
+    exceptions = lib.trivial.readFile ./exceptions.css;
   };
   policy = lib.trivial.importJSON ./plugins.json;
 in

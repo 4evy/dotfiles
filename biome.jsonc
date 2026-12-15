@@ -30,7 +30,7 @@
   },
   "overrides": [
     {
-      "includes": ["home/applications/discord/equicord/css/css.css"],
+      "includes": ["home/applications/discord/equicord/exceptions.css"],
       "linter": {
         "rules": {
           "complexity": {
