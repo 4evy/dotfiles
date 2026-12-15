@@ -1,5 +1,8 @@
 import { join } from "node:path";
-import { type Pointer, withCoreFoundation } from "@dotfiles/core/darwin";
+import {
+  type Pointer,
+  withCoreFoundation,
+} from "@dotfiles/core/darwin/core-foundation";
 import { type Action, type Input, string, wantedFlags } from "./protocol.ts";
 
 type App = { value: Pointer; identifier: string; flags: bigint; auth: bigint };
@@ -25,7 +28,6 @@ export function run(action: Action, input: Input): void {
       flags: createString("flags"),
       auth: createString("auth"),
     };
-    const selected = new Set(input.identifiers);
 
     function apps(value: Pointer | null, source: string): App[] {
       if (value === null) return [];
@@ -99,12 +101,10 @@ export function run(action: Action, input: Input): void {
         ),
         "Current",
       );
-      const shared = Math.min(before.length, after.length);
+      const selected = new Set(input.identifiers);
       let outOfScopeChanges = Math.abs(before.length - after.length);
       let managedChanges = 0;
-      for (let index = 0; index < shared; index++) {
-        const original = before[index] as App;
-        const current = after[index] as App;
+      for (const [original, current] of Iterator.zip([before, after])) {
         if (original.identifier !== current.identifier) {
           outOfScopeChanges++;
           continue;
@@ -136,7 +136,7 @@ export function run(action: Action, input: Input): void {
           `No ${appsKey} value returned for ${input.suite} (missing or unreadable)`,
         );
       const current = apps(copied, "Current");
-      const registered = new Set<string>();
+      const unregistered = new Set(input.identifiers);
       const changes: {
         identifier: string;
         beforeFlags: string;
@@ -144,8 +144,7 @@ export function run(action: Action, input: Input): void {
       }[] = [];
       let updated: Pointer | null = null;
       for (const [index, app] of current.entries()) {
-        if (!selected.has(app.identifier)) continue;
-        registered.add(app.identifier);
+        if (!unregistered.delete(app.identifier)) continue;
         const flags = wantedFlags(app, input.grants);
         if (flags === app.flags) continue;
         changes.push({
@@ -170,10 +169,8 @@ export function run(action: Action, input: Input): void {
       console.log(
         JSON.stringify({
           pending: changes.length,
-          registered: registered.size,
-          unregistered: input.identifiers.filter(
-            (identifier) => !registered.has(identifier),
-          ),
+          registered: input.identifiers.length - unregistered.size,
+          unregistered: [...unregistered],
           changes,
         }),
       );

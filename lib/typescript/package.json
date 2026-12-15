@@ -6,7 +6,7 @@
     "./package.json": "./package.json",
     "./commands": "./commands/run.ts",
     "./commands/executables": "./commands/executables.ts",
-    "./darwin": "./darwin/index.ts",
+    "./darwin/core-foundation": "./darwin/core-foundation.ts",
     "./errors": "./errors.ts",
     "./files": "./files/write.ts",
     "./files/atomic": "./files/atomic.ts",

@@ -124,7 +124,7 @@ export const notificationPermissions = Effect.fn(function* (
           return yield* Effect.fail(
             new Error("Cannot verify notification daemon shutdown"),
           );
-        for (const pid of remaining.stdout.trim().split(/\s+/).filter(Boolean))
+        for (const pid of remaining.stdout.match(/\S+/g) ?? [])
           yield* waitForExit(Number(pid));
         // Check the preferences source before taking a physical backup
         yield* inspect("synchronize");
