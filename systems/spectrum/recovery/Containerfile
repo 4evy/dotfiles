@@ -26,7 +26,8 @@ RUN --mount=type=bind,from=recovery-files,source=/,target=/run/spectrum-files,ro
     set -- /usr/lib/modules/*; \
     test "$#" -eq 1; \
     kver="${1##*/}"; \
-    DRACUT_NO_XATTR=1 dracut --force --no-hostonly --force-add 'sshd spectrum-wifi' \
+    DRACUT_NO_XATTR=1 dracut --tmpdir /tmp --force --no-hostonly \
+      --force-add 'sshd spectrum-wifi' \
       "/usr/lib/modules/$kver/initramfs.img" "$kver"; \
     systemctl enable sshd.service; \
     bootc container lint
