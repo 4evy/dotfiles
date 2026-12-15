@@ -19,26 +19,35 @@ while read -r attr path; do
 	[[ -d $path ]] || missing=1
 done <<<"$tools"
 
+download() {
+	local repo=4evy/dotfiles
+	gh run download --repo "$repo" --name "$name" --dir "$work" || return 1
+	# Only trust packages attested by our own workflow on the default branch
+	gh attestation verify "$work/$name.gz" --repo "$repo" --source-ref refs/heads/master \
+		--signer-workflow "$repo/.github/workflows/darwin-binaries.yaml" \
+		--deny-self-hosted-runners
+}
+
 case ${1-} in
 	pack)
+		printf 'name=%s\n' "$name" >>"$GITHUB_OUTPUT"
+		# Refresh retention without recompiling or claiming a new build
+		if [[ ${GITHUB_EVENT_NAME-} == push ]] && download; then
+			mv "$work/$name.gz" "$RUNNER_TEMP/"
+			echo 'reused=true' >>"$GITHUB_OUTPUT"
+			exit 0
+		fi
 		nix build --out-link "$work/result" "${targets[@]}"
 		# Include the runtime libraries so the archive works on a clean store
 		closure=$(nix-store --query --requisites "${paths[@]}")
 		outputs=()
 		while read -r output; do outputs+=("$output"); done <<<"$closure"
 		nix-store --export "${outputs[@]}" | gzip -1 >"$RUNNER_TEMP/$name.gz"
-		printf 'name=%s\n' "$name" >>"$GITHUB_OUTPUT"
 		;;
 	restore)
 		((missing)) || exit 0
-		repo=4evy/dotfiles
-		gh run download --repo "$repo" --name "$name" --dir "$work"
-		archive="$work/$name.gz"
-		# Only trust packages attested by our own workflow on the default branch
-		gh attestation verify "$archive" --repo "$repo" --source-ref refs/heads/master \
-			--signer-workflow "$repo/.github/workflows/darwin-binaries.yaml" \
-			--deny-self-hosted-runners
-		gzip -dc "$archive" | sudo /run/current-system/sw/bin/nix-store --import >/dev/null
+		download
+		gzip -dc "$work/$name.gz" | sudo /run/current-system/sw/bin/nix-store --import >/dev/null
 		nix path-info "${paths[@]}"
 		;;
 	*)

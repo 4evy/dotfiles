@@ -14,14 +14,20 @@ on:
       - tools/setup/darwin/binaries.sh
   workflow_dispatch: null
 
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: true
+
 permissions: {}
 
 jobs:
   binaries:
+    name: Package Patched Tools
     runs-on: macos-26
     timeout-minutes: 90
     permissions:
       contents: read
+      actions: read # reuse an attested archive for identical store paths
       id-token: write # sign the archive with the workflow identity
       attestations: write # publish build provenance
     steps:
@@ -33,11 +39,14 @@ jobs:
       - name: Set Up Nix
         uses: ./.github/actions/setup/nix # zizmor: ignore[self-repository]
 
-      - name: Build Patched Tools
+      - name: Prepare Binary Archive
         id: archive
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: tools/setup/darwin/binaries.sh pack
 
       - name: Attest the Binary Archive
+        if: steps.archive.outputs.reused != 'true'
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: ${{ runner.temp }}/${{ steps.archive.outputs.name }}.gz
