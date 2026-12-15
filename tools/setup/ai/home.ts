@@ -1,9 +1,10 @@
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
+import { safeRelativePath } from "@dotfiles/core/paths";
 import ompConfig from "@dotfiles/home/data/omp/config";
 import keybindings from "@dotfiles/home/data/omp/keybindings";
 import opencodeConfig from "@dotfiles/home/data/opencode/config";
-import quotaToast from "@dotfiles/home/data/opencode/quota/toast";
+import quotaToast from "@dotfiles/home/data/opencode/quota-toast";
 import {
   type PreparedAiManifest,
   PreparedAiManifestSchema,
@@ -95,10 +96,12 @@ const configRules: Record<string, ConfigRule> = {
       watcher: {
         ...opencodeConfig.watcher,
         ignore: [
-          ...new Set([
-            ...((managed.watcher as { ignore?: string[] } | undefined)?.ignore ?? []),
-            ...opencodeConfig.watcher.ignore,
-          ]),
+          ...new Set(
+            Iterator.concat(
+              (managed.watcher as { ignore?: string[] } | undefined)?.ignore ?? [],
+              opencodeConfig.watcher.ignore,
+            ),
+          ),
         ],
       },
     }),
@@ -159,10 +162,7 @@ const prepareExportedFile = Effect.fn("prepareExportedAiFile")(function* (
   home: string,
 ) {
   const fs = yield* FileSystem.FileSystem;
-  if (
-    isAbsolute(file.path) ||
-    file.path.split("/").some((part) => ["", ".", ".."].includes(part))
-  )
+  if (!safeRelativePath(file.path))
     return yield* Effect.fail(
       new Error("The AI config export contains an invalid destination"),
     );
