@@ -103,7 +103,7 @@ let
       };
 in
 {
-  nix-gl-host = callPackage ../../packages/nix/graphics/package.nix { };
+  nix-gl-host = callPackage ../../packages/nix-gl-host/package.nix { };
   helium-browser =
     if stdenv.hostPlatform.isDarwin then
       heliumDarwin
