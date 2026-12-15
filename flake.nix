@@ -56,18 +56,9 @@
   description = "My dotfiles";
 
   inputs = {
-    # Retain Home Manager for AI's flake module and Darwin program modules
-    # Keep Ghidra on AI's separate nixpkgs pin to avoid system-update rebuilds
-    ai = {
-      inputs = {
-        bun2nix.follows = "bun2nix";
-        flake-parts.follows = "flake-parts";
-        nix-darwin.follows = "";
-        nixpkgs.follows = "nixpkgs";
-        treefmt-nix.follows = "treefmt-nix";
-      };
-      url = "github:4evy/ai";
-    };
+    # Keep the release's entire dependency graph so its store paths match
+    ai.url = "tarball+https://github.com/4evy/ai/releases/latest/download/ai-prebuilt.tar.gz";
+    ai-source.follows = "ai/source";
 
     # Only Tweezle's NixOS module is consumed, omit unused module inputs
     tweezle = {

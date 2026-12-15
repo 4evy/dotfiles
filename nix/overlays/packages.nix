@@ -1,0 +1,35 @@
+{ inputs, lib }:
+final: _prev:
+let
+  inherit (final)
+    callPackage
+    dotfilesPackageUpdaters
+    hyper-window-tiling
+    stdenv
+    unstable
+    ;
+  inherit (stdenv.hostPlatform) system;
+  inherit (dotfilesPackageUpdaters) withInputs;
+  inherit (hyper-window-tiling) gnome kde;
+  aiPackages = inputs.ai.packages.${system};
+in
+{
+  # Use the managed Bun runtime rather than bypassing its upstream override
+  dotfiles-workstation = callPackage ../../tools/workstation/package.nix { };
+  dotfiles-typescript-tools = callPackage ../../package.nix { };
+  hyper-window-tiling = callPackage ../../tools/tiling/package.nix { };
+  rex = callPackage ../../packages/rex/package.nix { };
+  super-engineering = callPackage ../../packages/super-engineering/package.nix { };
+  toshy-runtime = callPackage ../../packages/toshy/runtime/package.nix { };
+  aiTools = lib.attrsets.mapAttrs (_: package: withInputs [ "ai" ] package) (
+    aiPackages
+    // {
+      inherit (inputs.ai-source.packages.${system}) ai-javascript farstep-sky;
+    }
+  );
+  bun2nix = withInputs [ "bun2nix" ] inputs.bun2nix.packages.${stdenv.hostPlatform.system}.default;
+  inherit (unstable) gh;
+  hyper-window-tiling-gnome = gnome;
+  hyper-window-tiling-kde = kde;
+  super-engineering-native = final.super-engineering.native;
+}

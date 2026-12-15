@@ -19,9 +19,10 @@ export const updateOmpDependencies = Effect.fn(function* () {
   const { storePath } = yield* Schema.decodeUnknownEffect(
     Schema.fromJsonString(Schema.Struct({ storePath: Schema.String })),
   )(
-    yield* output(["nix", "flake", "prefetch", "--json", "--inputs-from", root, "ai"], {
-      cwd: root,
-    }),
+    yield* output(
+      ["nix", "flake", "prefetch", "--json", "--inputs-from", root, "ai-source"],
+      { cwd: root },
+    ),
   );
   const { dependencies } = yield* Schema.decodeUnknownEffect(
     Schema.fromJsonString(Schema.Struct({ dependencies: dependencyMap })),

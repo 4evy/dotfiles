@@ -20,6 +20,7 @@ in
     flake = {
       patchStackSources = inputs.patches.stackSources;
       lib = {
+        aiCache = inputs.ai.lib.binaryCache;
         /**
           Render AI configurations using the followed input and host metadata
 
@@ -56,7 +57,10 @@ in
         patchStackSources = inputs.patches.stackSources;
         spectrumBuildData = {
           stackSources = inputs.patches.stackSources;
-          config = import ../lib/spectrum/config.nix { inherit lib; };
+          config = import ../lib/spectrum.nix {
+            inherit lib;
+            aiCache = inputs.ai.lib.binaryCache;
+          };
         };
         supportedSystems = config.systems;
       };

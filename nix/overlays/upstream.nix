@@ -11,11 +11,11 @@ let
   inherit (unstable) libnotify python315Packages solaar;
   bunVersion = lib.strings.removePrefix "bun " (
     lib.lists.findFirst (lib.strings.hasPrefix "bun ") (throw "Missing Bun version in .tool-versions") (
-      lib.strings.splitString "\n" (lib.trivial.readFile ../../../.tool-versions)
+      lib.strings.splitString "\n" (lib.trivial.readFile ../../.tool-versions)
     )
   );
   bunAssets = lib.strings.splitString "\n" (
-    lib.strings.removeSuffix "\n" (lib.trivial.readFile ../../../data/nix/bun-assets.tsv)
+    lib.strings.removeSuffix "\n" (lib.trivial.readFile ../../data/nix/bun-assets.tsv)
   );
 in
 {
@@ -49,7 +49,7 @@ in
         passthru = (previous.passthru or { }) // {
           updateScript = dotfilesPackageUpdaters.flakeInputs [ "nixpkgs-unstable" ];
         };
-        patches = (previous.patches or [ ]) ++ [ ../../../packages/solaar/tray.patch ];
+        patches = (previous.patches or [ ]) ++ [ ../../packages/solaar/tray.patch ];
         # Desktop notifications load Notify's typelib through the GTK wrapper
         preFixup = (previous.preFixup or "") + ''
           makeWrapperArgs+=(--prefix GI_TYPELIB_PATH : "${libnotify}/lib/girepository-1.0")

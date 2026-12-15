@@ -97,6 +97,20 @@
           farstep-service
           ;
         ai-configs = inputs.self.lib.aiConfigs (lib.strings.toJSON { inherit system; });
+        # Keep the proprietary runtime local without recompiling Farstep
+        farstep-with-sky = pkgs.symlinkJoin {
+          name = "farstep-with-sky";
+          paths = [ aiTools.farstep ];
+          nativeBuildInputs = [ pkgs.makeWrapper ];
+          postBuild = ''
+            ln -s ${aiTools.farstep-sky} "$out/share/farstep/sky"
+            for command in farstep farstep-desktop; do
+              wrapProgram "$out/bin/$command" --set FARSTEP_SKY_RUNTIME ${aiTools.farstep-sky}
+            done
+          '';
+          inherit (aiTools.farstep) meta;
+          passthru.updateScript = aiTools.farstep.updateScript;
+        };
         default = dotfiles-workstation;
         dotfiles-nix-tools = buildEnv {
           name = "dotfiles-nix-tools";

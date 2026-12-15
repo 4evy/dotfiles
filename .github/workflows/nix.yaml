@@ -85,8 +85,7 @@ jobs:
   native-checks: # zizmor: ignore[anonymous-definition] GitHub adds matrix values to the job ID.
     needs: discover
     runs-on: ubuntu-latest
-    # Cold ai-tools builds compile Ghidra and its extensions from source
-    timeout-minutes: ${{ matrix.check == 'ai-tools' && 90 || 15 }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -112,6 +111,12 @@ jobs:
           CHECKS: ${{ matrix.check }}
         run: |
           read -r -a checks <<< "$CHECKS"
+          cache=$(nix eval --json .#lib.aiCache)
+          url=$(jq -er .url <<< "$cache")
+          keys=$(jq -er '.keys | join(" ")' <<< "$cache")
+          export NIX_CONFIG="${NIX_CONFIG:-}
+          extra-substituters = $url
+          extra-trusted-public-keys = $keys"
           just nix checks build "${checks[@]}"
 
       - name: Export Nix Build Cache

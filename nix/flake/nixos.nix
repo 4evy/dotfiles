@@ -10,7 +10,7 @@
     nixosModules.default = {
       imports = [
         ../../systems/modules/nixos
-        inputs.ai.nixosModules.default
+        inputs.ai-source.nixosModules.default
         inputs.catppuccin.nixosModules.catppuccin
         "${inputs.source-toshy}/nix/nixos-module.nix"
         inputs.tweezle.nixosModules.default

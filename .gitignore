@@ -36,7 +36,6 @@ fallow/
 # Dependencies
 **/packages/
 !/packages/
-!/nix/overlays/packages/
 __pycache__/
 *.py[cod]
 node_modules/

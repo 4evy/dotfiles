@@ -2,7 +2,7 @@
 set -euo pipefail
 
 profile=$1
-farstep=$(nix build "$PWD#farstep" --no-link --print-out-paths)
+farstep=$(nix build "$PWD#farstep-with-sky" --no-link --print-out-paths)
 nix_env=$(command -v nix-env) || {
 	echo 'Nix is missing nix-env' >&2
 	exit 1

@@ -2,36 +2,17 @@
   "nodes": {
     "ai": {
       "inputs": {
-        "bun2nix": [
-          "bun2nix"
-        ],
-        "crane": "crane",
-        "flake-parts": [
-          "flake-parts"
-        ],
-        "ghidra-nix": "ghidra-nix",
-        "home-manager": "home-manager",
-        "nix-darwin": [],
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "rust-overlay": "rust-overlay",
-        "treefmt-nix": [
-          "treefmt-nix"
-        ]
+        "source": "source"
       },
       "locked": {
-        "lastModified": 1797154951,
-        "narHash": "sha256-ieobdrGa5ovV/kAxyE65DYLpWBzWCBMhLMeKzABicF0=",
-        "owner": "4evy",
-        "repo": "ai",
-        "rev": "d2190146924da9b31fc701e4ededffc1d2207b37",
-        "type": "github"
+        "lastModified": 1797286674,
+        "narHash": "sha256-DYf+d931HLIfDE7cEsptcn6xT5cu0MgL811cfKKFO1E=",
+        "type": "tarball",
+        "url": "https://github.com/4evy/ai/releases/latest/download/ai-prebuilt.tar.gz"
       },
       "original": {
-        "owner": "4evy",
-        "repo": "ai",
-        "type": "github"
+        "type": "tarball",
+        "url": "https://github.com/4evy/ai/releases/latest/download/ai-prebuilt.tar.gz"
       }
     },
     "bdwgc": {
@@ -54,12 +35,45 @@
     "bun2nix": {
       "inputs": {
         "flake-parts": [
+          "ai",
+          "source",
+          "flake-parts"
+        ],
+        "nixpkgs": [
+          "ai",
+          "source",
+          "nixpkgs"
+        ],
+        "systems": "systems",
+        "treefmt-nix": [
+          "ai",
+          "source",
+          "treefmt-nix"
+        ]
+      },
+      "locked": {
+        "lastModified": 1784665499,
+        "narHash": "sha256-9BMxlTxCCDAeoNLtb1a/st7udtTIJep+wpUzquA29VU=",
+        "owner": "nix-community",
+        "repo": "bun2nix",
+        "rev": "0f2a1f0b6f42cebe3b149bf62d38754c5e0e9729",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "bun2nix",
+        "type": "github"
+      }
+    },
+    "bun2nix_2": {
+      "inputs": {
+        "flake-parts": [
           "flake-parts"
         ],
         "nixpkgs": [
           "nixpkgs"
         ],
-        "systems": "systems",
+        "systems": "systems_2",
         "treefmt-nix": [
           "treefmt-nix"
         ]
@@ -221,6 +235,28 @@
     "flake-parts": {
       "inputs": {
         "nixpkgs-lib": [
+          "ai",
+          "source",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796169493,
+        "narHash": "sha256-Ljl9I/IJyDOIfWQtXod8f81JnDgc4HoveQrobekrtX4=",
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "rev": "63bf28d1422cb81de4e64a29cb4c7b92ca5d97fc",
+        "type": "github"
+      },
+      "original": {
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "type": "github"
+      }
+    },
+    "flake-parts_2": {
+      "inputs": {
+        "nixpkgs-lib": [
           "nixpkgs"
         ]
       },
@@ -242,6 +278,7 @@
       "inputs": {
         "flake-parts": [
           "ai",
+          "source",
           "flake-parts"
         ],
         "nixpkgs": "nixpkgs"
@@ -305,6 +342,7 @@
       "inputs": {
         "nixpkgs": [
           "ai",
+          "source",
           "nixpkgs"
         ]
       },
@@ -331,7 +369,7 @@
         "git-hooks-nix": [
           "git-hooks-nix"
         ],
-        "nixpkgs": "nixpkgs_2",
+        "nixpkgs": "nixpkgs_3",
         "nixpkgs-23-11": [],
         "nixpkgs-regression": []
       },
@@ -346,6 +384,28 @@
       "original": {
         "type": "tarball",
         "url": "https://flakehub.com/f/DeterminateSystems/nix-src/%2A"
+      }
+    },
+    "nix-darwin": {
+      "inputs": {
+        "nixpkgs": [
+          "ai",
+          "source",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797128794,
+        "narHash": "sha256-amLPYDVKrfowdE02xQ+YUFSn2QRn4NUXAwZWQIaOyL4=",
+        "owner": "nix-darwin",
+        "repo": "nix-darwin",
+        "rev": "0f13334274c6c670d300fbe7d1fef7d806e43465",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-darwin",
+        "repo": "nix-darwin",
+        "type": "github"
       }
     },
     "nixcord": {
@@ -423,6 +483,19 @@
     },
     "nixpkgs_2": {
       "locked": {
+        "lastModified": 1797024251,
+        "narHash": "sha256-xAEEzGwcA8fmOi+Ru9FYV3NxOk5dY4TaR9F99weRPB4=",
+        "rev": "5845f98838c97f955775009bea141c8e442b692c",
+        "type": "tarball",
+        "url": "https://releases.nixos.org/nixpkgs/nixpkgs-27.05pre1140914.5845f98838c9/nixexprs.tar.zst"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.zst"
+      }
+    },
+    "nixpkgs_3": {
+      "locked": {
         "lastModified": 1794872590,
         "narHash": "sha256-E+XLAfnC7+bdr4qlEgRv6cdGmiqTU5oeFNKCha7epqQ=",
         "rev": "f68407657ad294471eb4b2e65d193df26edf729f",
@@ -435,7 +508,7 @@
         "url": "https://flakehub.com/f/NixOS/nixpkgs/0.2605"
       }
     },
-    "nixpkgs_3": {
+    "nixpkgs_4": {
       "locked": {
         "lastModified": 1796840808,
         "narHash": "sha256-/BtPGTioJrhfoKmAmXocXl74Wx/yhWGm0HCiJ/Fvmmk=",
@@ -513,16 +586,20 @@
     "root": {
       "inputs": {
         "ai": "ai",
-        "bun2nix": "bun2nix",
+        "ai-source": [
+          "ai",
+          "source"
+        ],
+        "bun2nix": "bun2nix_2",
         "catppuccin": "catppuccin",
         "darwin": "darwin",
         "determinate": "determinate",
         "eupkgs": "eupkgs",
-        "flake-parts": "flake-parts",
+        "flake-parts": "flake-parts_2",
         "git-hooks-nix": "git-hooks-nix",
         "hjem": "hjem",
         "nixcord": "nixcord",
-        "nixpkgs": "nixpkgs_3",
+        "nixpkgs": "nixpkgs_4",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "patches": "patches",
         "raycast": "raycast",
@@ -541,7 +618,7 @@
         "source-toshy": "source-toshy",
         "source-zsh-autosuggestions": "source-zsh-autosuggestions",
         "source-zsh-syntax-highlighting": "source-zsh-syntax-highlighting",
-        "treefmt-nix": "treefmt-nix",
+        "treefmt-nix": "treefmt-nix_2",
         "tweezle": "tweezle",
         "vicinae": "vicinae"
       }
@@ -550,6 +627,7 @@
       "inputs": {
         "nixpkgs": [
           "ai",
+          "source",
           "nixpkgs"
         ]
       },
@@ -604,6 +682,33 @@
       "original": {
         "owner": "vicinaehq",
         "repo": "soulver-cpp",
+        "type": "github"
+      }
+    },
+    "source": {
+      "inputs": {
+        "bun2nix": "bun2nix",
+        "crane": "crane",
+        "flake-parts": "flake-parts",
+        "ghidra-nix": "ghidra-nix",
+        "home-manager": "home-manager",
+        "nix-darwin": "nix-darwin",
+        "nixpkgs": "nixpkgs_2",
+        "rust-overlay": "rust-overlay",
+        "treefmt-nix": "treefmt-nix"
+      },
+      "locked": {
+        "lastModified": 1797284196,
+        "narHash": "sha256-arOnhg6/C4YF7/QULi+Y840wy1J7yXB5t/gJJR/9A74=",
+        "owner": "4evy",
+        "repo": "ai",
+        "rev": "4e7af60e410149ad3709ff35870635b346838d38",
+        "type": "github"
+      },
+      "original": {
+        "owner": "4evy",
+        "repo": "ai",
+        "rev": "4e7af60e410149ad3709ff35870635b346838d38",
         "type": "github"
       }
     },
@@ -849,7 +954,44 @@
         "type": "github"
       }
     },
+    "systems_2": {
+      "locked": {
+        "lastModified": 1776166891,
+        "narHash": "sha256-bI8yrEGjrohR5hkQox7UrxDH7XqrYMwI8SL/LrJ1+S8=",
+        "owner": "nix-systems",
+        "repo": "triplet",
+        "rev": "6de7bc09397911ce03636afbcf6118745ab2cda0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-systems",
+        "repo": "triplet",
+        "type": "github"
+      }
+    },
     "treefmt-nix": {
+      "inputs": {
+        "nixpkgs": [
+          "ai",
+          "source",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796678579,
+        "narHash": "sha256-2Q/NnIZQfZPvRPTXRUA0+3CCPJ8MvgqtYmSM3Q+wz0s=",
+        "owner": "numtide",
+        "repo": "treefmt-nix",
+        "rev": "a6b1779a5e91ce6f4533c1dba3317c5f2d71510a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "treefmt-nix",
+        "type": "github"
+      }
+    },
+    "treefmt-nix_2": {
       "inputs": {
         "nixpkgs": [
           "nixpkgs"

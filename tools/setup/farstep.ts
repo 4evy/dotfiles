@@ -11,5 +11,5 @@ export const farstepInstallable = Effect.fn(function* (repository: string) {
     (yield* fs.exists(bootcFarstepProfile))
   )
     return yield* fs.realPath(bootcFarstepProfile);
-  return `${repository}#farstep`;
+  return `${repository}#farstep-with-sky`;
 });

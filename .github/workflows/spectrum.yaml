@@ -29,9 +29,9 @@ on:
       - lib/typescript/**
       - nix/flake/**
       - nix/lib/bun/repo-tools/package.json
-      - nix/lib/cache/**
+      - nix/lib/cache.nix
       - nix/lib/gnome/**
-      - nix/lib/spectrum/**
+      - nix/lib/spectrum.nix
       - packages/kanata/build.sh
       - packages/kanata/kanata.kbd
       - packages/solaar/tray.patch

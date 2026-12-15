@@ -1,10 +1,10 @@
-{ lib }:
+{ lib, aiCache }:
 let
-  cacheSettings = import ../cache/settings.nix {
-    inherit lib;
+  cacheSettings = import ./cache.nix {
+    inherit lib aiCache;
     platform = "spectrum";
   };
-  defaults = import ../gnome/defaults.nix { inherit lib; };
+  defaults = import ./gnome/defaults.nix { inherit lib; };
 in
 {
   nixCustomConf = ''

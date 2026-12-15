@@ -19,7 +19,7 @@ let
     palette
     ;
   ompDependencies =
-    (lib.trivial.importJSON "${inputs.ai}/apps/omp/runtime/upstream/package.json").dependencies;
+    (lib.trivial.importJSON "${inputs.ai-source}/apps/omp/runtime/upstream/package.json").dependencies;
   normalizeFile = import ./entry.nix { inherit lib; };
   configHome = environment.XDG_CONFIG_HOME or "";
   inherit (pkgs) equicord-settings sunbird-plugins;

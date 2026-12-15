@@ -25,9 +25,10 @@ in
   determinateNix = {
     enable = true;
     customSettings =
-      (import ../../../nix/lib/cache/settings.nix {
+      (import ../../../nix/lib/cache.nix {
         inherit lib;
         platform = "darwin";
+        aiCache = inputs.ai.lib.binaryCache;
       })
       // {
         auto-optimise-store = true;

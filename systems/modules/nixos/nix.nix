@@ -45,9 +45,10 @@ in
       nixPath = nixPathEntries;
 
       settings =
-        (import ../../../nix/lib/cache/settings.nix {
+        (import ../../../nix/lib/cache.nix {
           inherit lib;
           platform = "nixos";
+          aiCache = inputs.ai.lib.binaryCache;
         })
         // {
           trusted-users = [

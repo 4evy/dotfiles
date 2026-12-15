@@ -6,6 +6,8 @@
 }:
 let
   inherit (pkgs) coreutils;
+  # The public release omits the separately licensed Sky runtime
+  skyRuntime = toString pkgs.aiTools.farstep-sky;
 
   jaq = lib.meta.getExe pkgs.jaq;
   affinity = pkgs.writers.writePython3Bin "affinity-mcp" {
@@ -34,6 +36,7 @@ in
   _class = "darwin";
 
   networking.hostName = "evy";
+  environment.variables.FARSTEP_SKY_RUNTIME = skyRuntime;
   system.primary.user = "evy";
   users.users.evy.home = "/Users/evy";
 
@@ -112,7 +115,10 @@ in
     ai = {
       enable = true;
       user.enable = true;
-      farstep.desktop.enable = true;
+      farstep.desktop = {
+        enable = true;
+        environment.FARSTEP_SKY_RUNTIME = skyRuntime;
+      };
       overrides = {
         ".codex/config.toml" = lib.trivial.importJSON ../../../home/data/codex/config.json;
         ".config/opencode/opencode.json" = lib.trivial.importJSON ../../../home/data/opencode/config.json;

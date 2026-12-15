@@ -293,7 +293,7 @@
     {
       "description": "Let release managers own tag and explicitly pinned revision changes",
       "matchManagers": ["nix"],
-      "matchDepNames": ["source-toshy", "determinate"],
+      "matchDepNames": ["ai", "source-toshy", "determinate"],
       "enabled": false
     },
     {

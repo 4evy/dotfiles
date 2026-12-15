@@ -12,7 +12,9 @@
     darwin.modules.default = {
       imports = [
         ../../systems/modules/darwin
-        inputs.ai.darwinModules.default
+        # ndw uses determinateNix.customSettings instead of nix.settings
+        # The source module takes the release packages from pkgs.aiTools
+        inputs.ai-source.darwinModules.default
         inputs.nixcord.darwinModules.nixcord
       ];
       _module.args = { inherit inputs; };
