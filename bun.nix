@@ -289,6 +289,10 @@
     url = "https://registry.npmjs.org/@girs/xlib-2.0/-/xlib-2.0-5.6.0.tgz";
     hash = "sha512-Y2x6YmeuPEyewYq2qOM5nrs9EETNCKnXjC59Rz7kDTDIEZjAtVXo5Pswp2MtcvQY1JRHlW2Kq//KUMq5rctC0A==";
   };
+  "@jridgewell/sourcemap-codec@1.6.0" = fetchurl {
+    url = "https://registry.npmjs.org/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.6.0.tgz";
+    hash = "sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==";
+  };
   "@nodable/base-output-builder@2.0.1" = fetchurl {
     url = "https://registry.npmjs.org/@nodable/base-output-builder/-/base-output-builder-2.0.1.tgz";
     hash = "sha512-dZ5tRk1YEjKjwEJh/xcPlKWfuuuILj7Nqltlswm4GImQ4pFX94wF83UJ+0Q1YLCTlw8czA7yTGOTbX3++mfbTw==";
@@ -657,6 +661,10 @@
     url = "https://registry.npmjs.org/escalade/-/escalade-3.2.0.tgz";
     hash = "sha512-WUj2qlxaQtO4g6Pq5c29GTcWGDyd8itL8zTlipgECz3JesAiiOKotd8JU6otB3PACgG6xkJUyVhboMS+bje/jA==";
   };
+  "eslint-visitor-keys@5.0.1" = fetchurl {
+    url = "https://registry.npmjs.org/eslint-visitor-keys/-/eslint-visitor-keys-5.0.1.tgz";
+    hash = "sha512-tD40eHxA35h0PEIZNeIjkHoDR4YjjJp34biM0mDvplBe//mB+IHCqHDGV7pxF+7MklTvighcCPPZC7ynWyjdTA==";
+  };
   "fallow-type-aware@3.58.0" = fetchurl {
     url = "https://registry.npmjs.org/fallow-type-aware/-/fallow-type-aware-3.58.0.tgz";
     hash = "sha512-6yO7eDxHcvsBsaDcQic3wTuVLgx9UCFGCjPzqXVTkkCIuXc7UKVxLwTgbzQxioabLTbmXLluz/k2W6n2Qt6aTQ==";
@@ -692,6 +700,10 @@
   "lucide-react@1.91.0" = fetchurl {
     url = "https://registry.npmjs.org/lucide-react/-/lucide-react-1.91.0.tgz";
     hash = "sha512-v8ouIvdloBZ/EMVvyCNvQ9wipkMRlo0XKEotm8cQdquuZOwfhUdh8WFSdCJpejPrFGC6Pjv2PbFajRVH8oZ7Ug==";
+  };
+  "magic-string@1.4.5" = fetchurl {
+    url = "https://registry.npmjs.org/magic-string/-/magic-string-1.4.5.tgz";
+    hash = "sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w==";
   };
   "mitt@3.0.1" = fetchurl {
     url = "https://registry.npmjs.org/mitt/-/mitt-3.0.1.tgz";
@@ -740,6 +752,10 @@
   "strnum@2.5.1" = fetchurl {
     url = "https://registry.npmjs.org/strnum/-/strnum-2.5.1.tgz";
     hash = "sha512-UM4nTLWzQiDBseVxUGxN0wJzIk0UU89Qi7pKXz9qISo+lhviJikTuikBsK/oFRlpvYHvSdz0TVoLyQ+sEpYwxA==";
+  };
+  "toml-eslint-parser@1.0.3" = fetchurl {
+    url = "https://registry.npmjs.org/toml-eslint-parser/-/toml-eslint-parser-1.0.3.tgz";
+    hash = "sha512-A5F0cM6+mDleacLIEUkmfpkBbnHJFV1d2rprHU2MXNk7mlxHq2zGojA+SRvQD1RoMo9gqjZPWEaKG4v1BQ48lw==";
   };
   "tsrs@7.1.0-rc.4" = fetchurl {
     url = "https://registry.npmjs.org/tsrs/-/tsrs-7.1.0-rc.4.tgz";

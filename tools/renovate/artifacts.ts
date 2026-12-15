@@ -14,6 +14,7 @@ import { readManifest } from "./npm.ts";
 import { updateOmpDependencies } from "./omp.ts";
 import { updateRenovatePatch } from "./patch.ts";
 import { root } from "./paths.ts";
+import { alignModuleVersions, biomeSchema } from "./pins.ts";
 
 const chatgptDirectory = "home/files/.local/share/nix/chatgpt";
 const chatgptPackagePath = `${chatgptDirectory}/package.nix`;
@@ -118,16 +119,9 @@ const updateRootPins = Effect.fn(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = join(root, "biome.jsonc");
   const content = yield* fs.readFileString(path);
-  const schema = /https:\/\/biomejs\.dev\/schemas\/[^/]+\/schema\.json/g;
-  const [binding, duplicate] = content.matchAll(schema);
-  if (!binding || duplicate)
-    return yield* Effect.fail(new Error("Expected one Biome schema version binding"));
   const version = pins["@biomejs/biome"];
   if (!version) return yield* Effect.fail(new Error("Missing Biome version"));
-  yield* writeIfChanged(
-    path,
-    content.replace(schema, () => `https://biomejs.dev/schemas/${version}/schema.json`),
-  );
+  yield* writeIfChanged(path, yield* Effect.try(() => biomeSchema(content, version)));
 });
 
 const alignRecipeModules = Effect.fn(function* (changed: Set<string>) {
@@ -136,12 +130,7 @@ const alignRecipeModules = Effect.fn(function* (changed: Set<string>) {
     if (!/^systems\/spectrum\/recipes\/.*\.yml$/.test(path)) continue;
     const absolute = join(root, path);
     const content = yield* fs.readFileString(absolute);
-    // Keep the module API selection aligned with its pinned image major
-    const updated = content.replace(
-      /(type:\s+)([a-z-]+)@v\d+(\s+source:\s+ghcr\.io\/blue-build\/modules\/\2:v)(\d+)(@sha256:[a-f0-9]{64})/g,
-      (_, prefix, module, source, major, digest) =>
-        `${prefix}${module}@v${major}${source}${major}${digest}`,
-    );
+    const updated = yield* Effect.try(() => alignModuleVersions(content));
     yield* writeIfChanged(absolute, updated);
   }
 });
