@@ -1030,11 +1030,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797251940,
-        "narHash": "sha256-vkKYQuF5fMmZTV3JlL+Ap+H25Zjwu4ovkWiXrOh5pCo=",
+        "lastModified": 1797337616,
+        "narHash": "sha256-gmHqaJ6zeLFNfo3TVNsT4II6R1RNwsGzsBjUeUg4e9A=",
         "owner": "vicinaehq",
         "repo": "vicinae",
-        "rev": "35cac64044df7ab146553a40e9104ebb4c54a7c6",
+        "rev": "2d3e407650ba7b7b9da854dd741c42c46b9c750d",
         "type": "github"
       },
       "original": {
