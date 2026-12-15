@@ -8,7 +8,6 @@
         "@dotfiles/core": "workspace:*",
         "@dotfiles/home": "workspace:*",
         "@dotfiles/runtime": "workspace:*",
-        "@dotfiles/workstation": "workspace:*",
         "@effect/platform-bun": "4.2.1",
         "@optique/core": "1.4.0",
         "drizzle-orm": "0.45.4",

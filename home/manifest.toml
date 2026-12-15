@@ -288,7 +288,7 @@ onChange = false
 
 [[hooks]]
 name = "desktop_integrations.sh"
-command = ["bun", "@REPOSITORY@/tools/setup/desktop.ts"]
+command = ["@REPOSITORY@/tools/setup/desktop.sh"]
 onChange = false
 systems = ["linux"]
 

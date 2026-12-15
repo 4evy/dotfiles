@@ -9,7 +9,8 @@
     "./theme": "./src/lib/theme.ts",
     "./assets/gtk4": "./assets/desktop/gtk/gtk.css.in",
     "./assets/gtk3": "./assets/desktop/gtk/legacy.css.in",
-    "./assets/desktop": "./assets/linux/desktop.gjs"
+    "./assets/desktop": "./assets/linux/desktop.gjs",
+    "./assets/audit": "./assets/linux/audit.sh"
   },
   "scripts": {
     "build": "bun build src/cli.ts --compile --target=bun --no-compile-autoload-dotenv --no-compile-autoload-bunfig --outfile=dist/workstation",

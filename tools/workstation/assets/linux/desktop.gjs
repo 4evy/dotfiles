@@ -129,19 +129,24 @@ switch (operation) {
       Flatpak.Installation.new_user(null),
       ...Flatpak.get_system_installations(null),
     ];
-    print(
-      JSON.stringify(
-        installations.flatMap((installation) =>
-          installation.list_installed_refs_by_kind(kind, null).map((ref) => ({
-            id: ref.get_name(),
-            branch: ref.get_branch(),
-            arch: ref.get_arch(),
-            origin: ref.get_origin(),
-            installation: installation.get_id(),
-          })),
-        ),
-      ),
-    );
+    const apps = new Set();
+    for (const installation of installations) {
+      for (const ref of installation.list_installed_refs_by_kind(kind, null)) {
+        const id = ref.get_name();
+        if (kind === Flatpak.RefKind.APP) apps.add(id);
+        else if (/nvidia|org\.freedesktop\.Platform\.(GL|VAAPI)/i.test(id))
+          print(
+            [
+              id,
+              ref.get_branch(),
+              ref.get_arch(),
+              ref.get_origin(),
+              installation.get_id(),
+            ].join("\t"),
+          );
+      }
+    }
+    for (const id of apps) print(id);
     break;
   }
   default:
