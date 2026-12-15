@@ -1,6 +1,6 @@
 import { rmdir } from "node:fs/promises";
 import { dirname, isAbsolute, relative, sep } from "node:path";
-import { writeAtomicFile, writeExclusiveFile } from "@dotfiles/core/files";
+import { writeAtomicFile, writeExclusiveFile } from "@dotfiles/core/files/atomic";
 import { Effect, FileSystem, Predicate, Stdio, Stream } from "effect";
 import { visit } from "jsonc-parser";
 import { walkUp } from "walk-up-path";

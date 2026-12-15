@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 import { join, resolve } from "node:path";
-import { output, requireCommands } from "@dotfiles/core/commands";
+import { output } from "@dotfiles/core/commands";
+import { requireCommands } from "@dotfiles/core/commands/executables";
 import { writeJson } from "@dotfiles/core/files";
 import { runMain } from "@dotfiles/core/runtime";
 import { Effect, FileSystem, Schema } from "effect";

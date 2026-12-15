@@ -4,14 +4,16 @@
   "type": "module",
   "exports": {
     "./package.json": "./package.json",
-    "./commands": "./commands.ts",
+    "./commands": "./commands/run.ts",
+    "./commands/executables": "./commands/executables.ts",
     "./darwin": "./darwin/index.ts",
     "./errors": "./errors.ts",
-    "./files": "./files.ts",
+    "./files": "./files/write.ts",
+    "./files/atomic": "./files/atomic.ts",
     "./http": "./http.ts",
     "./paths": "./paths.ts",
     "./runtime": "./runtime.ts",
-    "./shell": "./shell/shell.ts"
+    "./shell": "./commands/shell.ts"
   },
   "dependencies": {
     "@dotfiles/runtime": "workspace:*",

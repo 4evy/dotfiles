@@ -1,8 +1,9 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { run } from "@dotfiles/core/commands";
+import { isExecutable } from "@dotfiles/core/commands/executables";
 import { UsageError } from "@dotfiles/core/errors";
-import { isExecutable, writeJson } from "@dotfiles/core/files";
+import { writeJson } from "@dotfiles/core/files";
 import { configHome } from "@dotfiles/core/paths";
 import { shellWords } from "@dotfiles/core/shell";
 import { object } from "@optique/core/constructs";

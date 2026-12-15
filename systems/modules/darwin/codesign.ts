@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 import { join } from "node:path";
-import { requireCommands, run } from "@dotfiles/core/commands";
+import { run } from "@dotfiles/core/commands";
+import { requireCommands } from "@dotfiles/core/commands/executables";
 import { runMain } from "@dotfiles/core/runtime";
 import { object } from "@optique/core/constructs";
 import { message } from "@optique/core/message";
