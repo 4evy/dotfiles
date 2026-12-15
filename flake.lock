@@ -777,11 +777,11 @@
     "source-kmscon": {
       "flake": false,
       "locked": {
-        "lastModified": 1797267067,
-        "narHash": "sha256-z+70DPlJuFb4Zuctp5k8l5c9dj56RWLuQ3gUxk1f81U=",
+        "lastModified": 1797348795,
+        "narHash": "sha256-yHcJRCpdS9utG8G0+keqXOtiyZMOEKoPh0TJ4Nb7Amk=",
         "owner": "kmscon",
         "repo": "kmscon",
-        "rev": "076081b3e13ccd47b116c343e9c5aa7f7233d9d5",
+        "rev": "04ec03b7dfb4d67433df5ebd0b6e4c0d513dcefc",
         "type": "github"
       },
       "original": {
@@ -1030,11 +1030,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797337616,
-        "narHash": "sha256-gmHqaJ6zeLFNfo3TVNsT4II6R1RNwsGzsBjUeUg4e9A=",
+        "lastModified": 1797361465,
+        "narHash": "sha256-8fePS7zywwiAvGytGSLUqAj2ZI5AmD4Dw8VLY2047t8=",
         "owner": "vicinaehq",
         "repo": "vicinae",
-        "rev": "2d3e407650ba7b7b9da854dd741c42c46b9c750d",
+        "rev": "50ec10d107d4dcad86f405b197b96527778ebf92",
         "type": "github"
       },
       "original": {
