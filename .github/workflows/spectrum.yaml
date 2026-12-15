@@ -92,43 +92,57 @@ jobs:
 
       - name: Set Up Bun
         uses: ./.github/actions/setup/bun # zizmor: ignore[self-repository]
-        with:
-          cache-scope: spectrum
-          cache-dependency-path: bun.lock
 
-      - name: Prepare Sources and Verify Bluefin
-        run: |
+      - name: Prepare Sources and Build Tools
+        id: sources
+        run: | # zizmor: ignore[github-env] export only the pinned Nix tool paths
+          nix build --inputs-from . --out-link "$RUNNER_TEMP/spectrum-tool" \
+            nixpkgs-unstable#bluebuild nixpkgs-unstable#cosign nixpkgs-unstable#skopeo &
+          tools=$!
           bun install --production --frozen-lockfile --ignore-scripts
           base=$(bun systems/spectrum/recipes/sources.ts)
+          printf 'base=%s\n' "$base" >> "$GITHUB_OUTPUT"
+          wait "$tools"
+          printf '%s\n' "$RUNNER_TEMP"/spectrum-tool*/bin >> "$GITHUB_PATH"
+
+      - name: Verify Bluefin and Generate Containerfile
+        id: recipe
+        env:
+          BASE: ${{ steps.sources.outputs.base }}
+        run: |
           # Bluefin's image signature uses a key; its build provenance is keyless
-          nix run --inputs-from . nixpkgs-unstable#cosign -- verify-attestation \
+          cosign verify-attestation \
             --type=slsaprovenance1 \
             --certificate-oidc-issuer=https://token.actions.githubusercontent.com \
             --certificate-identity-regexp='^https://github[.]com/ublue-os/bluefin/[.]github/workflows/reusable-build[.]yml@refs/heads/(main|gh-readonly-queue/main/.+)$' \
-            "$base"
+            "$BASE"
+          bash systems/spectrum/recipes/containerfile.sh "$BASE"
 
       - name: Build and Publish Spectrum
         id: image
         env:
-          BB_USERNAME: ${{ github.actor }}
-          BB_PASSWORD: ${{ github.token }}
-          BB_REGISTRY: ghcr.io
-          BB_REGISTRY_NAMESPACE: ${{ github.repository_owner }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.recipe.outputs.version }}
         run: |
-          nix run --inputs-from . nixpkgs-unstable#bluebuild -- build \
-            --build-driver docker --run-driver docker --push --cache-layers \
-            --compression-format zstd --no-sign --digestfile "$RUNNER_TEMP/image.json" \
-            recipes/spectrum.yml
-          image="ghcr.io/${BB_REGISTRY_NAMESPACE,,}/spectrum"
-          digest=$(jq -er --arg tag "$image:latest" \
-            '.[$tag] | strings | select(test("^sha256:[0-9a-f]{64}$"))' "$RUNNER_TEMP/image.json")
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx create --driver docker-container --use
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/spectrum"
+          day=$(date -u +%Y%m%d)
+          # Keep BlueBuild's default branch tags and registry cache
+          docker buildx build --platform linux/amd64 --pull \
+            --file "$RUNNER_TEMP/Containerfile" --metadata-file "$RUNNER_TEMP/image.json" \
+            --tag "$image:latest" --tag "$image:$day" --tag "$image:$VERSION" \
+            --tag "$image:$day-$VERSION" --tag "$image:${GITHUB_SHA:0:7}-$VERSION" \
+            --cache-from "type=registry,ref=$image:latest-cache" \
+            --cache-to "type=registry,ref=$image:latest-cache,mode=max,compression=zstd" \
+            --output type=image,push=true,compression=zstd,oci-mediatypes=true .
+          digest=$(jq -er '."containerimage.digest" | strings | select(test("^sha256:[0-9a-f]{64}$"))' "$RUNNER_TEMP/image.json")
           printf 'name=%s\ndigest=%s\n' "$image" "$digest" >> "$GITHUB_OUTPUT"
 
-      # BlueBuild's signing preflight requires a key pair. Keep signing keyless
       - name: Sign Published Digest
         env:
           IMAGE_REF: ${{ steps.image.outputs.name }}@${{ steps.image.outputs.digest }}
-        run: nix run --inputs-from . nixpkgs-unstable#cosign -- sign --yes "$IMAGE_REF"
+        run: cosign sign --yes "$IMAGE_REF"
 
       - name: Attest Build Provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2

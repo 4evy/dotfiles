@@ -8,8 +8,8 @@ inputs:
     required: false
     default: bun.lock
   cache-scope:
-    description: Stable namespace that prevents unrelated Bun projects sharing entries.
-    required: true
+    description: Dependency cache namespace, empty to install only the runtime.
+    default: ""
 
 runs:
   using: composite
@@ -46,6 +46,7 @@ runs:
         printf '%s\n' "$bin" >> "$GITHUB_PATH"
 
     - name: Restore Bun Dependency Cache
+      if: inputs.cache-scope != ''
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.bun/install/cache

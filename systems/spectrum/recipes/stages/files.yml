@@ -3,36 +3,16 @@
 name: spectrum-files
 from: scratch
 modules:
-  # Assemble local resources here, then copy one tree into the large final image
+  # Only files needed before system configuration and BlueBuild cleanup
   - type: copy@v1
     from: ghcr.io/blue-build/cli:v0.9.42-installer@sha256:2f0d6b4eafb9fa6abe702a6fe5357eab81f70c0276c621afaa2e51368c9c2af1
     src: /out/bluebuild
     dest: /out/usr/bin/bluebuild
 
   - type: copy@v1
-    from: workstation
-    src: /out/usr
-    dest: /out/usr
-
-  - type: copy@v1
-    from: hyper-window-tiling
-    src: /src/tools/tiling/gnome/metadata.json
-    dest: /out/usr/share/gnome-shell/extensions/hyper-window-tiling@4evy.local/metadata.json
-
-  - type: copy@v1
-    from: hyper-window-tiling
-    src: /src/tools/tiling/dist/gnome/extension.js
-    dest: /out/usr/share/gnome-shell/extensions/hyper-window-tiling@4evy.local/extension.js
-
-  - type: copy@v1
     from: hyper-window-tiling
     src: /src/tools/tiling/dist/gnome/schemas/org.gnome.shell.extensions.hyper-window-tiling.gschema.xml
     dest: /out/usr/share/gnome-shell/extensions/hyper-window-tiling@4evy.local/schemas/org.gnome.shell.extensions.hyper-window-tiling.gschema.xml
-
-  - type: copy@v1
-    from: kanata
-    src: /out/usr
-    dest: /out/usr
 
   - type: copy@v1
     src: systems/spectrum/files/system
@@ -49,11 +29,3 @@ modules:
   - type: copy@v1
     src: packages/solaar/tray.patch
     dest: /out/tmp/solaar-no-tray.patch
-
-  - type: copy@v1
-    src: packages/kanata/kanata.kbd
-    dest: /out/usr/libexec/dotfiles/kanata/kanata.kbd
-
-  - type: copy@v1
-    src: data/rustdesk/options.json
-    dest: /out/usr/share/dotfiles/rustdesk-options.json

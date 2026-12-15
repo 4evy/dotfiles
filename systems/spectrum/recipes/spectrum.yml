@@ -20,6 +20,7 @@ stages:
   - from-file: stages/kanata/inputs.yml
   - from-file: stages/kanata/kanata.yml
   - from-file: stages/files.yml
+  - from-file: stages/apps.yml
 
 modules:
   # Put immutable, remote-heavy work first. Local source and configuration
@@ -27,3 +28,8 @@ modules:
   - from-file: modules/software.yml
   - from-file: modules/local.yml
   - from-file: modules/system.yml
+  # These /usr files are not inputs to any RUN, including post_build.sh
+  - type: copy@v1
+    from: spectrum-apps
+    src: /out/usr
+    dest: /usr

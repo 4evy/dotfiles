@@ -1,0 +1,32 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/stage-v1.json
+name: spectrum-apps
+from: scratch
+modules:
+  - type: copy@v1
+    from: workstation
+    src: /out/usr
+    dest: /out/usr
+
+  - type: copy@v1
+    from: hyper-window-tiling
+    src: /src/tools/tiling/gnome/metadata.json
+    dest: /out/usr/share/gnome-shell/extensions/hyper-window-tiling@4evy.local/metadata.json
+
+  - type: copy@v1
+    from: hyper-window-tiling
+    src: /src/tools/tiling/dist/gnome/extension.js
+    dest: /out/usr/share/gnome-shell/extensions/hyper-window-tiling@4evy.local/extension.js
+
+  - type: copy@v1
+    from: kanata
+    src: /out/usr
+    dest: /out/usr
+
+  - type: copy@v1
+    src: packages/kanata/kanata.kbd
+    dest: /out/usr/libexec/dotfiles/kanata/kanata.kbd
+
+  - type: copy@v1
+    src: data/rustdesk/options.json
+    dest: /out/usr/share/dotfiles/rustdesk-options.json
