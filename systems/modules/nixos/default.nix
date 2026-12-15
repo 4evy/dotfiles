@@ -38,7 +38,7 @@ in
     ./vicinae.nix
     ../shared/nixcord.nix
     ./services.nix
-    ./zed/zed.nix
+    ./zed.nix
   ];
 
   options.local.user = {
