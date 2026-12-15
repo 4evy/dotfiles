@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import {
   ChildProcess,
   ChildProcessSpawner,
@@ -29,6 +29,14 @@ const MAX_TCP_PORT = 65_535;
 const MS_PER_SECOND = 1000;
 const DEVTOOLS_PORT_FILE = "DevToolsActivePort";
 const CACHE_FILE_NAME = "helium-user-agent.json";
+const LAUNCHER_SUFFIX = ".tweezle-launcher.json";
+const LauncherConfig = Schema.fromJsonString(
+  Schema.Struct({
+    command: Schema.Array(Schema.String),
+    flags_file: Schema.optionalKey(Schema.String),
+    chromium_profile: Schema.optionalKey(Schema.String),
+  }),
+);
 const CacheEntry = Schema.fromJsonString(
   Schema.Struct({
     browserVersion: Schema.String,
@@ -112,6 +120,29 @@ const writeCachedUserAgent = Effect.fn(function* (
   );
 });
 
+// Tweezle binds its launcher to one profile and rejects conflicting arguments
+const probeLauncher = Effect.fn(function* (launcher: string, profile: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = launcher + LAUNCHER_SUFFIX;
+  if (!(yield* fs.exists(path))) return launcher;
+  const config = yield* Schema.decodeEffect(LauncherConfig)(
+    yield* fs.readFileString(path),
+  );
+  if (!config.chromium_profile) return launcher;
+
+  const temporary = join(profile, basename(launcher));
+  yield* fs.writeFileString(
+    temporary + LAUNCHER_SUFFIX,
+    JSON.stringify({
+      ...config,
+      command: config.command.filter((arg) => !arg.startsWith("--user-data-dir=")),
+      chromium_profile: join(profile, basename(config.chromium_profile)),
+    }),
+  );
+  yield* fs.symlink(launcher, temporary);
+  return temporary;
+});
+
 const probeUserAgent = Effect.fn(function* (launcher: string) {
   const fs = yield* FileSystem.FileSystem;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -123,7 +154,7 @@ const probeUserAgent = Effect.fn(function* (launcher: string) {
       });
       const browser = yield* spawner.spawn(
         ChildProcess.make(
-          launcher,
+          yield* probeLauncher(launcher, profile),
           [
             `--user-data-dir=${profile}`,
             "--remote-debugging-port=0",
