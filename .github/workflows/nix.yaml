@@ -87,6 +87,8 @@ jobs:
     runs-on: ubuntu-latest
     # Leave room to compile when the release cache is unavailable
     timeout-minutes: 45
+    env:
+      NEEDS_FARSTEP: ${{ matrix.check == 'farstep' || contains(matrix.check, 'dotfiles-workstation') }}
     strategy:
       fail-fast: false
       matrix:
@@ -106,6 +108,27 @@ jobs:
         with:
           cache-scope: native-${{ matrix.check }}
           cache-checks: ${{ matrix.check }}
+          cache-farstep: ${{ env.NEEDS_FARSTEP }}
+
+      - name: Fetch Pinned Sunbird Sources
+        if: matrix.check == 'sunbird-plugins' && steps.nix.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! timeout 90s just nix ci prefetch sunbird-plugins; then
+            echo '::warning::Sunbird prefetch failed, using Nix fixed-output fetchers'
+          fi
+
+      - name: Fetch Signed Farstep Binaries
+        if: env.NEEDS_FARSTEP == 'true' && steps.nix.outputs.cache-hit != 'true'
+        env:
+          CHECKS: ${{ matrix.check }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          read -r -a checks <<< "$CHECKS"
+          if ! timeout 90s just nix ci prefetch "${checks[@]}"; then
+            echo '::warning::Farstep API download failed, using the release substituter'
+          fi
 
       - name: Build Native Checks
         env:
@@ -113,12 +136,17 @@ jobs:
         run: |
           read -r -a checks <<< "$CHECKS"
           cache=$(nix eval --json .#lib.aiCache)
-          url=$(jq -er .url <<< "$cache")
+          if [[ -f $RUNNER_TEMP/ai-cache/nix-cache-info ]]; then
+            url="file://$RUNNER_TEMP/ai-cache"
+          else
+            url=$(jq -er .url <<< "$cache")
+          fi
           keys=$(jq -er '.keys | join(" ")' <<< "$cache")
           export NIX_CONFIG="${NIX_CONFIG:-}
           extra-substituters = $url
           extra-trusted-public-keys = $keys
-          connect-timeout = 30
+          connect-timeout = 15
+          stalled-download-timeout = 20
           fallback = true"
           just nix checks build "${checks[@]}"
 

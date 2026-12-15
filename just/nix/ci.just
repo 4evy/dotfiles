@@ -22,6 +22,12 @@ cache-key *names=repository_checks:
     nix path-info --derivation {{ quote('.#checks.' + nix_system + '.' + names) }} | \
       xargs nix-store --query --outputs | LC_ALL=C sort -u | sha256sum | cut -d' ' -f1
 
+# Fetch GitHub inputs through the API before handing the build to Nix
+[group('check')]
+prefetch +names:
+    bash .github/actions/setup/nix/{{ if names == ['sunbird-plugins'] { 'sunbird' } else { 'farstep' } }}.sh \
+      {{ quote('.#checks.' + nix_system + '.' + names) }}
+
 # Cache the native outputs and their runtime dependencies, not build-only
 # vendor trees. Repository evaluation also needs intermediate IFD outputs
 [group('check')]
@@ -30,6 +36,11 @@ cache *names:
     next=$(mktemp -d "$RUNNER_TEMP/nix-build-cache.XXXXXX")
     trap 'rm -rf "$next"' EXIT
     scope=({{ quote(if names == [] { ['--all'] } else { ['--recursive', '.#checks.' + nix_system + '.' + names] }) }})
+    if [[ -f $RUNNER_TEMP/sunbird-outputs ]]; then
+      while read -r output; do
+        if [[ -e $output ]]; then scope+=("$output"); fi
+      done <"$RUNNER_TEMP/sunbird-outputs"
+    fi
     nix path-info --json --json-format 1 "${scope[@]}" >"$RUNNER_TEMP/nix-build-paths.json"
     jq -r 'to_entries[] | select(.value.deriver != null and (.value.signatures | length) == 0) | .key' \
       "$RUNNER_TEMP/nix-build-paths.json" | \
