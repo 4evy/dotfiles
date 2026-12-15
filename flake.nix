@@ -135,7 +135,7 @@
 
     source-oh-my-zsh = {
       flake = false;
-      url = "github:ohmyzsh/ohmyzsh/102f98ab59368c5aa4041713c369ba102c1ca923";
+      url = "github:ohmyzsh/ohmyzsh/119916dfc2629d3878b9b7ab33282249ac1856e1";
     };
     source-zsh-autosuggestions = {
       flake = false;
@@ -159,7 +159,7 @@
     };
     source-noto-color-emoji = {
       flake = false;
-      url = "file+https://raw.githubusercontent.com/googlefonts/noto-emoji/99701e07d3d1fe1bdbcdb14964547f0fd592966f/2D/fonts/NotoColorEmoji.ttf";
+      url = "file+https://raw.githubusercontent.com/googlefonts/noto-emoji/3f09871afd5de7289104b2feb6192f5c196af32a/2D/fonts/NotoColorEmoji.ttf";
     };
 
     source-jj = {
@@ -195,7 +195,7 @@
 
     source-toshy = {
       flake = false;
-      url = "github:RedBearAK/Toshy/Toshy_v26.12.0";
+      url = "github:RedBearAK/Toshy/Toshy_v26.12.1";
     };
 
     bun2nix = {

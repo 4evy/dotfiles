@@ -205,11 +205,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797168012,
-        "narHash": "sha256-Ne8rEtr84LKylB7OHQ6o6hpPF+hr6MRdjLFH70mOZQA=",
+        "lastModified": 1797229446,
+        "narHash": "sha256-AKZex1Hwo+lB332SNIzzP6OIcf75sfauE4/XYKeqTbw=",
         "owner": "euvlok",
         "repo": "pkgs",
-        "rev": "ae44314a0c9a87fdccb708a7d28d1c2d01cdab1b",
+        "rev": "09ee71400cefed013569733ea6ed9d2592056f4e",
         "type": "github"
       },
       "original": {
@@ -288,11 +288,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796609731,
-        "narHash": "sha256-Mg1C5oy6BBuDm9rPtVSLp0MtwaAvqhRV6kK5SMXQ1MU=",
+        "lastModified": 1797214812,
+        "narHash": "sha256-Np6rVRWsKrhy4C3B97fC1Ru7dQ7I7QHRWbiB+uVxj60=",
         "owner": "feel-co",
         "repo": "hjem",
-        "rev": "1b32026163d76a9a4c7825aaf0f1a350babb21d3",
+        "rev": "c16b1c02a27e93e6102c2b4814c521bc5127c652",
         "type": "github"
       },
       "original": {
@@ -366,11 +366,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797154192,
-        "narHash": "sha256-dN5LiNGdfaDUsMQU2rtCfeFjk+IzMQH6vV1+MXhtCU4=",
+        "lastModified": 1797290778,
+        "narHash": "sha256-AQx7NfcI842Xj7HtzgW43DiGn5K/gFrvsGgwivpA6fI=",
         "owner": "4evy",
         "repo": "nixcord",
-        "rev": "b5482f40dba334d27acd7810b60d0f5276095a99",
+        "rev": "df6367f140b614834721e635fb5c30e899ee2441",
         "type": "github"
       },
       "original": {
@@ -410,11 +410,11 @@
     },
     "nixpkgs-unstable": {
       "locked": {
-        "lastModified": 1797137199,
-        "narHash": "sha256-JJ/jXx0s3p2i5Ab7N+JqY6HLX+zREbRn31MQoQ0uviU=",
-        "rev": "42119f4a80cf6c17bfbc47da81c7ca3c960ae939",
+        "lastModified": 1797223575,
+        "narHash": "sha256-D947O4KG/rNLkN6HK1Ug3TnjZgvVfIxMw7gsHMd4BEw=",
+        "rev": "f56b7191d809249788d7f197f635b2526b860bca",
         "type": "tarball",
-        "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1141813.42119f4a80cf/nixexprs.tar.zst"
+        "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1142429.f56b7191d809/nixexprs.tar.zst"
       },
       "original": {
         "type": "tarball",
@@ -673,11 +673,11 @@
     "source-kmscon": {
       "flake": false,
       "locked": {
-        "lastModified": 1797022337,
-        "narHash": "sha256-y5XXc77IWSUbZVwwfreYki71xsVl6WduIGmaq9j2RvU=",
+        "lastModified": 1797267067,
+        "narHash": "sha256-z+70DPlJuFb4Zuctp5k8l5c9dj56RWLuQ3gUxk1f81U=",
         "owner": "kmscon",
         "repo": "kmscon",
-        "rev": "8f6af4273d01b77ca3b5b955118cd75bf2ea36ce",
+        "rev": "076081b3e13ccd47b116c343e9c5aa7f7233d9d5",
         "type": "github"
       },
       "original": {
@@ -742,11 +742,11 @@
       "locked": {
         "narHash": "sha256-SA8U4cHkC20QOvvwjZZ0tB3kO6eeFkIkpnxiMQnYdUQ=",
         "type": "file",
-        "url": "https://raw.githubusercontent.com/googlefonts/noto-emoji/99701e07d3d1fe1bdbcdb14964547f0fd592966f/2D/fonts/NotoColorEmoji.ttf"
+        "url": "https://raw.githubusercontent.com/googlefonts/noto-emoji/3f09871afd5de7289104b2feb6192f5c196af32a/2D/fonts/NotoColorEmoji.ttf"
       },
       "original": {
         "type": "file",
-        "url": "https://raw.githubusercontent.com/googlefonts/noto-emoji/99701e07d3d1fe1bdbcdb14964547f0fd592966f/2D/fonts/NotoColorEmoji.ttf"
+        "url": "https://raw.githubusercontent.com/googlefonts/noto-emoji/3f09871afd5de7289104b2feb6192f5c196af32a/2D/fonts/NotoColorEmoji.ttf"
       }
     },
     "source-oh-my-bash": {
@@ -769,33 +769,33 @@
     "source-oh-my-zsh": {
       "flake": false,
       "locked": {
-        "lastModified": 1797166215,
-        "narHash": "sha256-qDleGG0ewObadFzxzZLpjAjISJwjHOIGHRF+J3POWBw=",
+        "lastModified": 1797274108,
+        "narHash": "sha256-UayQlS6brYomxcxL3CTOiLyYVRvWhcwotPkUcGVjqKY=",
         "owner": "ohmyzsh",
         "repo": "ohmyzsh",
-        "rev": "102f98ab59368c5aa4041713c369ba102c1ca923",
+        "rev": "119916dfc2629d3878b9b7ab33282249ac1856e1",
         "type": "github"
       },
       "original": {
         "owner": "ohmyzsh",
         "repo": "ohmyzsh",
-        "rev": "102f98ab59368c5aa4041713c369ba102c1ca923",
+        "rev": "119916dfc2629d3878b9b7ab33282249ac1856e1",
         "type": "github"
       }
     },
     "source-toshy": {
       "flake": false,
       "locked": {
-        "lastModified": 1796132231,
-        "narHash": "sha256-o6FxgSFcUVY2JXpWqyUv/+w077sl+59Ra46A6Be6Vbs=",
+        "lastModified": 1797254754,
+        "narHash": "sha256-EJ8y+/z9ggIDTY0Hy979zDz6u/IdJ6lyu/BD4i0QX7Q=",
         "owner": "RedBearAK",
         "repo": "Toshy",
-        "rev": "bd8dbdfe80b374ca2bb0696d611f840df54984de",
+        "rev": "e1207afe3f1144dc9cbec0e1bf402652b8bf2cdf",
         "type": "github"
       },
       "original": {
         "owner": "RedBearAK",
-        "ref": "Toshy_v26.12.0",
+        "ref": "Toshy_v26.12.1",
         "repo": "Toshy",
         "type": "github"
       }
@@ -905,11 +905,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797089508,
-        "narHash": "sha256-fPTaLniQcFBIX+r8jkC9vmGuCBdSOVIeD9sxWca8tkM=",
+        "lastModified": 1797251940,
+        "narHash": "sha256-vkKYQuF5fMmZTV3JlL+Ap+H25Zjwu4ovkWiXrOh5pCo=",
         "owner": "vicinaehq",
         "repo": "vicinae",
-        "rev": "886a31a8ef2bca0b96dcd02b625e7704dd83403b",
+        "rev": "35cac64044df7ab146553a40e9104ebb4c54a7c6",
         "type": "github"
       },
       "original": {
