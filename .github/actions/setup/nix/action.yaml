@@ -58,6 +58,6 @@ runs:
       with:
         path: ${{ runner.temp }}/nix-build-cache
         key: >-
-          nix-build-v2-${{ runner.os }}-${{ runner.arch }}-${{ inputs.cache-scope }}/${{ steps.outputs.outputs.digest }}
+          nix-build-v3-${{ runner.os }}-${{ runner.arch }}-${{ inputs.cache-scope }}/${{ steps.outputs.outputs.digest }}
         restore-keys: >-
-          nix-build-v2-${{ runner.os }}-${{ runner.arch }}-${{ inputs.cache-scope }}/
+          nix-build-v3-${{ runner.os }}-${{ runner.arch }}-${{ inputs.cache-scope }}/

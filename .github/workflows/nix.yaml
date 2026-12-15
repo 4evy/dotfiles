@@ -85,7 +85,8 @@ jobs:
   native-checks: # zizmor: ignore[anonymous-definition] GitHub adds matrix values to the job ID.
     needs: discover
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Leave room to compile when the release cache is unavailable
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -116,9 +117,15 @@ jobs:
           keys=$(jq -er '.keys | join(" ")' <<< "$cache")
           export NIX_CONFIG="${NIX_CONFIG:-}
           extra-substituters = $url
-          extra-trusted-public-keys = $keys"
+          extra-trusted-public-keys = $keys
+          connect-timeout = 30
+          fallback = true"
           just nix checks build "${checks[@]}"
 
       - name: Export Nix Build Cache
         if: steps.nix.outputs.cache-hit != 'true'
-        run: just nix ci cache
+        env:
+          CHECKS: ${{ matrix.check }}
+        run: |-
+          read -r -a checks <<< "$CHECKS"
+          just nix ci cache "${checks[@]}"

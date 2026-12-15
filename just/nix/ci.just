@@ -22,14 +22,15 @@ cache-key *names=repository_checks:
     nix path-info --derivation {{ quote('.#checks.' + nix_system + '.' + names) }} | \
       xargs nix-store --query --outputs | LC_ALL=C sort -u | sha256sum | cut -d' ' -f1
 
-# Archive only realized build outputs, including intermediate Cargo artifacts
-# Public substitutes retain their signatures and stay in their upstream caches
+# Cache the native outputs and their runtime dependencies, not build-only
+# vendor trees. Repository evaluation also needs intermediate IFD outputs
 [group('check')]
-cache:
+cache *names:
     cache="$RUNNER_TEMP/nix-build-cache"
     next=$(mktemp -d "$RUNNER_TEMP/nix-build-cache.XXXXXX")
     trap 'rm -rf "$next"' EXIT
-    nix path-info --all --json --json-format 1 >"$RUNNER_TEMP/nix-build-paths.json"
+    scope=({{ quote(if names == [] { ['--all'] } else { ['--recursive', '.#checks.' + nix_system + '.' + names] }) }})
+    nix path-info --json --json-format 1 "${scope[@]}" >"$RUNNER_TEMP/nix-build-paths.json"
     jq -r 'to_entries[] | select(.value.deriver != null and (.value.signatures | length) == 0) | .key' \
       "$RUNNER_TEMP/nix-build-paths.json" | \
       nix copy --to "file://$next?compression=zstd" --stdin
