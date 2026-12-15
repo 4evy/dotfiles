@@ -96,7 +96,7 @@ let
     `sourceText { source = ".zshrc"; }` returns the rendered Zsh configuration
   */
   sourceText = entry: substitute (lib.trivial.readFile (../../files + "/${entry.source}"));
-  normalizeFile = import ./file/entry.nix { inherit lib; };
+  normalizeFile = import ./entry.nix { inherit lib; };
 
   /**
     Build a Hjem entry from a public source file, directory, or symlink recipe

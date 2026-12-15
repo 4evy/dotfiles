@@ -20,7 +20,7 @@ let
     ;
   ompDependencies =
     (lib.trivial.importJSON "${inputs.ai}/apps/omp/runtime/upstream/package.json").dependencies;
-  normalizeFile = import ./file/entry.nix { inherit lib; };
+  normalizeFile = import ./entry.nix { inherit lib; };
   configHome = environment.XDG_CONFIG_HOME or "";
   inherit (pkgs) equicord-settings sunbird-plugins;
   hexDigitsPerByte = 2;
