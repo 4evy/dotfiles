@@ -14,7 +14,7 @@ export const terminalProfile = Effect.fn("terminalProfile")(function* () {
     ...defaults,
     colorRoles: {
       ...defaults.colorRoles,
-      ...Object.fromEntries(ansiRoles.map((role, index) => [ansiKeys[index], role])),
+      ...Object.fromEntries(Iterator.zip([ansiKeys, ansiRoles])),
     },
   };
   yield* run(

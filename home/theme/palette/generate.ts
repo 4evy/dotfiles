@@ -16,7 +16,7 @@ import {
   type Oklch,
   wcagContrast,
 } from "culori";
-import { Effect, Record as EffectRecord, Schema } from "effect";
+import { Effect, Record as EffectRecord, Schema, Struct } from "effect";
 import parameters from "./parameters.json";
 import roles from "./roles.json";
 
@@ -38,7 +38,11 @@ const identifierSchema = Schema.String.check(
 const flavorSchema = Schema.Literals(["latte", "frappe", "macchiato", "mocha"]);
 const roleReferencesSchema = Schema.Record(
   identifierSchema,
-  Schema.String.check(Schema.isPattern(/^(token|derived):[A-Za-z][A-Za-z0-9]*$/)),
+  Schema.TemplateLiteralParser([
+    Schema.Literals(["token", "derived"]),
+    ":",
+    identifierSchema,
+  ]),
 );
 const modeSchema = Schema.Struct({
   flavor: flavorSchema,
@@ -52,9 +56,8 @@ const rolesSchema = Schema.Struct({
 const MIN_WCAG_CONTRAST = 1;
 const MAX_WCAG_CONTRAST = 21;
 const parametersSchema = Schema.Struct({
-  hueConcentration: Schema.Number.check(Schema.isFinite(), Schema.isGreaterThan(0)),
-  minimumTextContrast: Schema.Number.check(
-    Schema.isFinite(),
+  hueConcentration: Schema.Finite.check(Schema.isGreaterThan(0)),
+  minimumTextContrast: Schema.Finite.check(
     Schema.isBetween({ minimum: MIN_WCAG_CONTRAST, maximum: MAX_WCAG_CONTRAST }),
   ),
   contrastSurfaces: Schema.NonEmptyArray(identifierSchema),
@@ -79,17 +82,12 @@ const parseParameters = Schema.decodeUnknownSync(parametersSchema, {
 export type PaletteParameters = typeof parametersSchema.Type;
 type RoleDefinitions = typeof rolesSchema.Type;
 type RoleReferences = typeof roleReferencesSchema.Type;
-type Mode = keyof RoleDefinitions["modes"];
+const MODES = Struct.keys(rolesSchema.fields.modes.fields);
 
 export interface PaletteDocument {
-  catppuccin_custom: {
-    _source: Record<string, string>;
-    light: Record<string, string>;
-    dark: Record<string, string>;
-  };
+  catppuccin_custom: Record<(typeof MODES)[number] | "_source", Record<string, string>>;
 }
 
-const MODES = ["light", "dark"] as const;
 const DEGREES_TO_RADIANS = Math.PI / 180;
 const LIGHTNESS_RESOLUTION = 10_000;
 const toOklch = converter("oklch");
@@ -99,12 +97,9 @@ function roleDefinitions(value: unknown): RoleDefinitions {
   const { common, modes } = parsed;
   const lightRoles = Object.keys(modes.light.roles);
   const darkRoles = Object.keys(modes.dark.roles);
-  for (const roles of [lightRoles, darkRoles]) {
-    for (const role of roles) {
-      if (Object.hasOwn(common, role))
-        throw new Error(`Role ${role} must be common or mode-specific, not both`);
-    }
-  }
+  for (const role of Iterator.concat(lightRoles, darkRoles))
+    if (Object.hasOwn(common, role))
+      throw new Error(`Role ${role} must be common or mode-specific, not both`);
   if (
     lightRoles.length !== darkRoles.length ||
     !lightRoles.every((role) => Object.hasOwn(modes.dark.roles, role))
@@ -113,16 +108,22 @@ function roleDefinitions(value: unknown): RoleDefinitions {
   return parsed;
 }
 
-function flavor(upstream: PaletteUpstream, name: string): CatppuccinFlavor {
+function flavor(
+  upstream: PaletteUpstream,
+  name: typeof flavorSchema.Type,
+): CatppuccinFlavor {
   if (!Object.hasOwn(upstream.flavors, name))
     throw new Error(`Unresolved upstream flavor: ${name}`);
-  return upstream.flavors[name as keyof CatppuccinFlavors];
+  return upstream.flavors[name];
 }
 
-function token(colors: CatppuccinColors, name: string): string {
-  if (!Object.hasOwn(colors, name))
-    throw new Error(`Unresolved upstream token: ${name}`);
-  return colors[name as keyof CatppuccinColors].hex;
+function token(
+  colors: Readonly<Record<string, { hex: string }>>,
+  name: string,
+): string {
+  const color = Object.hasOwn(colors, name) ? colors[name] : undefined;
+  if (!color) throw new Error(`Unresolved upstream token: ${name}`);
+  return color.hex;
 }
 
 function referenceHue(value: string): number {
@@ -188,8 +189,7 @@ function resolveRoles(
   colors: CatppuccinColors,
   derived: Record<string, string>,
 ): Record<string, string> {
-  return EffectRecord.map(references, (reference) => {
-    const [kind, name] = reference.split(":") as [string, string];
+  return EffectRecord.map(references, ([kind, , name]) => {
     if (kind === "token") return token(colors, name);
     const value = Object.hasOwn(derived, name) ? derived[name] : undefined;
     if (value === undefined) throw new Error(`Unresolved derived color: ${name}`);
@@ -207,60 +207,37 @@ export function buildPalette(
   const parameters = parseParameters(parameterInput);
   const fillFlavor = flavor(upstream, parameters.fillFlavor);
   const fillForeground = token(fillFlavor.colors, parameters.fillForeground);
-  const pinkFill = hex(
-    derive(fillFlavor.colors, parameters.reference.pink, parameters.hueConcentration),
-  );
-  const blueFill = hex(
-    derive(fillFlavor.colors, parameters.reference.blue, parameters.hueConcentration),
-  );
-  for (const fill of [pinkFill, blueFill]) {
-    if (wcagContrast(fill, fillForeground) < parameters.minimumTextContrast)
+  const { reference, hueConcentration, minimumTextContrast } = parameters;
+  const fill = (color: string) => {
+    const result = hex(derive(fillFlavor.colors, color, hueConcentration));
+    if (wcagContrast(result, fillForeground) < minimumTextContrast)
       throw new Error("Unreadable fill");
-  }
-  const modes = Object.fromEntries(
-    MODES.map((mode) => {
-      const definition = definitions.modes[mode];
-      const selected = flavor(upstream, definition.flavor);
-      const backgrounds = parameters.contrastSurfaces.map((name) => {
-        const value = token(selected.colors, name);
-        // Reuse linear RGB across the search instead of decoding every step
-        return toLinearRgb(value) ?? value;
-      });
-      const derived = {
-        pinkFill,
-        blueFill,
-        fillForeground,
-        pinkForeground: foreground(
-          derive(
-            selected.colors,
-            parameters.reference.pink,
-            parameters.hueConcentration,
-          ),
-          backgrounds,
-          selected.dark,
-          parameters.minimumTextContrast,
-        ),
-        blueForeground: foreground(
-          derive(
-            selected.colors,
-            parameters.reference.blue,
-            parameters.hueConcentration,
-          ),
-          backgrounds,
-          selected.dark,
-          parameters.minimumTextContrast,
-        ),
-      };
-      return [
-        mode,
-        resolveRoles(
-          { ...definitions.common, ...definition.roles },
-          selected.colors,
-          derived,
-        ),
-      ];
-    }),
-  ) as Record<Mode, Record<string, string>>;
+    return result;
+  };
+  const pinkFill = fill(reference.pink);
+  const blueFill = fill(reference.blue);
+  const modes = EffectRecord.map(definitions.modes, (definition) => {
+    const { colors, dark } = flavor(upstream, definition.flavor);
+    const backgrounds = parameters.contrastSurfaces.map((name) => {
+      const value = token(colors, name);
+      // Reuse linear RGB across the search instead of decoding every step
+      return toLinearRgb(value) ?? value;
+    });
+    const text = (color: string) =>
+      foreground(
+        derive(colors, color, hueConcentration),
+        backgrounds,
+        dark,
+        minimumTextContrast,
+      );
+    return resolveRoles({ ...definitions.common, ...definition.roles }, colors, {
+      pinkFill,
+      blueFill,
+      fillForeground,
+      pinkForeground: text(reference.pink),
+      blueForeground: text(reference.blue),
+    });
+  });
   return {
     catppuccin_custom: {
       _source: {
@@ -287,13 +264,12 @@ export function buildPalette(
         referenceWhite: parameters.reference.white,
         white: MODES.map((mode) => {
           const definition = definitions.modes[mode];
-          return `${mode}: ${flavor(upstream, definition.flavor).name} ${
+          return `${mode}: ${flavor(upstream, definition.flavor).name} ${(
             definition.roles.accentWhite ?? definitions.common.accentWhite
-          }`;
+          )?.join("")}`;
         }).join("; "),
       },
-      light: modes.light,
-      dark: modes.dark,
+      ...modes,
     },
   };
 }
