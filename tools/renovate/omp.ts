@@ -12,17 +12,20 @@ const manifestSchema = Schema.Struct({
   devDependencies: Schema.optionalKey(dependencyMap),
 });
 
-// Workspace OMP versions follow the locked AI input, not independent npm updates
-// Run `bun run sync:omp` after manually updating that input
+// Workspace OMP versions follow the pinned AI release, not independent npm updates
+// Run `bun run sync:omp` after manually updating that release
 export const updateOmpDependencies = Effect.fn(function* () {
   const fs = yield* FileSystem.FileSystem;
-  const { storePath } = yield* Schema.decodeUnknownEffect(
-    Schema.fromJsonString(Schema.Struct({ storePath: Schema.String })),
-  )(
-    yield* output(
-      ["nix", "flake", "prefetch", "--json", "--inputs-from", root, "ai-source"],
-      { cwd: root },
-    ),
+  const storePath = yield* output(
+    [
+      "nix",
+      "eval",
+      "--raw",
+      "--impure",
+      "--expr",
+      "(import ./.tack).ai-source.outPath",
+    ],
+    { cwd: root },
   );
   const { dependencies } = yield* Schema.decodeUnknownEffect(
     Schema.fromJsonString(Schema.Struct({ dependencies: dependencyMap })),

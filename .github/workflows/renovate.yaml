@@ -52,9 +52,7 @@ jobs:
 
       - name: Install Artifact Tools
         run: |-
-          nix profile install --inputs-from . \
-            nixpkgs#nixfmt nixpkgs#deadnix nixpkgs#yazi \
-            nixpkgs-unstable#cargo
+          nix profile add .#nixfmt .#deadnix .#yazi .#cargo .#tack
           echo "$HOME/.nix-profile/bin" >> "$GITHUB_PATH"
 
       # Persist public lookup and extraction metadata, never repository clones

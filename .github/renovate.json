@@ -12,7 +12,7 @@
   },
   "nix": {
     "enabled": true,
-    "managerFilePatterns": ["/^flake\\.nix$/"]
+    "managerFilePatterns": ["/^home/files/\\.local/share/nix/chatgpt/flake\\.nix$/"]
   },
   "pep621": {
     "enabled": true
@@ -86,9 +86,9 @@
     {
       "customType": "regex",
       "description": "Track the Noto emoji font's owning source revision",
-      "managerFilePatterns": ["/^flake\\.nix$/"],
+      "managerFilePatterns": ["/^\\.tack/pins\\.toml$/"],
       "matchStrings": [
-        "file\\+https://raw\\.githubusercontent\\.com/googlefonts/noto-emoji/(?<currentDigest>[a-f0-9]{40})/2D/fonts/NotoColorEmoji\\.ttf"
+        "https://raw\\.githubusercontent\\.com/googlefonts/noto-emoji/(?<currentDigest>[a-f0-9]{40})/2D/fonts/NotoColorEmoji\\.ttf"
       ],
       "depNameTemplate": "googlefonts/noto-emoji",
       "packageNameTemplate": "https://github.com/googlefonts/noto-emoji",
@@ -167,15 +167,14 @@
     },
     {
       "customType": "regex",
-      "description": "Track Toshy release tags in the flake",
-      "managerFilePatterns": ["/^flake\\.nix$/"],
+      "description": "Track the prebuilt AI release and its matching source",
+      "managerFilePatterns": ["/^\\.tack/pins\\.toml$/"],
       "matchStrings": [
-        "url = \"github:RedBearAK/Toshy/Toshy_v(?<currentValue>[^\"/]+)\";"
+        "https://github\\.com/4evy/ai/releases/download/(?<currentValue>\\d{4}-\\d{2}-\\d{2}-[a-f0-9]+)/ai-prebuilt\\.tar\\.gz"
       ],
-      "depNameTemplate": "RedBearAK/Toshy",
-      "datasourceTemplate": "github-tags",
-      "extractVersionTemplate": "^Toshy_v(?<version>.*)$",
-      "versioningTemplate": "loose"
+      "depNameTemplate": "4evy/ai",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "regex:^(?<major>\\d{4})-(?<minor>\\d{2})-(?<patch>\\d{2})-[a-f0-9]+$"
     },
     {
       "customType": "regex",
@@ -215,22 +214,12 @@
     },
     {
       "customType": "regex",
-      "description": "Track the Determinate release URL instead of treating FlakeHub as a Git remote",
-      "managerFilePatterns": ["/^flake\\.nix$/"],
+      "description": "Track the Determinate release URL on FlakeHub",
+      "managerFilePatterns": ["/^\\.tack/pins\\.toml$/"],
       "matchStrings": [
         "https://flakehub\\.com/f/DeterminateSystems/determinate/=(?<currentValue>[^\"\\s]+)"
       ],
       "depNameTemplate": "DeterminateSystems/determinate",
-      "datasourceTemplate": "github-releases"
-    },
-    {
-      "customType": "regex",
-      "description": "Track the Karabiner VirtualHID device binary",
-      "managerFilePatterns": ["/^flake\\.nix$/"],
-      "matchStrings": [
-        "file\\+https://raw\\.githubusercontent\\.com/pqrs-org/Karabiner-DriverKit-VirtualHIDDevice/v(?<currentValue>[^/]+)/dist/[^\"\\s]+"
-      ],
-      "depNameTemplate": "pqrs-org/Karabiner-DriverKit-VirtualHIDDevice",
       "datasourceTemplate": "github-releases"
     },
     {
@@ -293,28 +282,10 @@
       "pinDigests": true
     },
     {
-      "description": "Let release managers own tag and explicitly pinned revision changes",
-      "matchManagers": ["nix"],
-      "matchDepNames": ["ai", "source-toshy", "determinate"],
-      "enabled": false
-    },
-    {
-      "description": "Inherit OMP runtime and extension versions from the locked AI flake input",
+      "description": "Inherit OMP runtime and extension versions from the pinned AI release",
       "matchManagers": ["npm", "bun"],
       "matchPackageNames": ["@oh-my-pi/**"],
       "enabled": false
-    },
-    {
-      "description": "Resolve the declared flake-parts GitHub source despite the old FlakeHub lock URL",
-      "matchManagers": ["nix"],
-      "matchDepNames": ["flake-parts"],
-      "overridePackageName": "https://github.com/hercules-ci/flake-parts"
-    },
-    {
-      "description": "Resolve the declared git-hooks GitHub source despite the old FlakeHub lock URL",
-      "matchManagers": ["nix"],
-      "matchDepNames": ["git-hooks-nix"],
-      "overridePackageName": "https://github.com/cachix/git-hooks.nix"
     }
   ],
   "baseBranchPatterns": ["master"],
@@ -327,10 +298,14 @@
   "configMigration": false,
   "ignorePaths": ["secrets/**"],
   "postUpgradeTasks": {
-    "commands": ["bun tools/renovate/artifacts.ts"],
+    "commands": [
+      "bun install --ignore-scripts --no-save --production",
+      "bun tools/renovate/artifacts.ts"
+    ],
+    "dataFileTemplate": "{{updateType}}",
     "fileFilters": [
-      "flake.lock",
-      "flake.nix",
+      ".tack/pins.lock.json",
+      ".tack/pins.toml",
       "bun.nix",
       "**/bun.lock",
       "**/package.json",

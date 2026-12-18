@@ -7,7 +7,10 @@ module.exports = {
   // Attribute commits to the Actions bot independently of the push token owner
   gitAuthor:
     "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>",
-  allowedCommands: ["^bun tools/renovate/artifacts\\.ts$"],
+  allowedCommands: [
+    "^bun install --ignore-scripts --no-save --production$",
+    "^bun tools/renovate/artifacts\\.ts$",
+  ],
   // Post-upgrade tasks filter inherited env; forward only the read-only token
   customEnvVariables: process.env.GH_TOKEN ? { GH_TOKEN: process.env.GH_TOKEN } : {},
   onboarding: false,

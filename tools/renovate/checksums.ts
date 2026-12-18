@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { output, run } from "@dotfiles/core/commands";
 import { writeIfChanged, writeJson } from "@dotfiles/core/files";
 import { download } from "@dotfiles/core/http";
-import { Effect, FileSystem, Schema, Struct } from "effect";
+import { Effect, FileSystem, Schema } from "effect";
 import { root } from "./paths.ts";
 import { browserPin, misePins } from "./pins.ts";
 
@@ -100,60 +100,26 @@ const findAsset = Effect.fn(function* (repository: string, tag: string, name: st
   return duplicate ? undefined : asset;
 });
 
-const releasePins = {
-  rustdesk: {
-    path: "systems/spectrum/recipes/modules/software.yml",
-    repository: "rustdesk/rustdesk",
-    pattern:
-      /https:\/\/github\.com\/rustdesk\/rustdesk\/releases\/download\/([^/\s"]+)\/rustdesk-[^/\s"]+\.rpm/g,
-    assetName: (tag: string) => `rustdesk-${tag}-0.x86_64.rpm`,
-    sourceUrl: (tag: string, name: string) =>
-      `https://github.com/rustdesk/rustdesk/releases/download/${tag}/${name}`,
-  },
-  karabiner: {
-    path: "flake.nix",
-    repository: "pqrs-org/Karabiner-DriverKit-VirtualHIDDevice",
-    pattern:
-      /file\+https:\/\/raw\.githubusercontent\.com\/pqrs-org\/Karabiner-DriverKit-VirtualHIDDevice\/([^/\s"]+)\/dist\/Karabiner-DriverKit-VirtualHIDDevice-[^/\s"]+\.pkg/g,
-    assetName: (tag: string) =>
-      `Karabiner-DriverKit-VirtualHIDDevice-${tag.replace(/^v/, "")}.pkg`,
-    sourceUrl: (tag: string, name: string) =>
-      `file+https://raw.githubusercontent.com/pqrs-org/Karabiner-DriverKit-VirtualHIDDevice/${tag}/dist/${name}`,
-  },
-} as const;
-
-export const updateReleaseAssets = Effect.fn(function* (
-  options: Record<keyof typeof releasePins, boolean>,
-) {
+export const updateRustDesk = Effect.fn(function* (recipe: string) {
   const fs = yield* FileSystem.FileSystem;
-  for (const key of Struct.keys(releasePins)) {
-    if (!options[key]) continue;
-    const pin = releasePins[key];
-    const path = join(root, pin.path);
-    const content = yield* fs.readFileString(path);
-    const [match, duplicate] = content.matchAll(pin.pattern);
-    if (!match?.[1] || duplicate)
-      return yield* Effect.fail(
-        new Error(`Expected one ${pin.repository} release URL`),
-      );
-    const tag = match[1];
-    const name = pin.assetName(tag);
-    const asset = yield* findAsset(pin.repository, tag, name);
-    const url = yield* transform(() => {
-      if (!asset) throw new Error(`Expected one ${name} release asset`);
-      const url = new URL(asset.browser_download_url);
-      if (
-        url.origin !== "https://github.com" ||
-        url.pathname !== `/${pin.repository}/releases/download/${tag}/${name}`
-      )
-        throw new Error(`Unexpected release download URL for ${name}`);
-      return pin.sourceUrl(tag, name);
-    });
-    yield* writeIfChanged(
-      path,
-      content.replace(match[0], () => url),
-    );
-  }
+  const path = join(root, recipe);
+  const content = yield* fs.readFileString(path);
+  const [match, duplicate] = content.matchAll(
+    /https:\/\/github\.com\/rustdesk\/rustdesk\/releases\/download\/([^/\s"]+)\/rustdesk-[^/\s"]+\.rpm/g,
+  );
+  if (!match?.[1] || duplicate)
+    return yield* Effect.fail(new Error("Expected one RustDesk release URL"));
+
+  const tag = match[1];
+  const name = `rustdesk-${tag}-0.x86_64.rpm`;
+  const asset = yield* findAsset("rustdesk/rustdesk", tag, name);
+  const url = `https://github.com/rustdesk/rustdesk/releases/download/${tag}/${name}`;
+  if (asset?.browser_download_url !== url)
+    return yield* Effect.fail(new Error(`Expected release asset ${url}`));
+  yield* writeIfChanged(
+    path,
+    content.replace(match[0], () => url),
+  );
 });
 
 export const updateMise = Effect.fn(function* () {

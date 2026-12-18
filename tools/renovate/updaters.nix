@@ -3,7 +3,7 @@ let
   # Only tracked flake sources belong in the store, not local build trees
   flake = builtins.getFlake "git+file:${root}";
   system = builtins.currentSystem;
-  pkgs = import flake.inputs.nixpkgs { inherit system; };
+  pkgs = import (import ../../.tack).nixpkgs { inherit system; };
   inherit (pkgs) lib writeShellApplication;
 in
 # Realize only the selected updateScript, not the package it updates
