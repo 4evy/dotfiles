@@ -18,8 +18,7 @@
       "home/files/.local/lib",
       "lib/typescript",
       "nix/lib/bun/repo-tools",
-      "tools/tiling",
-      "tools/workstation"
+      "tools/tiling"
     ],
     "catalog": {
       "@types/bun": "1.4.5",

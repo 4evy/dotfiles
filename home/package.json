@@ -12,8 +12,6 @@
     "./package.json": "./package.json",
     "./schema": "./deploy/schema.ts",
     "./nix": "./deploy/nix.ts",
-    "./ansi": "./theme/palette/ansi.json",
-    "./palette": "./theme/palette/palette.json",
     "./data/*": "./data/*.json"
   },
   "scripts": {

@@ -11,21 +11,18 @@ on:
       - .github/workflows/spectrum.yaml
       - bun.lock
       - package.json
-      - tsconfig.json
       - data/nix/caches.json
       - data/rustdesk/options.json
       - systems/spectrum/files/**
       - systems/spectrum/recipes/**
       - home/package.json
       - home/files/.local/lib/package.json
-      - home/files/.local/lib/typescript/process.ts
-      - home/files/.local/lib/typescript/runtime.ts
       - home/theme/palette/ansi.json
       - home/theme/palette/palette.json
       - recipes
       - .tack/**
       - flake.nix
-      - lib/typescript/**
+      - lib/typescript/package.json
       - nix/flake/**
       - nix/lib/bun/repo-tools/package.json
       - nix/lib/cache.nix
@@ -35,9 +32,8 @@ on:
       - packages/kanata/kanata.kbd
       - packages/solaar/tray.patch
       - tools/workstation/assets/**
-      - tools/workstation/package.json
-      - tools/workstation/src/**
-      - tools/workstation/tsconfig.json
+      - tools/workstation/bin/**
+      - tools/workstation/libexec/**
       - tools/tiling/bindings.json
       - tools/tiling/gnome/**
       - tools/tiling/package.json

@@ -4,7 +4,7 @@
   "health": { "maxCrap": 0 },
   "entry": [
     "tools/{setup,renovate}/**/*.ts",
-    "tools/workstation/src/cli.ts",
+    "tools/workstation/assets/linux/desktop.gjs",
     "tools/tiling/src/{gnome/extension,kde/main}.ts",
     ".github/renovate/src/config.cjs",
     "systems/modules/darwin/**/*.ts",

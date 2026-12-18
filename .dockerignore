@@ -2,7 +2,6 @@
 **
 !package.json
 !bun.lock
-!tsconfig.json
 
 !data/rustdesk/options.json
 
@@ -17,19 +16,15 @@
 
 !home/package.json
 !home/files/.local/lib/package.json
-!home/files/.local/lib/typescript/process.ts
-!home/files/.local/lib/typescript/runtime.ts
 !home/theme/palette/ansi.json
 !home/theme/palette/palette.json
 
-# Workstation's shared TypeScript helpers are also builder inputs
-!lib/typescript/**
+!lib/typescript/package.json
 !nix/lib/bun/repo-tools/package.json
 
-!tools/workstation/package.json
-!tools/workstation/tsconfig.json
 !tools/workstation/assets/**
-!tools/workstation/src/**
+!tools/workstation/bin/**
+!tools/workstation/libexec/**
 !tools/tiling/package.json
 !tools/tiling/bindings.json
 !tools/tiling/presets.json

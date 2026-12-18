@@ -1,4 +1,0 @@
-{
-  "entry": ["src/cli.ts"],
-  "health": { "maxCrap": 0 }
-}

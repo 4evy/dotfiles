@@ -1,0 +1,57 @@
+#!/usr/bin/env -S /usr/bin/osascript -l JavaScript
+function run([root, palette, mode]) {
+  ObjC.import("AppKit");
+  function read(directory, name) {
+    const text = $.NSString.stringWithContentsOfFileEncodingError(
+      `${directory}/${name}.json`,
+      $.NSUTF8StringEncoding,
+      null,
+    );
+    return JSON.parse(ObjC.unwrap(text));
+  }
+  const policy = read(root, "terminal");
+  const palettes = read(palette, "palette").catppuccin_custom;
+  const ansi = read(palette, "ansi");
+  if (ansi.length !== policy.ansiKeys.length)
+    throw new Error("Terminal ANSI palette length mismatch");
+  policy.ansiKeys.forEach((key, index) => {
+    policy.colorRoles[key] = ansi[index];
+  });
+
+  function copy(dict) {
+    return ObjC.unwrap(dict) ? dict.mutableCopy : $.NSMutableDictionary.dictionary;
+  }
+  const defaults = $.NSUserDefaults.standardUserDefaults;
+  const domain = copy(defaults.persistentDomainForName("com.apple.Terminal"));
+  const settings = copy(domain.objectForKey("Window Settings"));
+  let font = $.NSFont.fontWithNameSize(policy.font.name, policy.font.size);
+  if (!ObjC.unwrap(font))
+    font = $.NSFont.monospacedSystemFontOfSizeWeight(policy.font.size, 0);
+  // Terminal stores keyed archives, not plain font or color dictionaries
+  const archive = (value) => $.NSKeyedArchiver.archivedDataWithRootObject(value);
+  const Font = archive(font);
+  for (const variant of ["light", "dark"]) {
+    const name = policy.profileNames[variant];
+    const values = { ...policy.profile, name, type: "Window Settings", Font };
+    const colors = new Map();
+    for (const [key, role] of Object.entries(policy.colorRoles)) {
+      if (!colors.has(role)) {
+        const hex = palettes[variant][role];
+        if (!/^#[a-f0-9]{6}$/i.test(hex)) throw new Error(`Invalid color: ${role}`);
+        const [r, g, b] = hex.slice(1).match(/../g).map((channel) => parseInt(channel, 16) / 255);
+        colors.set(role, archive($.NSColor.colorWithSRGBRedGreenBlueAlpha(r, g, b, 1)));
+      }
+      values[key] = colors.get(role);
+    }
+    settings.setObjectForKey($.NSMutableDictionary.dictionaryWithDictionary($(values)), name);
+  }
+  const dark = ObjC.unwrap(defaults.stringForKey("AppleInterfaceStyle")) === "Dark";
+  const profile = $(policy.profileNames[dark ? "dark" : "light"]);
+  domain.setObjectForKey(settings, "Window Settings");
+  domain.setObjectForKey(profile, "Default Window Settings");
+  domain.setObjectForKey(profile, "Startup Window Settings");
+  domain.setObjectForKey($(policy.defaultProfilesVersion), "DefaultProfilesVersion");
+  domain.setObjectForKey($(policy.profile.ProfileCurrentVersion), "ProfileCurrentVersion");
+  if (mode !== "--dry-run")
+    defaults.setPersistentDomainForName(domain, "com.apple.Terminal");
+}

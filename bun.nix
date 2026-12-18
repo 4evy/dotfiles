@@ -80,7 +80,6 @@
   "@dotfiles/repo-tools" = copyPathToStore ./nix/lib/bun/repo-tools;
   "@dotfiles/runtime" = copyPathToStore ./home/files/.local/lib;
   "@dotfiles/tiling" = copyPathToStore ./tools/tiling;
-  "@dotfiles/workstation" = copyPathToStore ./tools/workstation;
   "@effect/platform-bun@4.2.1" = fetchurl {
     url = "https://registry.npmjs.org/@effect/platform-bun/-/platform-bun-4.2.1.tgz";
     hash = "sha512-Qlb5gRX487De7gpTTcBkpBhkLqbX2LLF9PXkXDXu1Ayz6FQ7pmWc6396aa/6tGbf1rcOl5ETlprzsGQXMOflMw==";

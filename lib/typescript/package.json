@@ -5,15 +5,12 @@
   "exports": {
     "./package.json": "./package.json",
     "./commands": "./commands/run.ts",
-    "./commands/executables": "./commands/executables.ts",
     "./darwin/core-foundation": "./darwin/core-foundation.ts",
-    "./errors": "./errors.ts",
     "./files": "./files/write.ts",
     "./files/atomic": "./files/atomic.ts",
     "./http": "./http.ts",
     "./paths": "./paths.ts",
-    "./runtime": "./runtime.ts",
-    "./shell": "./commands/shell.ts"
+    "./runtime": "./runtime.ts"
   },
   "dependencies": {
     "@dotfiles/runtime": "workspace:*",

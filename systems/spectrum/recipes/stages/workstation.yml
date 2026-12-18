@@ -1,53 +1,29 @@
 ---
 # yaml-language-server: $schema=https://schema.blue-build.org/stage-v1.json
 name: workstation
-from: bun-dependencies
+from: ${BASE_IMAGE}
 modules:
-  # Workspace packages retain their source-relative runtime dependency lookup
   - type: copy@v1
-    src: lib/typescript
-    dest: /src/lib/typescript
+    src: tools/workstation/bin
+    dest: /out/usr/bin
 
   - type: copy@v1
-    src: tsconfig.json
-    dest: /src/tsconfig.json
-
-  - type: copy@v1
-    src: tools/workstation/tsconfig.json
-    dest: /src/tools/workstation/tsconfig.json
-
-  - type: copy@v1
-    src: tools/workstation/src
-    dest: /src/tools/workstation/src
+    src: tools/workstation/libexec
+    dest: /out/usr/libexec
 
   - type: copy@v1
     src: tools/workstation/assets
-    dest: /src/tools/workstation/assets
+    dest: /out/usr/libexec/workstation/assets
 
   - type: copy@v1
     src: home/theme/palette/palette.json
-    dest: /src/home/theme/palette/palette.json
+    dest: /out/usr/libexec/workstation/palette.json
 
   - type: copy@v1
     src: home/theme/palette/ansi.json
-    dest: /src/home/theme/palette/ansi.json
+    dest: /out/usr/libexec/workstation/ansi.json
 
-  - type: copy@v1
-    src: home/files/.local/lib/typescript/process.ts
-    dest: /src/home/files/.local/lib/typescript/process.ts
-
-  - type: copy@v1
-    src: home/files/.local/lib/typescript/runtime.ts
-    dest: /src/home/files/.local/lib/typescript/runtime.ts
-
+  # Use the image interpreter without fetching a Nix shell at startup
   - type: containerfile
     snippets:
-      - |-
-        RUN set -euo pipefail; \
-          cd /src/tools/workstation && \
-          bun run build && \
-          install -Dm755 dist/workstation /out/usr/bin/workstation && \
-          bun -e 'import { commandNames } from "./src/registry.ts"; console.log(commandNames.join("\n"))' | \
-          while IFS= read -r command; do \
-            ln -s workstation "/out/usr/bin/$command"; \
-          done
+      - RUN sed -i '1c#!/usr/bin/python3.15' /out/usr/libexec/workstation/*.py

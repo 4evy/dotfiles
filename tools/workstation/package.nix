@@ -1,91 +1,58 @@
 {
   lib,
   stdenvNoCC,
-  bun,
-  bun2nix,
+  unstable,
+  bash,
   makeBinaryWrapper,
   gjs,
   glib,
   flatpak,
-  aiTools,
   dotfilesPackageUpdaters,
 }:
 let
-  metadata = lib.trivial.importJSON ./package.json;
-  workspace = import ../../nix/lib/bun/workspace.nix {
-    inherit lib bun2nix;
-    inherit (stdenvNoCC) hostPlatform;
-    workspace = metadata.name;
-  };
-  inherit (aiTools) farstep-desktop;
-  inherit (bun2nix) hook;
-  wrapperArgs = lib.lists.optionals stdenvNoCC.hostPlatform.isLinux [
-    "--prefix"
-    "PATH"
-    ":"
-    (lib.strings.makeBinPath [
-      gjs
-      farstep-desktop
-    ])
-    "--prefix"
-    "GI_TYPELIB_PATH"
-    ":"
-    (lib.strings.makeSearchPath "lib/girepository-1.0" [
-      (lib.attrsets.getLib glib)
-      flatpak
-    ])
-  ];
+  inherit (stdenvNoCC.hostPlatform) isLinux;
 in
 stdenvNoCC.mkDerivation {
   pname = "workstation";
-  inherit (metadata) version;
-  src = workspace.mkSource [
-    ./tsconfig.json
-    ../../tsconfig.json
-    ./src
-    ./assets
-    ../../lib/typescript
-    ../../home/theme/palette/ansi.json
-    ../../home/theme/palette/palette.json
-    ../../home/files/.local/lib/typescript/process.ts
-    ../../home/files/.local/lib/typescript/runtime.ts
-    ../../home/files/.local/lib/typescript/validation.ts
-    ../../home/files/.local/lib/typescript/lsp
-  ];
-  inherit (workspace) bunDeps bunInstallFlags;
-  nativeBuildInputs = lib.attrsets.attrValues {
-    inherit bun hook makeBinaryWrapper;
-  };
+  version = "0.1.0";
+  dontUnpack = true;
   strictDeps = true;
-  dontRunLifecycleScripts = true;
-  dontUseBunBuild = true;
-  dontUseBunCheck = true;
-  dontUseBunInstall = true;
-
-  buildPhase = ''
-    runHook preBuild
-    bun build --target=bun --format=esm --minify \
-      tools/workstation/src/cli.ts --outfile workstation.js
-    bun -e 'import { commandNames } from "./tools/workstation/src/registry.ts"; console.log(commandNames.join("\n"))' > commands
-    runHook postBuild
-  '';
+  nativeBuildInputs = lib.lists.optional isLinux makeBinaryWrapper;
+  buildInputs = [
+    bash
+    unstable.python315
+  ];
 
   installPhase = ''
     runHook preInstall
-    install -Dm644 workstation.js "$out/libexec/workstation.js"
-    makeWrapper ${lib.meta.getExe bun} "$out/bin/workstation" --inherit-argv0 \
-      --add-flags "--no-env-file --config=/dev/null" \
-      --add-flag "$out/libexec/workstation.js" ${lib.strings.escapeShellArgs wrapperArgs}
-    while IFS= read -r command; do
-      ln -s workstation "$out/bin/$command"
-    done < commands
+    mkdir -p "$out"
+    cp -R ${./bin} "$out/bin"
+    cp -R ${./libexec} "$out/libexec"
+    root="$out/libexec/workstation"
+    chmod u+w "$root"
+    cp -R ${./assets} "$root/assets"
+    chmod -R u+w "$root"
+    sed -i '1c#!${lib.meta.getExe' unstable.python315 "python3.15"}' "$root"/*.py
+    cp ${../../home/theme/palette/palette.json} "$root/palette.json"
+    cp ${../../home/theme/palette/ansi.json} "$root/ansi.json"
+    ${lib.strings.optionalString isLinux ''
+      makeWrapper ${lib.meta.getExe gjs} "$root/gjs" \
+        --prefix GI_TYPELIB_PATH : ${
+          lib.strings.makeSearchPath "lib/girepository-1.0" [
+            (lib.attrsets.getLib glib)
+            flatpak
+          ]
+        }
+    ''}
     runHook postInstall
   '';
 
   doInstallCheck = true;
   installCheckPhase = ''
     runHook preInstallCheck
-    "$out/bin/workstation" --help
+    for command in "$out"/bin/*; do
+      "$command" --help
+    done
     runHook postInstallCheck
   '';
 

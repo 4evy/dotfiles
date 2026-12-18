@@ -2,8 +2,7 @@
 set -eu
 
 load=$1
-memory=$2
-shift 2
+shift
 
 section() { printf '\n== %s ==\n' "$1"; }
 # Optional probes must not prevent the rest of the report from running
@@ -55,11 +54,18 @@ probe uptime
 probe free -h
 probe systemd-inhibit --list --no-pager
 if [[ -r /proc/meminfo ]]; then
-	memory=$(LC_ALL=C awk -v fallback="$memory" '
+	memory=$(LC_ALL=C awk '
 		/^MemTotal:/ { total = $2 }
+		/^MemFree:/ { available = $2 }
 		/^MemAvailable:/ { available = $2; exit }
-		END { printf "%.1f", total && available != "" ? (1 - available / total) * 100 : fallback }
+		END { printf "%.1f", (1 - available / total) * 100 }
 	' /proc/meminfo)
+else
+	memory=$(vm_stat | LC_ALL=C awk -v total="$(sysctl -n hw.memsize)" '
+		/page size of/ { size = $8 }
+		/^Pages (free|speculative):/ { free += $3 }
+		END { printf "%.1f", (1 - free * size / total) * 100 }
+	')
 fi
 printf 'load=%s memory_used=%s%%\n' "$load" "$memory"
 

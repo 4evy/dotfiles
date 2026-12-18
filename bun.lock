@@ -79,21 +79,6 @@
         "typescript": "7.2.0-dev.20261215.1",
       },
     },
-    "tools/workstation": {
-      "name": "@dotfiles/workstation",
-      "version": "0.1.0",
-      "dependencies": {
-        "@dotfiles/core": "workspace:*",
-        "@dotfiles/home": "workspace:*",
-        "@dotfiles/runtime": "workspace:*",
-        "@optique/core": "1.4.0",
-        "effect": "4.2.1",
-      },
-      "devDependencies": {
-        "@types/bun": "1.4.5",
-        "typescript": "7.2.0-dev.20261215.1",
-      },
-    },
   },
   "overrides": {
     "@effect/platform-node-shared": "4.2.1",
@@ -144,8 +129,6 @@
     "@dotfiles/runtime": ["@dotfiles/runtime@workspace:home/files/.local/lib"],
 
     "@dotfiles/tiling": ["@dotfiles/tiling@workspace:tools/tiling"],
-
-    "@dotfiles/workstation": ["@dotfiles/workstation@workspace:tools/workstation"],
 
     "@effect/platform-bun": ["@effect/platform-bun@4.2.1", "", { "dependencies": { "@effect/platform-node-shared": "4.2.1" }, "peerDependencies": { "effect": "^4.2.1" } }, "sha512-Qlb5gRX487De7gpTTcBkpBhkLqbX2LLF9PXkXDXu1Ayz6FQ7pmWc6396aa/6tGbf1rcOl5ETlprzsGQXMOflMw=="],
 

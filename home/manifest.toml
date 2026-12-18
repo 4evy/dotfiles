@@ -339,7 +339,7 @@ onChange = true
 name = "gnome_catppuccin_custom_accent.sh"
 inputs = [
   "home/theme/palette/palette.json",
-  "tools/workstation/src/desktop/gnome.ts",
+  "tools/workstation/libexec/workstation/workstation.py",
   "tools/workstation/assets/linux/desktop.gjs",
   "tools/workstation/assets/desktop/gtk/legacy.css.in",
   "tools/workstation/assets/desktop/gtk/gtk.css.in",
@@ -367,9 +367,10 @@ systems = ["darwin", "linux"]
 name = "terminal_app_catppuccin_custom.sh"
 inputs = [
   "home/theme/palette/ansi.json",
-  "tools/workstation/src/macos/terminal.ts",
-  "tools/workstation/src/macos/native.ts",
-  "tools/workstation/src/macos/terminal.json",
+  "home/theme/palette/palette.json",
+  "tools/workstation/libexec/workstation/workstation.py",
+  "tools/workstation/libexec/workstation/terminal.jxa",
+  "tools/workstation/libexec/workstation/terminal.json",
 ]
 onChange = true
 systems = ["darwin"]
