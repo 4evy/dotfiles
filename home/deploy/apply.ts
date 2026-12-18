@@ -401,7 +401,7 @@ const prepareManifest = Effect.fn("prepareManifest")(function* (
 ) {
   const manifest = yield* publicFiles(output);
   const privateText = yield* commandOutput(
-    ["bun", "tools/records/main.ts", "deploy", "--directory", join(output, "records")],
+    ["tools/records/main.py", "deploy", "--directory", join(output, "records")],
     commandOptions,
   );
   const privateManifest = yield* Schema.decodeUnknownEffect(

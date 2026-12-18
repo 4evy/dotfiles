@@ -6,7 +6,6 @@
     "tools/{setup,renovate}/**/*.ts",
     "tools/workstation/src/cli.ts",
     "tools/tiling/src/{gnome/extension,kde/main}.ts",
-    "tools/records/main.ts",
     ".github/renovate/src/config.cjs",
     "systems/modules/darwin/**/*.ts",
     "home/{deploy,applications,theme}/**/*.ts",
