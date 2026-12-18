@@ -31,8 +31,7 @@ let
   ];
 in
 {
-  enable = true;
-  config.plugins =
+  plugins =
     lib.attrsets.genAttrs components (_: {
       enable = true;
     })
@@ -48,5 +47,5 @@ in
         theme = "file:catppuccin-custom.theme.css";
       };
     };
-  config.themes.catppuccin-custom = pkgs.callPackage ./theme.nix { inherit inputs; };
+  themes.catppuccin-custom = pkgs.callPackage ./theme.nix { inherit inputs; };
 }

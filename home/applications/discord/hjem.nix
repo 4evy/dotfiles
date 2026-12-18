@@ -18,7 +18,7 @@ let
           directory = if stdenv.hostPlatform.isDarwin then "/Users/evy" else "/var/home/evy";
           clobberFiles = true;
           # Standalone Discord has always used the stock ASAR
-          programs.nixcord.discord.openASAR.enable = false;
+          programs.nixcord.discord.electron.openASAR.enable = false;
         }
       ];
     })
