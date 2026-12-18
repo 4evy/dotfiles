@@ -74,6 +74,8 @@ in
       FK_StandardViewSettings.IconViewSettings = iconViewSettings;
       DesktopViewSettings.IconViewSettings = iconViewSettings;
     };
+    # Raycast's updater replaces the root-owned bundle that ndw manages
+    CustomUserPreferences."com.raycast.macos".DisableAutomaticUpdates = true;
     CustomUserPreferences."com.superlogical.rex" = {
       RexAppUpdateChannel = "snapshot";
       "Workspace.appIcon" = "spook";
