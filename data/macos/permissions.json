@@ -1,85 +1,102 @@
 {
   "services": {
-    "system": [
-      "Accessibility",
-      "ListenEvent",
-      "PostEvent",
-      "SystemPolicyAllFiles",
-      "DeveloperTool",
-      "RemoteDesktop",
-      "EndpointSecurityClient"
-    ],
-    "user": [
-      "AddressBook",
-      "Calendar",
-      "Reminders",
-      "Photos",
-      "PhotosAdd",
-      "Camera",
-      "Microphone",
-      "AudioCapture",
-      "SpeechRecognition",
-      "MediaLibrary",
-      "BluetoothAlways",
-      "SystemPolicyAppBundles",
-      "SystemPolicyAppData",
-      "SystemPolicyDesktopFolder",
-      "SystemPolicyDocumentsFolder",
-      "SystemPolicyDownloadsFolder",
-      "SystemPolicyNetworkVolumes",
-      "SystemPolicyRemovableVolumes",
-      "Siri",
-      "SiriAccess",
-      "Motion",
-      "UserTracking",
-      "GameCenterFriends",
-      "VoiceBanking",
-      "EnergyKitGuidance",
-      "WebBrowserPublicKeyCredential",
-      "FocusStatus",
-      "FileProviderPresence",
-      "VirtualMachineNetworking",
-      "Willow",
-      "ExternalAIVisibleToSystem",
-      "ExternalAIProviderBlocked",
-      "Pasteboard",
-      "ExternalCameraMedia",
-      "Liverpool",
-      "Ubiquity",
-      "WebKitIntelligentTrackingPrevention"
-    ],
-    "applicationTargets": [
-      { "service": "AppleEvents", "signedOnly": false },
-      {
-        "service": "SystemPolicyAppDataDetailed",
-        "signedOnly": true,
-        "clientBundleIdentifiers": [
-          "com.1password.1password",
-          "com.apple.Terminal",
-          "com.apple.dt.Xcode",
-          "com.openai.codex",
-          "com.openai.codex.cli",
-          "com.openai.sky.CUAService",
-          "com.raycast.macos",
-          "com.superlogical.rex",
-          "com.superlogical.rex.server",
-          "dev.zed.Zed",
-          "engineering.super.app",
-          "net.freemacsoft.AppCleaner",
-          "org.farstep.Farstep"
-        ]
+    "system": {
+      "Accessibility": [
+        "anomaly.hex",
+        "com.1password.1password",
+        "com.carriez.rustdesk",
+        "com.lwouis.alt-tab-macos",
+        "com.openai.sky.CUAService",
+        "com.raycast.macos",
+        "org.farstep.Farstep"
+      ],
+      "ListenEvent": [
+        "anomaly.hex",
+        "com.hnc.Discord",
+        "com.lwouis.alt-tab-macos",
+        "com.raycast.macos",
+        "dev.4evy.kanata",
+        "org.pqrs.Karabiner-VirtualHIDDevice-Daemon"
+      ],
+      "PostEvent": [
+        "com.carriez.rustdesk",
+        "com.lwouis.alt-tab-macos",
+        "com.openai.sky.CUAService",
+        "com.raycast.macos",
+        "dev.4evy.kanata",
+        "org.farstep.Farstep"
+      ],
+      "SystemPolicyAllFiles": [
+        "com.apple.Terminal",
+        "com.superlogical.rex",
+        "com.superlogical.rex.server",
+        "net.freemacsoft.AppCleaner",
+        "org.farstep.Farstep"
+      ],
+      "DeveloperTool": [
+        "com.apple.Terminal",
+        "com.apple.dt.Xcode",
+        "com.superlogical.rex",
+        "com.superlogical.rex.server",
+        "dev.zed.Zed"
+      ]
+    },
+    "user": {
+      "Calendar": ["com.mowglii.ItsycalApp"],
+      "Reminders": ["com.mowglii.ItsycalApp"],
+      "Camera": ["com.hnc.Discord", "net.imput.helium", "ru.keepcoder.Telegram"],
+      "Microphone": [
+        "anomaly.hex",
+        "com.hnc.Discord",
+        "net.imput.helium",
+        "ru.keepcoder.Telegram"
+      ],
+      "AudioCapture": ["anomaly.hex"],
+      "BluetoothAlways": ["eu.exelban.Stats"],
+      "SystemPolicyAppBundles": [
+        "com.apple.Terminal",
+        "com.superlogical.rex",
+        "com.superlogical.rex.server",
+        "net.freemacsoft.AppCleaner"
+      ],
+      "SystemPolicyDownloadsFolder": [
+        "com.brave.Browser",
+        "com.google.Chrome",
+        "net.imput.helium",
+        "org.mozilla.firefox",
+        "ru.keepcoder.Telegram"
+      ],
+      "WebBrowserPublicKeyCredential": [
+        "com.brave.Browser",
+        "com.google.Chrome",
+        "net.imput.helium",
+        "org.mozilla.firefox"
+      ],
+      "Pasteboard": [
+        "anomaly.hex",
+        "com.1password.1password",
+        "com.carriez.rustdesk",
+        "com.raycast.macos",
+        "com.superlogical.rex",
+        "com.superlogical.rex.server"
+      ]
+    },
+    "applicationTargets": {
+      "AppleEvents": {
+        "anomaly.hex": ["com.apple.Music", "net.imput.helium"],
+        "com.1password.1password": ["com.apple.Terminal"],
+        "com.apple.Terminal": ["com.apple.finder", "com.apple.systemevents"],
+        "com.mowglii.ItsycalApp": ["com.apple.iCal"],
+        "com.raycast.macos": [
+          "com.apple.finder",
+          "com.apple.shortcuts",
+          "com.apple.systemevents"
+        ],
+        "com.superlogical.rex": ["com.apple.finder", "com.apple.systemevents"],
+        "com.superlogical.rex.server": ["com.apple.finder", "com.apple.systemevents"],
+        "eu.exelban.Stats": ["com.apple.iCal"],
+        "org.farstep.Farstep": ["com.apple.finder", "com.apple.systemevents"]
       }
-    ],
-    "fileProviderDomains": [],
-    "ephemeral": [{ "service": "SystemPolicySysAdminFiles", "expirySeconds": 60 }],
-    "excluded": {
-      "AccessibilityPerTarget": "Per-target Accessibility; superseded by broad Accessibility grants",
-      "All": "Reset pseudo-service, not a wildcard grant",
-      "ListenEventPerTarget": "Per-target ListenEvent; superseded by broad ListenEvent grants",
-      "Location": "Separate locationd authorization, not a TCC service",
-      "PostEventPerTarget": "Per-target PostEvent; superseded by broad PostEvent grants",
-      "SystemPolicyDeveloperFiles": "Deprecated in the native macOS service metadata",
-      "SystemPolicyPrivateFolders": "Per-folder private storage policy; superseded by SystemPolicyAllFiles grants"
     }
   },
   "authorization": {
@@ -88,15 +105,8 @@
     "version": 1,
     "flags": 0,
     "serviceOverrides": {
-      "Calendar": {
-        "value": 4,
-        "version": 2,
-        "fullAccessBundleIdentifiers": ["com.mowglii.ItsycalApp"]
-      },
-      "Photos": { "value": 2, "version": 2 },
-      "Pasteboard": { "value": 2, "version": 2 },
-      "ExternalCameraMedia": { "value": 4, "version": 2 },
-      "ExternalAIProviderBlocked": { "value": 0, "version": 1 }
+      "Calendar": { "value": 2, "version": 2 },
+      "Pasteboard": { "value": 2, "version": 2 }
     }
   },
   "applications": {
@@ -124,25 +134,17 @@
     "targets": [
       "/System/Library/CoreServices/Finder.app",
       "/System/Library/CoreServices/System Events.app",
-      "/System/Applications/System Settings.app",
       "/System/Applications/Music.app",
-      "/System/Applications/Mail.app",
       "/System/Applications/Calendar.app",
-      "/System/Applications/Contacts.app",
-      "/System/Applications/Reminders.app",
-      "/System/Applications/Shortcuts.app",
-      "/System/Applications/Photos.app",
-      "/Applications/Safari.app"
+      "/System/Applications/Shortcuts.app"
     ]
   },
-  "executables": [
+  "fullDiskAccessExecutables": [
     "/usr/libexec/sshd-keygen-wrapper",
     "/usr/sbin/sshd",
     "/usr/libexec/sshd-session",
-    "/usr/libexec/sshd-auth",
     "/opt/homebrew/opt/openssh/sbin/sshd",
     "/opt/homebrew/opt/openssh/libexec/sshd-session",
-    "/opt/homebrew/opt/openssh/libexec/sshd-auth",
     "/opt/homebrew/opt/tailscale/bin/tailscaled",
     "/Library/PrivilegedHelperTools/org.farstep.service-{uid}/farstep-service"
   ],
@@ -159,16 +161,13 @@
   "screenCapture": {
     "anomaly.hex": { "reminderKey": null },
     "cc.ffitch.shottr": { "reminderKey": null },
-    "com.brave.Browser": { "reminderKey": null },
     "com.carriez.rustdesk": { "reminderKey": null },
     "com.discord.DesktopGpui": { "reminderKey": null },
-    "com.google.Chrome": { "reminderKey": null },
     "com.hnc.Discord": { "reminderKey": null },
     "com.lwouis.alt-tab-macos": { "reminderKey": "com.lwouis.alt-tab-macos" },
     "com.openai.sky.CUAService": { "reminderKey": "com.openai.sky.CUAService" },
     "com.raycast.macos": { "reminderKey": null },
-    "net.imput.helium": { "reminderKey": null },
-    "org.mozilla.firefox": { "reminderKey": null }
+    "net.imput.helium": { "reminderKey": null }
   },
   "replayKit": {
     "domain": "Library/Group Containers/group.com.apple.replayd/ScreenCaptureApprovals",
@@ -179,8 +178,7 @@
     "apps": [
       "codex-cli/CodexCLI.app",
       "cua_node/lib/node_modules/@oai/sky/Codex Computer Use.app"
-    ],
-    "executables": ["cua_node/bin/node", "cua_node/bin/node_repl"]
+    ]
   },
   "databases": {
     "system": "/Library/Application Support/com.apple.TCC/TCC.db",

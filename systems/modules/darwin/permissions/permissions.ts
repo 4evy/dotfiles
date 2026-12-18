@@ -7,7 +7,7 @@ import { flag, option } from "@optique/core/primitives";
 import { string } from "@optique/core/valueparser";
 import { Effect } from "effect";
 import { parseDarwinOptionsEffect } from "../cli.ts";
-import { clients, installedArctisVolumeKeys } from "./clients.ts";
+import { clients } from "./clients.ts";
 import { notificationPermissions } from "./notifications/notifications.ts";
 import { reconcileCaptureReminders } from "./replaykit.ts";
 import * as tcc from "./tcc/tcc.ts";
@@ -15,7 +15,6 @@ import * as tcc from "./tcc/tcc.ts";
 const rootUid = 0;
 const rootUsername = "root";
 
-// Grant broadly only to declared clients, never to a directory's contents
 // TCC grants do not replace entitlements, usage descriptions, or browser policy
 
 type ReconcileOptions = {
@@ -65,14 +64,7 @@ const reconcile = Effect.fn(function* (options: ReconcileOptions) {
   const { home, uid } = yield* resolveAccount(user);
   const userPath = yield* tcc.userDatabase(uid, home);
   const discovered = yield* clients(home, uid, user);
-  const installed = discovered.filter((client) => client.grantPermissions);
-  const targets = discovered.filter((client) => client.bundle);
-  const arctis = yield* installedArctisVolumeKeys(home);
-  if (mode === "dry-run") {
-    for (const client of installed) console.log(`Managed client: ${client.identifier}`);
-    if (arctis) console.log(`Managed Input Monitoring client: ${arctis.identifier}`);
-  }
-  const changes = yield* tcc.inspect(installed, targets, userPath, mode, arctis);
+  const changes = yield* tcc.inspect(discovered, userPath, mode);
   if (mode === "apply") yield* changes.apply(uid, !noBackup);
   const captureClients = yield* changes.screenCaptureClients;
   const approvalCount = yield* reconcileCaptureReminders(
@@ -83,8 +75,10 @@ const reconcile = Effect.fn(function* (options: ReconcileOptions) {
     mode,
   );
   const notifications = notificationPermissions(
-    installed.flatMap((client) =>
-      client.bundleIdentifier ? [client.bundleIdentifier] : [],
+    discovered.applications.flatMap((client) =>
+      client.grantPermissions && client.bundleIdentifier
+        ? [client.bundleIdentifier]
+        : [],
     ),
     user,
     uid,

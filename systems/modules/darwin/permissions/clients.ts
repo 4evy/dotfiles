@@ -13,9 +13,14 @@ export type Client = {
   type: number;
   requirement: Buffer | null;
   expression: string | undefined;
-  bundle: boolean;
   bundleIdentifier: string | undefined;
   grantPermissions: boolean;
+};
+
+export type Clients = {
+  applications: Client[];
+  fullDiskAccess: Client[];
+  arctis: Client | undefined;
 };
 
 const caskInventory = Schema.fromJsonString(
@@ -109,7 +114,6 @@ const identity = Effect.fn(function* (
       requirement: null,
       grantPermissions,
       expression: undefined,
-      bundle,
       bundleIdentifier,
     } satisfies Client;
   }
@@ -130,7 +134,6 @@ const identity = Effect.fn(function* (
       ? tccClientTypes.bundleIdentifier
       : tccClientTypes.absolutePath,
     expression,
-    bundle,
     bundleIdentifier,
     grantPermissions,
     requirement: yield* compileRequirement(expression),
@@ -147,7 +150,7 @@ const arctisVolumeKeysClient = Effect.fn(function* (path: string) {
   return client;
 });
 
-export const installedArctisVolumeKeys = Effect.fn(function* (home: string) {
+const installedArctisVolumeKeys = Effect.fn(function* (home: string) {
   const configured = process.env.DOTFILES_ARCTIS_VOLUME_KEYS;
   if (configured !== undefined) return yield* arctisVolumeKeysClient(configured);
 
@@ -296,22 +299,19 @@ const bundleClients = Effect.fn(function* (apps: Map<string, boolean>) {
   return [...identifiers.values()];
 });
 
-const addExecutableClients = Effect.fn(function* (
-  result: Client[],
-  executables: Set<string>,
-) {
+const diskAccessClients = Effect.fn(function* (expand: ExpandPath) {
   const fs = yield* FileSystem.FileSystem;
-  // Path clients need both their stable entry point and current resolved binary
-  // Do not trust generic shells/interpreters outside their responsible app
-  for (const path of [...executables]) {
+  const paths = new Set<string>();
+  // SSH and Farstep can be attributed to the entry point or its resolved binary
+  for (const template of policy.fullDiskAccessExecutables) {
+    const path = expand(template);
     if (!(yield* fs.exists(path))) continue;
-    const resolved = yield* fs.realPath(path);
-    executables.add(resolved);
+    paths.add(path);
+    paths.add(yield* fs.realPath(path));
   }
-  for (const path of executables) {
-    if (!(yield* fs.exists(path))) continue;
-    result.push(yield* identity(path, false));
-  }
+  const result: Client[] = [];
+  for (const path of paths) result.push(yield* identity(path, false));
+  return result;
 });
 
 export const clients = Effect.fn(function* (home: string, uid: string, user: string) {
@@ -324,12 +324,11 @@ export const clients = Effect.fn(function* (home: string, uid: string, user: str
   for (const path of policy.applications.bundles) apps.set(expand(path), true);
   yield* addHomebrewApplications(apps, expand, user);
   const resources = yield* farstepResources(apps, expand);
-  const executables = new Set(policy.executables.values().map(expand));
-  for (const root of resources) {
+  for (const root of resources)
     for (const name of policy.sky.apps) apps.set(join(root, name), true);
-    for (const name of policy.sky.executables) executables.add(join(root, name));
-  }
-  const result = yield* bundleClients(apps);
-  yield* addExecutableClients(result, executables);
-  return result;
+  return {
+    applications: yield* bundleClients(apps),
+    fullDiskAccess: yield* diskAccessClients(expand),
+    arctis: yield* installedArctisVolumeKeys(home),
+  } satisfies Clients;
 });

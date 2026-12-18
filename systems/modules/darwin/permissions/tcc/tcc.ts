@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { output, run } from "@dotfiles/core/commands";
 import policy from "@dotfiles/repo/data/macos/permissions";
 import { Effect, FileSystem } from "effect";
-import type { Client } from "../clients.ts";
+import type { Client, Clients } from "../clients.ts";
 import {
   describeGrant,
   type Grant,
@@ -99,15 +99,9 @@ export const userDatabase = Effect.fn(function* (uid: string, home: string) {
   );
 });
 
-function isCurrentMatch(decision: StoredDecision, grant: Grant, now: number) {
+function isCurrentMatch(decision: StoredDecision, grant: Grant) {
   const { exact, overlap, managed } = decision;
-  if (overlap || managed || !exact || !matches(exact, grant)) return false;
-  if (
-    grant.expirySeconds !== undefined &&
-    now - exact.lastModified >= grant.expirySeconds
-  )
-    return false;
-  return true;
+  return !overlap && !managed && exact !== undefined && matches(exact, grant);
 }
 
 function isPolicyBlocked(decision: StoredDecision) {
@@ -154,7 +148,6 @@ function partitionGrants(grants: Grant[], baseline: Baseline) {
 }
 
 function reportDifference(grant: Grant) {
-  if (grant.expirySeconds !== undefined) return 0;
   console.log(`Declared decision differs: ${describeGrant(grant)}`);
   return 1;
 }
@@ -264,6 +257,11 @@ function reviewGrants(plan: Plan, grants: Grant[], baseline: Baseline, mode: Mod
     );
     return different + extra;
   }
+  if (mode === "dry-run") {
+    for (const grant of plan.seed) console.log(`TCC grant: ${describeGrant(grant)}`);
+    for (const { grant } of plan.fineGrainedSeed)
+      console.log(`TCC grant: ${describeGrant(grant)}`);
+  }
   const removed = plan.reset.count + plan.reset.fineGrainedCount;
   const seeded = plan.seed.length + plan.fineGrainedSeed.length;
   const blocked = access.blocked + fineGrained.blocked;
@@ -325,10 +323,8 @@ const inspectPlans = Effect.fn(function* (plans: GrantPlan[], mode: Mode) {
     persistentDrift,
     screenCaptureClients: attempt(() => {
       const clients: Client[] = [];
-      const now = unixSeconds();
       for (const [grant, lookup] of captures)
-        if (isCurrentMatch(lookup(grantKey(grant)), grant, now))
-          clients.push(grant.client);
+        if (isCurrentMatch(lookup(grantKey(grant)), grant)) clients.push(grant.client);
       return clients;
     }),
     apply: (uid: string, backup = true) => applyChanges(changes, uid, baseline, backup),
@@ -336,14 +332,12 @@ const inspectPlans = Effect.fn(function* (plans: GrantPlan[], mode: Mode) {
 });
 
 export const inspect = Effect.fn(function* (
-  installed: Client[],
-  targets: Client[],
+  clients: Clients,
   userPath: string,
   mode: Mode,
-  arctis: Client | undefined,
 ) {
   const fs = yield* FileSystem.FileSystem;
-  const plans = yield* attempt(() => plansFor(installed, targets, userPath, arctis));
+  const plans = yield* attempt(() => plansFor(clients, userPath));
   const systemPath = yield* fs.realPath(policy.databases.system);
   if (systemPath === (yield* fs.realPath(userPath)))
     return yield* Effect.fail(
