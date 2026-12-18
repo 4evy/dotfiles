@@ -8,7 +8,7 @@
 
 !systems/spectrum/files/**
 !systems/spectrum/recipes/sources/system/**
-!systems/spectrum/recipes/sources/*.json
+!systems/spectrum/recipes/sources/kanata.json
 !systems/spectrum/recovery/sshd_config
 
 # BlueBuild extracts embedded build helpers here before building the image

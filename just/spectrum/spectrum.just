@@ -21,7 +21,7 @@ _validate:
 [linux]
 generate output: (_doctor 'spectrum')
     generated={{ quote(output) }}
-    locked=$(bun systems/spectrum/recipes/sources.ts)
+    locked=$(bash systems/spectrum/recipes/sources.sh)
     bluebuild generate --output "$generated" systems/spectrum/recipes/spectrum.yml
     # BlueBuild resolves the recipe's tag@digest to a digest-only FROM
     tagged=${locked%@*}

@@ -4,22 +4,20 @@
 set -euo pipefail
 
 source_lock=${SOURCE_LOCK:?SOURCE_LOCK must point to the generated source lock}
-source_pin=${SOURCE_PIN:-kanata-homebrew}
-patches_lock=${PATCHES_LOCK:?PATCHES_LOCK must point to the shared repository lock}
 patch_stack=${PATCH_STACK:-kanata}
 prefix=${PREFIX:-/out/usr}
 source_directory=${SOURCE_DIRECTORY:-/build/kanata-source}
 
-source_repository=$(jq -er --arg pin "$source_pin" '"https://github.com/" + .pins[$pin].owner + "/" + .pins[$pin].repo + ".git"' "$source_lock")
-source_revision=$(jq -er --arg pin "$source_pin" '.pins[$pin].rev' "$source_lock")
+source_repository=$(jq -er '.kanata.repository' "$source_lock")
+source_revision=$(jq -er '.kanata.revision' "$source_lock")
 install -d -m 0755 "$source_directory"
 git init -q "$source_directory"
 git -C "$source_directory" remote add origin "$source_repository"
 git -C "$source_directory" fetch --depth=1 origin "$source_revision"
 git -C "$source_directory" checkout --detach --quiet FETCH_HEAD
 
-patches_repository=$(jq -er '.repository' "$patches_lock")
-patches_revision=$(jq -er '.revision' "$patches_lock")
+patches_repository=$(jq -er '.patches.repository' "$source_lock")
+patches_revision=$(jq -er '.patches.revision' "$source_lock")
 git init -q /build/patches
 git -C /build/patches remote add origin "$patches_repository"
 git -C /build/patches fetch --depth=1 origin "$patches_revision"

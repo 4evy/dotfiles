@@ -9,7 +9,6 @@
     "tools/records/main.ts",
     ".github/renovate/src/config.cjs",
     "systems/modules/darwin/**/*.ts",
-    "systems/spectrum/recipes/sources.ts",
     "home/{deploy,applications,theme}/**/*.ts",
     "home/applications/discord/equicord/exceptions.css",
     "home/files/Library/Application Support/sh.cider.genten/themes/**/*.scss",

@@ -58,13 +58,7 @@ in
         equicordSettingsJson =
           inputs.self.packages.x86_64-linux.equicord-settings.entries."settings.json".value;
         patchStackSources = inputs.patches.stackSources;
-        spectrumBuildData = {
-          stackSources = inputs.patches.stackSources;
-          config = import ../lib/spectrum.nix {
-            inherit lib;
-            aiCache = inputs.ai.lib.binaryCache;
-          };
-        };
+        spectrumBuildData = import ../lib/spectrum.nix { inherit lib inputs; };
         supportedSystems = config.systems;
       };
     };

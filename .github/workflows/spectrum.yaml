@@ -7,7 +7,6 @@ on:
     paths:
       - .dockerignore
       - .tool-versions
-      - .github/actions/setup/bun/**
       - .github/actions/setup/nix/**
       - .github/workflows/spectrum.yaml
       - bun.lock
@@ -90,17 +89,13 @@ jobs:
       - name: Set Up Nix
         uses: ./.github/actions/setup/nix # zizmor: ignore[self-repository]
 
-      - name: Set Up Bun
-        uses: ./.github/actions/setup/bun # zizmor: ignore[self-repository]
-
       - name: Prepare Sources and Build Tools
         id: sources
         run: | # zizmor: ignore[github-env] export only the pinned Nix tool paths
           nix build --out-link "$RUNNER_TEMP/spectrum-tool" \
             .#bluebuild .#cosign .#skopeo &
           tools=$!
-          bun install --production --frozen-lockfile --ignore-scripts
-          base=$(bun systems/spectrum/recipes/sources.ts)
+          base=$(bash systems/spectrum/recipes/sources.sh)
           printf 'base=%s\n' "$base" >> "$GITHUB_OUTPUT"
           wait "$tools"
           printf '%s\n' "$RUNNER_TEMP"/spectrum-tool*/bin >> "$GITHUB_PATH"
