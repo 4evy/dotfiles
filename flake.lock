@@ -5,8 +5,8 @@
         "source": "source"
       },
       "locked": {
-        "lastModified": 1797434278,
-        "narHash": "sha256-dp9JsKdspuDnVvNGrXmsRXCoapK9O+k/+XEj58KZkDE=",
+        "lastModified": 1797516826,
+        "narHash": "sha256-jcxJEz10Upq0SzPwkL1VdNHZq/Vf2TMFtFd7OvzDzqM=",
         "type": "tarball",
         "url": "https://github.com/4evy/ai/releases/latest/download/ai-prebuilt.tar.gz"
       },
@@ -697,17 +697,17 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1797432300,
-        "narHash": "sha256-dQpiAjwFzINo7oibiFuvRBT3mBbtoKOY8VAVCcK5BVY=",
+        "lastModified": 1797513975,
+        "narHash": "sha256-xgme1mb4FrvYCDxtMIlgL7RyxTibi9vW4a7nfzdEtsE=",
         "owner": "4evy",
         "repo": "ai",
-        "rev": "d3a5794e008969b4ff940dd45fec860f861768b7",
+        "rev": "623c78f8215e70322b9dee3960b7f3bb2fe8de72",
         "type": "github"
       },
       "original": {
         "owner": "4evy",
         "repo": "ai",
-        "rev": "d3a5794e008969b4ff940dd45fec860f861768b7",
+        "rev": "623c78f8215e70322b9dee3960b7f3bb2fe8de72",
         "type": "github"
       }
     },
