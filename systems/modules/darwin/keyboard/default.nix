@@ -7,14 +7,28 @@
 let
   inherit (pkgs)
     dotfiles-codesign
-    dotfiles-typescript-tools
+    hidapi
+    stdenv
     formats
     kanata-with-cmd
     linkFarm
     rsync
     writeText
     ;
-  logitechHelper = lib.meta.getExe' dotfiles-typescript-tools "dotfiles-logitech";
+  logitech = stdenv.mkDerivation {
+    name = "dotfiles-logitech";
+    dontUnpack = true;
+    buildInputs = [ hidapi ];
+    buildPhase = ''
+      "$CC" -std=c17 -O2 ${./logitech.c} -lhidapi -o dotfiles-logitech
+    '';
+    installPhase = ''
+      install -Dm755 dotfiles-logitech "$out/bin/dotfiles-logitech"
+    '';
+    doInstallCheck = true;
+    installCheckPhase = ''"$out/bin/dotfiles-logitech" --help'';
+    meta.mainProgram = "dotfiles-logitech";
+  };
   app = "/Applications/Kanata.app";
   executable = "${app}/Contents/MacOS/kanata";
   configFile = ../../../../home/files/.config/kanata/macos.kbd;
@@ -54,8 +68,7 @@ let
     done
     /bin/wait4path ${lib.strings.escapeShellArg executable}
     # Configure the keyboard before Kanata opens it exclusively
-    PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin \
-      ${logitechHelper} \
+    ${lib.meta.getExe logitech} \
       --product-id 0xB377 --product-name 'Pebble K380s' --platform 0 || true
     exec ${
       lib.strings.escapeShellArgs [
@@ -68,6 +81,8 @@ let
   '';
 in
 {
+  environment.system.packages = [ logitech ];
+
   launchd.daemons = {
     karabiner-vhid = {
       enable = true;

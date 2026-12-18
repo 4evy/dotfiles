@@ -78,7 +78,7 @@ stdenvNoCC.mkDerivation {
   passthru.updateScript = dotfilesPackageUpdaters.localWorkspace;
 
   meta = {
-    description = "Bundled Effect-native activation and hardware tools";
+    description = "Bundled TypeScript activation tools";
     license = lib.licenses.mit;
     platforms = [
       "aarch64-darwin"

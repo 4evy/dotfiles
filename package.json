@@ -9,7 +9,6 @@
   "bin": {
     "dotfiles-applications": "tools/setup/applications.ts",
     "dotfiles-homebrew": "tools/setup/homebrew.ts",
-    "dotfiles-logitech": "systems/modules/darwin/keyboard/logitech.ts",
     "dotfiles-notifications": "systems/modules/darwin/permissions/notifications/preferences.ts",
     "dotfiles-permissions": "systems/modules/darwin/permissions/permissions.ts"
   },

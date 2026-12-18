@@ -129,7 +129,6 @@
   ],
   "desktop": [
     { "formula": "gettext", "platforms": ["darwin"] },
-    { "formula": "hidapi", "platforms": ["darwin"] },
     { "formula": "ncdu", "platforms": ["darwin"] },
     { "formula": "pass", "platforms": ["darwin"] },
     { "formula": "ruff", "platforms": ["darwin"] },
