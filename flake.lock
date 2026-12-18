@@ -93,6 +93,27 @@
         "type": "github"
       }
     },
+    "bunflake": {
+      "inputs": {
+        "nixpkgs": [
+          "eupkgs",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795337272,
+        "narHash": "sha256-XRrbEjsYSnGqzu32yVermwXdzXnjM7uNp8VTXkIP8Ac=",
+        "owner": "Cu3PO42",
+        "repo": "bunflake",
+        "rev": "a0d26153affbbc0814dd37f44ed45356747177a7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Cu3PO42",
+        "repo": "bunflake",
+        "type": "github"
+      }
+    },
     "catppuccin": {
       "inputs": {
         "nixpkgs": [
@@ -214,16 +235,17 @@
     },
     "eupkgs": {
       "inputs": {
+        "bunflake": "bunflake",
         "nixpkgs": [
           "nixpkgs-unstable"
         ]
       },
       "locked": {
-        "lastModified": 1797570832,
-        "narHash": "sha256-gJs1eDjK6vNRP9AyiXm4dlFbKAXWA+n55RxIeOoNv0o=",
+        "lastModified": 1797611199,
+        "narHash": "sha256-NNmmdrvaoqEBMWESP1GpnRdKCKUQ2oXp6VZXBqxbBdI=",
         "owner": "euvlok",
         "repo": "pkgs",
-        "rev": "618f3770ed9d68091f578aa2fa2f7aebd8fba434",
+        "rev": "03a4ef317299bd0736ba7f51b0f43eabbe9fa706",
         "type": "github"
       },
       "original": {
@@ -426,11 +448,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797582900,
-        "narHash": "sha256-ouCvl0cmM1jUI/TTAmeLrJFZrojKDOo4Eqk4FUeYaf4=",
+        "lastModified": 1797610387,
+        "narHash": "sha256-JJOjB42TGksuvDH2TG+QHMeqyTWNI44ZGK6HVSsyyHQ=",
         "owner": "4evy",
         "repo": "nixcord",
-        "rev": "5cf9b1cfb6d713f6587a404ec18f9073b943aac7",
+        "rev": "32970de5377a8b71411adbd27b9cd1f2d5bb47b8",
         "type": "github"
       },
       "original": {
@@ -470,11 +492,11 @@
     },
     "nixpkgs-unstable": {
       "locked": {
-        "lastModified": 1797546889,
-        "narHash": "sha256-EdKl02fQazdtbBfwSi0ABJMY+HFmhdLD+XW/dYCwMsw=",
-        "rev": "5bc09b9252463ac0b9195e3f841f3cd4588585ab",
+        "lastModified": 1797605364,
+        "narHash": "sha256-WcWogN1SK8RrJVQKSZ7TBFfaibZgvP6C9/M8pO0wz+g=",
+        "rev": "560dc1c6306062d84466440bc4fc058d2d962189",
         "type": "tarball",
-        "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1144757.5bc09b925246/nixexprs.tar.zst"
+        "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1145073.560dc1c63060/nixexprs.tar.zst"
       },
       "original": {
         "type": "tarball",
@@ -550,11 +572,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793658166,
-        "narHash": "sha256-+d3Io57PTCGwcWq6czcS0BKr+u5UCxNgVbysq/UDBbI=",
+        "lastModified": 1797611400,
+        "narHash": "sha256-wz7gwvgPPDhEfbmBZg52yhhDaxAOTf8WX1RDUZi9ivk=",
         "owner": "4evy",
         "repo": "patches",
-        "rev": "1892ae3c6c21f7f1c8fc3332440469a5a9a00860",
+        "rev": "b4b7691c42fcfa14634c162f76e905805a85f342",
         "type": "github"
       },
       "original": {
