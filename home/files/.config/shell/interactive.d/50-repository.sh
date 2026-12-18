@@ -57,11 +57,13 @@ brewup() {
 }
 
 # C1 / repository maintenance
-# update applies userland state, rebuild provisions the host, and check runs
-# syntax and lint validation.
+
+rebuild() {
+	just --justfile "$_dotfiles_repo_path/Justfile" apply "$@"
+}
 
 update() {
-	just --justfile "$_dotfiles_repo_path/Justfile" setup update "$@"
+	rebuild --upgrade "$@"
 }
 
 check() {
@@ -69,24 +71,10 @@ check() {
 }
 
 if [[ $OSTYPE == darwin* ]]; then
-	rebuild() {
-		just --justfile "$_dotfiles_repo_path/Justfile" setup darwin "$@"
-	}
-
 	micfix() {
 		sudo killall coreaudiod "$@"
 	}
 else
-	if [[ -e /etc/NIXOS ]]; then
-		rebuild() {
-			nh os switch --hostname nixos "$_dotfiles_repo_path" "$@"
-		}
-	else
-		rebuild() {
-			just --justfile "$_dotfiles_repo_path/Justfile" spectrum switch "$@"
-		}
-	fi
-
 	micfix() {
 		systemctl --user restart pipewire pipewire-pulse wireplumber "$@"
 	}

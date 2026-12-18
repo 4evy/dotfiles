@@ -14,7 +14,7 @@ mod check 'just/check/check.just'
 mod determinate 'just/determinate/determinate.just'
 # Format the checkout or rerun a recipe on changes
 mod dev 'just/dev/dev.just'
-# Preview, activate, and reconcile workstation dotfiles
+# Preview home changes and reconcile individual applications
 mod dotfiles 'just/dotfiles/dotfiles.just'
 # Validate GitHub Actions workflows
 mod github 'just/github/github.just'
@@ -30,8 +30,6 @@ mod nix 'just/nix/nix.just'
 mod records 'just/records/records.just'
 # Validate Renovate configuration and dependency extraction
 mod renovate 'just/renovate/renovate.just'
-# Bootstrap, provision, and update the workstation
-mod setup 'just/setup/setup.just'
 # Validate SOPS vaults and refresh their recipients
 mod sops 'just/sops/sops.just'
 # Generate, build, and stage Linux boot images
@@ -39,9 +37,12 @@ mod spectrum 'just/spectrum/spectrum.just'
 # Check workflow prerequisites and maintain the host
 mod system 'just/system/system.just'
 
-alias a := dotfiles::apply
-# Keep the activation shortcut documented in AGENTS.md
-alias apply := dotfiles::apply
+# Apply the host, packages, and home files (--plan to preview, --upgrade for Brew)
+[positional-arguments]
+apply *args:
+    tools/setup/setup.sh "$@"
+
+alias a := apply
 [linux]
 alias build := spectrum::build
 alias c := check
@@ -53,8 +54,6 @@ alias l := check::lint
 alias nx := nix
 [linux]
 alias r := system::reboot
-alias s := setup::run
-alias up := setup::update
 [linux]
 alias validate := spectrum::validate
 alias w := dev::watch

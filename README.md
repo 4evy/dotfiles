@@ -46,60 +46,37 @@ git clone https://github.com/4evy/dotfiles.git ~/dotfiles
 cd ~/dotfiles
 ```
 
-<details>
-<summary><strong>Spectrum / Bluefin</strong></summary>
+On Bluefin, switch to Spectrum before the first apply and reboot:
 
 ```bash
 sudo bootc switch ghcr.io/4evy/spectrum:latest
 systemctl reboot
 ```
 
-After reboot:
+On macOS 27+, NixOS, or Spectrum, run from the checkout:
 
 ```bash
-cd ~/dotfiles
-just setup
+just apply
 ```
 
-</details>
-
-<details>
-<summary><strong>NixOS</strong></summary>
-
-```bash
-sudo nixos-rebuild \
-  --option extra-substituters https://install.determinate.systems \
-  --option extra-trusted-public-keys cache.flakehub.com-3:hJuILl5sVK4iKm86JzgdXW12Y2Hwd5G07qKtHTOcDCM= \
-  --flake .#nixos \
-  switch
-just setup
-```
-
-Later rebuilds:
-
-```bash
-sudo nixos-rebuild switch --flake .#nixos
-```
-
-</details>
-
-<details>
-<summary><strong>macOS</strong></summary>
-
-Requires macOS 27+
-
-```bash
-tools/setup/setup.sh setup
-```
-
-</details>
+If `just` isn't installed yet on macOS or NixOS, run `tools/setup/setup.sh`
+once instead. It runs the same activation and installs `just`.
 
 ## Maintenance
 
 Run from `nix develop` for pinned tool versions
 
 Use `just --list --list-submodules` to list commands and `just --usage` followed
-by a recipe path for its arguments. Preview setup with `just setup run --plan`
+by a recipe path for its arguments.
+
+`just apply` configures the host and packages, then applies Hjem home files.
+Preview with `just apply --plan`. Add `--upgrade` to upgrade Homebrew packages,
+or use `--only dotfiles` to apply home files without switching the system.
+
+On macOS with SIP disabled, the system switch backs up and replaces local TCC
+decisions with the declared permissions. On NixOS it runs
+`nixos-rebuild switch`. On Bluefin it configures the running host. Building and
+staging a new boot image remains a separate `just spectrum switch` operation.
 
 | Command                                      | Purpose                                                                 |
 | -------------------------------------------- | ----------------------------------------------------------------------- |

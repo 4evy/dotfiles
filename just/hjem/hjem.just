@@ -9,7 +9,7 @@ _hjem-platform platform:
 
 # Keep the latest 10 home-file generations and remove unreferenced renders
 [confirm('Expire old Hjem home-file generations and remove unreferenced renders?')]
-[group('setup')]
+[group('apply')]
 prune:
     bun {{ quote(repo_dir / 'home/deploy/apply.ts') }} prune
 
@@ -66,7 +66,9 @@ _refresh:
 
 # Activate the complete Hjem home environment
 [default]
-switch: (_packages 'switch') && _refresh
+switch: (_packages 'switch') _files && _refresh
+
+_files: (_doctor 'home')
     bun {{ quote(repo_dir / 'home/deploy/apply.ts') }} apply
 
 # Prepare the Hjem home environment without activating it

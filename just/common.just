@@ -21,7 +21,7 @@ just_command := quote([just_executable(), "--justfile", justfile()])
 
 homebrew_prefix := env("HOMEBREW_PREFIX", if host_os == "macos" { "/opt/homebrew" } else { "/home/linuxbrew/.linuxbrew" })
 # Use a conditional shell call because backtick dependencies are evaluated eagerly
-homebrew_gnu_path := if host_os == "macos" && env("CI", "") != "true" { homebrew_prefix / "opt" / split(shell('''bun -e 'import tools from "./data/homebrew/tools.json"; console.log(tools.filter(tool => tool.just).map(tool => tool.formula + "/" + tool.path).join(" "))' ''')) } else { [] }
+homebrew_gnu_path := if host_os == "macos" && env("CI", "") != "true" && which("bun") != "" { homebrew_prefix / "opt" / split(shell('''bun -e 'import tools from "./data/homebrew/tools.json"; console.log(tools.filter(tool => tool.just).map(tool => tool.formula + "/" + tool.path).join(" "))' ''')) } else { [] }
 homebrew_path := homebrew_prefix / ["bin", "sbin"]
 nix_bin_dir := "/nix/var/nix/profiles/default/bin"
 nix_profile_bin_dir := home_directory() / ".nix-profile/bin"
@@ -52,7 +52,7 @@ _run-files executable patterns arguments=[]:
     done
     ((${#files[@]} == 0)) || {{ quote([executable, arguments]) }} "${files[@]}"
 
-doctor_setup_commands := ['bash', 'curl', 'git', 'sudo']
+doctor_apply_commands := ['bash', 'curl', 'git', 'sudo']
 doctor_format_commands := ['git', 'nix']
 doctor_lint_commands := ['actionlint', 'deadnix', 'diffstat', 'jq', 'luacheck', 'nix-instantiate', 'rumdl', 'shellcheck', 'statix', 'taplo', 'zizmor', 'zsh'] ++ (if host_os == "linux" { ['hadolint'] }) ++ doctor_format_commands ++ ['uv', 'yamllint']
 [private]
@@ -61,7 +61,7 @@ doctor_sops_commands := ['bash', 'sops'] ++ (if host_os == "macos" { ['op'] })
 doctor_records_commands := doctor_sops_commands ++ ['git', 'bun']
 doctor_all_commands := doctor_lint_commands ++ doctor_sops_commands ++ ['bun', 'curl', 'shfmt', 'sudo', 'watchexec']
 
-doctor_commands(profile) := if profile == 'status' { if host_os == 'linux' { ['bootc', 'sudo'] } } else if profile == 'reboot' { if host_os == 'linux' { ['systemctl'] } } else if profile == 'install' { if host_os == 'linux' { ['bootc', 'sudo'] } } else if profile == 'spectrum' { ['bluebuild', 'bun', 'jq', 'nix'] } else if profile == 'setup' { doctor_setup_commands } else if profile == 'reconcile' { ['nix', 'bash'] } else if profile == 'apply' { ['bun', 'nix', 'jq'] ++ doctor_records_commands } else if profile == 'records' { doctor_records_commands } else if profile == 'sops' { doctor_sops_commands } else if profile == 'shell' { ['shellcheck', 'shfmt'] } else if profile == 'fmt' { doctor_format_commands } else if profile == 'lint' || profile == 'check' { doctor_lint_commands } else if profile == 'bun' { ['bun'] } else if profile == 'nix' { ['bash', 'curl', 'jq', 'sudo'] } else if profile == 'watch' { ['watchexec'] } else if profile == 'all' { doctor_all_commands ++ (if host_os == 'linux' { ['bootc', 'systemctl'] }) }
+doctor_commands(profile) := if profile == 'status' { if host_os == 'linux' { ['bootc', 'sudo'] } } else if profile == 'reboot' { if host_os == 'linux' { ['systemctl'] } } else if profile == 'install' { if host_os == 'linux' { ['bootc', 'sudo'] } } else if profile == 'spectrum' { ['bluebuild', 'bun', 'jq', 'nix'] } else if profile == 'apply' { doctor_apply_commands } else if profile == 'reconcile' { ['nix', 'bash'] } else if profile == 'home' { ['bun', 'nix', 'jq'] ++ doctor_records_commands } else if profile == 'records' { doctor_records_commands } else if profile == 'sops' { doctor_sops_commands } else if profile == 'shell' { ['shellcheck', 'shfmt'] } else if profile == 'fmt' { doctor_format_commands } else if profile == 'lint' || profile == 'check' { doctor_lint_commands } else if profile == 'bun' { ['bun'] } else if profile == 'nix' { ['bash', 'curl', 'jq', 'sudo'] } else if profile == 'watch' { ['watchexec'] } else if profile == 'all' { doctor_all_commands ++ (if host_os == 'linux' { ['bootc', 'systemctl'] }) }
 
 _doctor $profile="all":
     host_os={{ quote(host_os) }}

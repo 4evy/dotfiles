@@ -2,17 +2,24 @@ import '../module.just'
 
 set default-list
 # Preview pending Hjem-managed home changes
-[group('setup')]
-diff: (_doctor 'apply')
+[group('apply')]
+diff: (_doctor 'home')
     bun {{ quote(repo_dir / 'home/deploy/apply.ts') }} diff
 
-# Activate the complete Hjem-managed home generation
-[group('setup')]
-apply: (_doctor 'apply')
-    bun {{ quote(repo_dir / 'home/deploy/apply.ts') }} apply
+# Replace local TCC decisions and reconcile declared permission preferences
+[group('apply')]
+[macos]
+[positional-arguments]
+permissions *args:
+    # Keep the tools rooted while sudo is waiting for credentials
+    tools="${0%/*}/tools"
+    nix build --no-write-lock-file --out-link "$tools" \
+      {{ quote(repo_dir + '#dotfiles-typescript-tools') }}
+    sudo /usr/bin/env DOTFILES_REPO={{ quote(repo_dir) }} \
+      "$tools/bin/dotfiles-permissions" --user "$(id -un)" "$@"
 
 # Apply Helium extensions, settings, and the Catppuccin Custom themes
-[group('setup')]
+[group('apply')]
 helium: (_doctor 'reconcile')
     readonly helium_quit_attempts=30
     readonly helium_quit_poll_seconds=1

@@ -348,19 +348,6 @@ onChange = true
 systems = ["linux"]
 
 [[hooks]]
-name = "kanata.sh"
-command = ["just", "--justfile", "@REPOSITORY@/Justfile", "setup::darwin"]
-inputs = [
-  "home/files/.config/kanata/macos.kbd",
-  "systems/modules/darwin/codesign.ts",
-  "systems/modules/darwin/keyboard/logitech.ts",
-  "systems/modules/darwin/keyboard/default.nix",
-  "nix/overlays/applications.nix",
-]
-onChange = true
-systems = ["darwin"]
-
-[[hooks]]
 name = "00_typescript_dependencies.sh"
 inputs = [
   "home/files/.local/lib/package.json",
@@ -390,14 +377,7 @@ systems = ["darwin"]
 [[hooks]]
 name = "toshy.sh"
 command = ["@REPOSITORY@/tools/setup/toshy/toshy.sh"]
-inputs = [
-  "tools/setup/toshy",
-  "packages/toshy/user",
-  "home/files/.config/systemd/user/toshy-config.service.d",
-  "systems/spectrum/files/system/usr/lib/systemd/user/toshy-kanata-device.path",
-  "systems/spectrum/files/system/usr/lib/systemd/user/toshy-kanata-device.service",
-]
-onChange = true
+onChange = false
 systems = ["linux"]
 
 [[hooks]]

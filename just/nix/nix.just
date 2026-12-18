@@ -23,14 +23,10 @@ cache-darwin:
 
 # Install Nix and activate the Linux user environment through Hjem
 [default]
-[group('setup')]
+[group('apply')]
 install: (_doctor 'nix') _ensure
-    if [[ {{ quote(host_os) }} == macos ]]; then
-      printf '%s\n' 'Darwin owns these tools, use just setup darwin to rebuild them.'
-      exit 0
-    fi
-    if [[ -e /etc/NIXOS ]]; then
-      printf '%s\n' 'NixOS owns these tools, rebuild the system to upgrade them.'
+    if [[ {{ quote(host_os) }} == macos || -e /etc/NIXOS ]]; then
+      printf '%s\n' 'The system owns these tools, use just apply to rebuild them.'
       exit 0
     fi
     {{ just_command }} hjem

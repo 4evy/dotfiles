@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { existsSync } from "node:fs";
 import { userInfo } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { run } from "@dotfiles/core/commands";
@@ -8,7 +9,7 @@ import tools from "@dotfiles/repo/data/homebrew/tools";
 import { object, or, seq } from "@optique/core/constructs";
 import { runParser } from "@optique/core/facade";
 import { map, multiple, withDefault } from "@optique/core/modifiers";
-import { argument, command, flag, option } from "@optique/core/primitives";
+import { argument, flag, option } from "@optique/core/primitives";
 import { choice } from "@optique/core/valueparser";
 import { Effect } from "effect";
 import { bootcFarstepProfile } from "./farstep.ts";
@@ -16,18 +17,17 @@ import { darwinBundleCommand } from "./homebrew.ts";
 
 const root = resolve(import.meta.dir, "../..");
 const macOS = process.platform === "darwin";
-const bootstrap = macOS ? ["homebrew", "uv"] : ["homebrew"];
-const setup = [
-  "homebrew",
-  "nix",
-  ...(macOS ? ["host", "userland"] : ["userland", "host"]),
-  "dotfiles",
-];
+const steps = macOS
+  ? ["homebrew", "uv", "nix", "host", "userland", "dotfiles"]
+  : existsSync("/etc/NIXOS")
+    ? ["host", "dotfiles"]
+    : ["homebrew", "nix", "userland", "host", "dotfiles"];
 
 function stepOptions(all: string[]) {
   const step = choice(all);
   return object({
     plan: withDefault(flag("--plan"), false),
+    upgrade: withDefault(flag("--upgrade"), false),
     steps: withDefault(
       or(
         map(option("--from", step), (from) => all.slice(all.indexOf(from))),
@@ -37,7 +37,7 @@ function stepOptions(all: string[]) {
             { min: 1 },
           ),
           (groups) => {
-            // Preserve setup order even when --only lists steps in a different order
+            // Preserve activation order even when --only lists steps out of order
             const only = groups.flatMap(([first, rest]) => [...first, ...rest]);
             return all.filter((name) => only.includes(name));
           },
@@ -48,22 +48,14 @@ function stepOptions(all: string[]) {
   });
 }
 
-const selected = runParser(
-  or(
-    command("bootstrap", stepOptions(bootstrap)),
-    command("setup", stepOptions(setup)),
-  ),
-  "setup.sh",
-  Bun.argv.slice(2),
-  {
-    help: { option: { names: ["-h", "--help"] }, onShow: process.exit },
-    onError: process.exit,
-  },
-);
+const selected = runParser(stepOptions(steps), "just apply", Bun.argv.slice(2), {
+  help: { option: { names: ["-h", "--help"] }, onShow: process.exit },
+  onError: process.exit,
+});
 
 function bundleCommand() {
   const bundle = [process.execPath, join(root, "tools/setup/homebrew.ts"), "bundle"];
-  if (process.env.DOTFILES_HOMEBREW_UPGRADE === "1") bundle.push("--upgrade");
+  if (selected.upgrade) bundle.push("--upgrade");
   if (!macOS) return bundle;
   const { uid, username } = userInfo();
   return [
@@ -89,6 +81,7 @@ runMain(
       env: {
         DOTFILES_BUN_DIR: dirname(process.execPath),
         DOTFILES_BREW_PREFIX: prefix,
+        DOTFILES_HOMEBREW_UPGRADE: selected.upgrade ? "1" : "0",
         DOTFILES_BREW_TOOLS: macOS
           ? tools
               .filter((tool) => tool.bootstrap)

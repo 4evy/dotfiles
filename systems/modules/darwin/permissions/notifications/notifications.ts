@@ -74,7 +74,7 @@ export const notificationPermissions = Effect.fn(function* (
   const fs = yield* FileSystem.FileSystem;
   if (!(yield* fs.exists(helper)))
     return yield* Effect.fail(
-      new Error("Native notification helper is missing. Run just setup permissions"),
+      new Error("Native notification helper is missing. Run just dotfiles permissions"),
     );
   const container = settings.container.replaceAll("{home}", home);
   const request = {

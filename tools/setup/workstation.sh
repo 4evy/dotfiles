@@ -10,30 +10,33 @@ prefix=$DOTFILES_BREW_PREFIX
 brew=$prefix/bin/brew
 
 die() {
-	printf 'setup: %s\n' "$*" >&2
+	printf 'apply: %s\n' "$*" >&2
 	exit 1
 }
 log() { printf '\n==> %s\n' "$*"; }
 
-[[ $mode == plan || $mode == run ]] || die 'Use setup.sh to select a setup plan'
+[[ $mode == plan || $mode == run ]] || die 'Use just apply to select a plan'
 ((EUID != 0)) || die 'Do not run as root; privileged tasks use sudo'
 case $OSTYPE in
 	darwin*) [[ $(uname -m) == arm64 ]] || die 'Use a native Apple Silicon terminal, not Rosetta' ;;
-	linux*) [[ -e /etc/NIXOS || -e /usr/bin/bootc ]] || die 'Linux workstation setup supports only BlueBuild and NixOS' ;;
+	linux*) [[ -e /etc/NIXOS || -e /usr/bin/bootc ]] || die 'Linux activation supports only BlueBuild and NixOS' ;;
 	*) die "Unsupported platform: $OSTYPE" ;;
 esac
 
 export UV_TOOL_BIN_DIR="$HOME/.local/bin"
-nixos=false
 if [[ $OSTYPE == linux* && -e /etc/NIXOS ]]; then
-	nixos=true
+	host_action='Switch NixOS'
 	paths=/run/current-system/sw/bin
 else
 	paths=$UV_TOOL_BIN_DIR
 	if [[ $OSTYPE == linux* ]]; then
+		host_action='Configure bootc services'
 		paths=${XDG_STATE_HOME:-$HOME/.local/state}/hjem/standalone/current-profile/bin:$paths
-	elif [[ -n $DOTFILES_BREW_TOOLS ]]; then
-		paths=$paths:$DOTFILES_BREW_TOOLS
+	else
+		host_action='Switch Darwin and reconcile macOS permissions'
+		if [[ -n $DOTFILES_BREW_TOOLS ]]; then
+			paths=$paths:$DOTFILES_BREW_TOOLS
+		fi
 	fi
 	paths=$paths:$prefix/bin:$prefix/sbin:/nix/var/nix/profiles/default/bin:$HOME/.nix-profile/bin
 fi
@@ -165,16 +168,14 @@ install_nix() {
 
 darwin_activated=false
 configure_host() {
+	ensure_sudo
 	if [[ $OSTYPE == darwin* ]]; then
-		ensure_sudo
 		tools/setup/darwin/activate.sh
 		darwin_activated=true
+	elif [[ -e /etc/NIXOS ]]; then
+		sudo nixos-rebuild switch --flake "$PWD#nixos"
 	else
-		if ! $nixos; then
-			ensure_sudo
-			tools/setup/configure-bootc.sh "$DOTFILES_FARSTEP_PROFILE"
-		fi
-		tools/setup/toshy/toshy.sh
+		tools/setup/configure-bootc.sh "$DOTFILES_FARSTEP_PROFILE"
 	fi
 }
 
@@ -199,14 +200,13 @@ step() {
 }
 
 for name in "${steps[@]}"; do
-	if $nixos && [[ $name != host && $name != dotfiles ]]; then continue; fi
 	case $name in
 		homebrew) step 'Prepare Homebrew' homebrew ;;
 		uv) step 'Install uv' install_uv ;;
 		nix) step 'Prepare Nix' install_nix ;;
-		host) step 'Configure platform services' configure_host ;;
+		host) step "$host_action" configure_host ;;
 		userland) step 'Install Homebrew tools and Rust' install_userland "$@" ;;
-		dotfiles) step 'Apply Hjem dotfiles' just dotfiles apply ;;
+		dotfiles) step 'Apply Hjem dotfiles' just hjem _files ;;
 		*) die "Unknown step: $name" ;;
 	esac
 done
