@@ -28,9 +28,6 @@ def regular(path):
 
 @contextmanager
 def unpack(vault, repository):
-    if not regular(vault):
-        yield
-        return
     encrypted = vault.with_name(".records.yaml.encrypted")
     if os.path.lexists(encrypted):
         raise ValueError(f"Temporary encrypted vault already exists: {encrypted}")
@@ -185,12 +182,15 @@ def render(args, usage_error):
     for sig in (signal.SIGHUP, signal.SIGTERM):
         signal.signal(sig, interrupted)
     color = "NO_COLOR" not in os.environ
-    a, b = (Path(path) / "secrets/records.yaml" for path in (left, right))
-    if a.parent.is_symlink() or b.parent.is_symlink():
-        raise ValueError("Snapshot secrets directories must not be symlinks")
+    # Leave symlinks to Git without probing their targets for a vault
+    vaults = [
+        vault
+        for vault in (Path(path) / "secrets/records.yaml" for path in (left, right))
+        if not vault.parent.is_symlink() and regular(vault)
+    ]
     with ExitStack() as stack:
-        if not (regular(a) and regular(b) and filecmp.cmp(a, b, shallow=False)):
-            for vault in (a, b):
+        if len(vaults) != 2 or not filecmp.cmp(*vaults, shallow=False):
+            for vault in vaults:
                 stack.enter_context(unpack(vault, repository))
         data = patch(left, right, color and mode == "patch")
     # diffstat consumes a plain patch, optionally adding its own colors
