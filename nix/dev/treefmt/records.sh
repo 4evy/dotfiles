@@ -1,4 +1,4 @@
-# shellcheck shell=bash
+#!/usr/bin/env bash
 # Sandboxed checks validate the public tree without access to decryption keys
 if [[ -n ${DOTFILES_TREEFMT_RECORDS:-} ||
 	(-n ${NIX_BUILD_TOP:-} && -z ${IN_NIX_SHELL:-}) ]]; then
