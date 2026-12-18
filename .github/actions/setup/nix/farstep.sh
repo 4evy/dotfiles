@@ -7,9 +7,6 @@ url=$(nix eval --raw .#lib.aiCache.url)
 tag=${url##*/}
 work=$(mktemp -d "$RUNNER_TEMP/farstep.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
-# A prefix restore may belong to a different release. Never use that mirror
-# if fetching the current one fails
-if [[ -d $RUNNER_TEMP/ai-cache ]]; then mv "$RUNNER_TEMP/ai-cache" "$work/old"; fi
 nix path-info --derivation "$@" | xargs nix-store -qR | grep '\.drv$' |
 	xargs nix-store -q --outputs | awk -F/ '{print substr($NF, 1, 32)}' >"$work/hashes"
 gh api "repos/4evy/ai/releases/tags/$tag" --jq '.assets[].name' >"$work/assets"

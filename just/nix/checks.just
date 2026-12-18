@@ -14,9 +14,11 @@ list:
     nix eval --raw .#lib.checkNames.{{ nix_system }} --apply \
       'names: builtins.toJSON (builtins.filter (name: !(builtins.elem name ["pre-commit" "treefmt" "nixos"])) names) + "\n"'
 
-# Share the workstation store with the related tiling check
+# Share Farstep's signed closure with the workstation and batch small checks
 [group('check')]
 groups:
     {{ just_command }} --quiet nix checks list | jq -c '
-      group_by(if IN("dotfiles-workstation", "hyper-window-tiling")
-               then "dotfiles-workstation" else . end) | map(join(" "))'
+      group_by(if IN("dotfiles-workstation", "farstep", "hyper-window-tiling")
+               then "dotfiles-workstation"
+               elif IN("equicord-settings", "toshy-runtime")
+               then "equicord-settings" else . end) | map(join(" "))'

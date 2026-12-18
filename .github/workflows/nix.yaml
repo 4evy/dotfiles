@@ -88,7 +88,9 @@ jobs:
     # Leave room to compile when the release cache is unavailable
     timeout-minutes: 45
     env:
-      NEEDS_FARSTEP: ${{ matrix.check == 'farstep' || contains(matrix.check, 'dotfiles-workstation') }}
+      NEEDS_FARSTEP: ${{ contains(matrix.check, 'farstep') }}
+      # The release already serves the signed ai-tools closure
+      CACHE_SCOPE: ${{ matrix.check != 'ai-tools' && format('native-{0}', matrix.check) || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -106,9 +108,8 @@ jobs:
         id: nix
         uses: ./.github/actions/setup/nix # zizmor: ignore[self-repository]
         with:
-          cache-scope: native-${{ matrix.check }}
+          cache-scope: ${{ env.CACHE_SCOPE }}
           cache-checks: ${{ matrix.check }}
-          cache-farstep: ${{ env.NEEDS_FARSTEP }}
 
       - name: Fetch Pinned Sunbird Sources
         if: matrix.check == 'sunbird-plugins' && steps.nix.outputs.cache-hit != 'true'
@@ -119,14 +120,29 @@ jobs:
             echo '::warning::Sunbird prefetch failed, using Nix fixed-output fetchers'
           fi
 
+      - name: Resolve Signed AI Cache
+        if: env.NEEDS_FARSTEP == 'true' || matrix.check == 'ai-tools'
+        id: ai
+        run: |
+          nix eval --json .#lib.aiCache > "$RUNNER_TEMP/ai.json"
+          tag=$(jq -er '.url | split("/")[-1]' "$RUNNER_TEMP/ai.json")
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      # Workstation edits must not invalidate or duplicate the signed release
+      - name: Restore Signed Farstep Binaries
+        if: env.NEEDS_FARSTEP == 'true'
+        id: farstep
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/ai-cache
+          key: farstep-v1-${{ runner.os }}-${{ runner.arch }}/${{ steps.ai.outputs.tag }}
+
       - name: Fetch Signed Farstep Binaries
-        if: env.NEEDS_FARSTEP == 'true' && steps.nix.outputs.cache-hit != 'true'
+        if: env.NEEDS_FARSTEP == 'true' && steps.farstep.outputs.cache-hit != 'true'
         env:
-          CHECKS: ${{ matrix.check }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          read -r -a checks <<< "$CHECKS"
-          if ! timeout 90s just nix ci prefetch "${checks[@]}"; then
+          if ! timeout 90s just nix ci prefetch farstep; then
             echo '::warning::Farstep API download failed, using the release substituter'
           fi
 
@@ -135,23 +151,24 @@ jobs:
           CHECKS: ${{ matrix.check }}
         run: |
           read -r -a checks <<< "$CHECKS"
-          cache=$(nix eval --json .#lib.aiCache)
-          if [[ -f $RUNNER_TEMP/ai-cache/nix-cache-info ]]; then
-            url="file://$RUNNER_TEMP/ai-cache"
-          else
-            url=$(jq -er .url <<< "$cache")
-          fi
-          keys=$(jq -er '.keys | join(" ")' <<< "$cache")
-          export NIX_CONFIG="${NIX_CONFIG:-}
+          if [[ -f $RUNNER_TEMP/ai.json ]]; then
+            if [[ -f $RUNNER_TEMP/ai-cache/nix-cache-info ]]; then
+              url="file://$RUNNER_TEMP/ai-cache"
+            else
+              url=$(jq -er .url "$RUNNER_TEMP/ai.json")
+            fi
+            keys=$(jq -er '.keys | join(" ")' "$RUNNER_TEMP/ai.json")
+            export NIX_CONFIG="${NIX_CONFIG:-}
           extra-substituters = $url
           extra-trusted-public-keys = $keys
           connect-timeout = 15
           stalled-download-timeout = 20
           fallback = true"
+          fi
           just nix checks build "${checks[@]}"
 
       - name: Export Nix Build Cache
-        if: steps.nix.outputs.cache-hit != 'true'
+        if: env.CACHE_SCOPE != '' && steps.nix.outputs.cache-hit != 'true'
         env:
           CHECKS: ${{ matrix.check }}
         run: |-

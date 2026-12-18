@@ -11,9 +11,6 @@ inputs:
     description: Space-separated flake check names; defaults to the repository checks.
     required: false
     default: ""
-  cache-farstep:
-    description: Include the signed Farstep release alongside local build outputs.
-    default: "false"
 
 outputs:
   cache-hit:
@@ -59,9 +56,7 @@ runs:
       id: cache
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: |
-          ${{ runner.temp }}/nix-build-cache
-          ${{ inputs.cache-farstep == 'true' && format('{0}/ai-cache', runner.temp) || '' }}
+        path: ${{ runner.temp }}/nix-build-cache
         key: >-
           nix-build-v3-${{ runner.os }}-${{ runner.arch }}-${{ inputs.cache-scope }}/${{ steps.outputs.outputs.digest }}
         restore-keys: >-
