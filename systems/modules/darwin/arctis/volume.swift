@@ -44,12 +44,13 @@ private struct Headset {
   private static let reportSize = 64
   private static let reportID: UInt8 = 6
 
-  private func send(_ command: UInt8, _ value: UInt8 = 0) -> Bool {
+  private func send(_ command: UInt8, brightness: UInt8 = 0, attenuation: UInt8 = 0) -> Bool {
     withUnsafeTemporaryAllocation(of: UInt8.self, capacity: Self.reportSize) { packet in
       packet.initialize(repeating: 0)
       packet[0] = Self.reportID
       packet[1] = command
-      packet[3] = value
+      packet[2] = brightness
+      packet[3] = attenuation
       return hid_write(device, packet.baseAddress, packet.count) == packet.count
     }
   }
@@ -81,9 +82,9 @@ private struct Headset {
     let maxAttenuation: UInt8 = 56
     guard let current = read(0x20), current <= maxAttenuation else { return }
     let next = min(maxAttenuation, UInt8(clamping: Int(current) + delta))
-    guard current != next, send(0x21, next) else { return }
+    guard current != next, send(0x21, attenuation: next) else { return }
     // Wake the OLED without changing the configured brightness or timer
-    if let level = read(0x80), (1...10).contains(level) { _ = send(0x85, level) }
+    if let level = read(0x80), (1...10).contains(level) { _ = send(0x85, brightness: level) }
   }
 }
 
