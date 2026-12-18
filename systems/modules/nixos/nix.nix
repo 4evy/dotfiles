@@ -5,10 +5,10 @@
   ...
 }:
 let
-  flakeInputs = lib.attrsets.filterAttrs (_: input: (input._type or null) == "flake") inputs;
+  flakeInputs = lib.attrsets.filterAttrs (
+    name: input: !(lib.strings.hasPrefix "source-" name) && (input._type or null) == "flake"
+  ) inputs;
   nixPathEntries = lib.attrsets.mapAttrsToList (n: _: "${n}=flake:${n}") flakeInputs;
-  lock = lib.trivial.importJSON ../../../flake.lock;
-  rootInputs = lock.nodes.${lock.root}.inputs;
   githubTokenFile = config.local.nix.githubTokenFile;
 in
 {
@@ -71,8 +71,7 @@ in
       registry = lib.attrsets.mapAttrs (
         name: flake:
         let
-          node = rootInputs.${name} or null;
-          locked = if builtins.isString node then lock.nodes.${node}.locked else { };
+          locked = inputs._meta.${name} or { };
         in
         if
           lib.lists.elem name config.local.nix.offlineRegistryInputs
@@ -84,7 +83,13 @@ in
           # self and overridden inputs must still resolve to their actual source
           { inherit flake; }
         else
-          { to = locked; }
+          {
+            to = lib.attrsets.removeAttrs locked [
+              "group"
+              "tag"
+              "version"
+            ];
+          }
       ) flakeInputs;
     };
   };

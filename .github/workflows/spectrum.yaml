@@ -24,7 +24,7 @@ on:
       - home/theme/palette/ansi.json
       - home/theme/palette/palette.json
       - recipes
-      - flake.lock
+      - .tack/**
       - flake.nix
       - lib/typescript/**
       - nix/flake/**
@@ -96,8 +96,8 @@ jobs:
       - name: Prepare Sources and Build Tools
         id: sources
         run: | # zizmor: ignore[github-env] export only the pinned Nix tool paths
-          nix build --inputs-from . --out-link "$RUNNER_TEMP/spectrum-tool" \
-            nixpkgs-unstable#bluebuild nixpkgs-unstable#cosign nixpkgs-unstable#skopeo &
+          nix build --out-link "$RUNNER_TEMP/spectrum-tool" \
+            .#bluebuild .#cosign .#skopeo &
           tools=$!
           bun install --production --frozen-lockfile --ignore-scripts
           base=$(bun systems/spectrum/recipes/sources.ts)

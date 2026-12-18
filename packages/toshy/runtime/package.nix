@@ -1,14 +1,14 @@
 {
   callPackage,
-  dotfilesSourcePins,
   lib,
+  revision,
+  source,
   symlinkJoin,
   unstable,
+  updateScript,
+  version,
 }:
 let
-  sourcePin = dotfilesSourcePins.toshy;
-  source = sourcePin.outPath;
-  version = lib.strings.removePrefix "Toshy_v" sourcePin.version;
   # Toshy supplies its own packageOverrides, so extend the package set first
   # without changing any of the other Python runtimes
   python =
@@ -20,7 +20,7 @@ let
             i3ipc = pyPrev.i3ipc.overridePythonAttrs (old: {
               patches = (old.patches or [ ]) ++ [ ./i3ipc.patch ];
               passthru = (old.passthru or { }) // {
-                inherit (sourcePin) updateScript;
+                inherit updateScript;
               };
             });
           })
@@ -37,22 +37,26 @@ let
         doCheck = false;
         doInstallCheck = false;
         passthru = (old.passthru or { }) // {
-          inherit (sourcePin) updateScript;
+          inherit updateScript;
         };
       });
 in
 symlinkJoin {
-  name = "toshy-runtime-${version}";
+  name = "toshy-runtime-${lib.strings.removePrefix "Toshy_v" version}";
   paths = [ upstreamRuntime ];
   postBuild = ''
     mkdir -p $out/share/toshy
-    echo '${sourcePin.revision}' > $out/share/toshy/revision
-    echo '${sourcePin.version}' > $out/share/toshy/version
+    echo '${revision}' > $out/share/toshy/revision
+    echo '${version}' > $out/share/toshy/version
     ln -s ${source} $out/share/toshy/source
   '';
   passthru = (upstreamRuntime.passthru or { }) // {
-    inherit source;
-    inherit (sourcePin) revision updateScript version;
+    inherit
+      revision
+      source
+      updateScript
+      version
+      ;
   };
   inherit (upstreamRuntime) meta;
 }

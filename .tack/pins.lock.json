@@ -1,0 +1,325 @@
+{
+  "$declared": {
+    "ai": "https://github.com/4evy/ai/releases/download/2026-12-17-623c/ai-prebuilt.tar.gz",
+    "bun2nix": "github:Mic92/bun2nix/lockfile-v2-v3",
+    "catppuccin": "github:catppuccin/nix",
+    "darwin": "github:4evy/ndw",
+    "determinate": "https://flakehub.com/f/DeterminateSystems/determinate/=3.25.0",
+    "eupkgs": "github:euvlok/pkgs",
+    "flake-parts": "github:hercules-ci/flake-parts",
+    "git-hooks-nix": "github:cachix/git-hooks.nix",
+    "hjem": "github:feel-co/hjem",
+    "nixcord": "github:4evy/nixcord",
+    "nixpkgs": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst",
+    "nixpkgs-unstable": "https://channels.nixos.org/nixos-unstable-small/nixexprs.tar.zst",
+    "patches": "github:4evy/patches",
+    "raycast": "github:4evy/raycast",
+    "resolver": "github:manic-systems/tack",
+    "sops-nix": "github:Mic92/sops-nix",
+    "source-fzf-tab": "github:Aloxaf/fzf-tab",
+    "source-fzf-tab-completion": "github:lincheney/fzf-tab-completion",
+    "source-jj": "github:4evy/jj/patches",
+    "source-karabiner-vhid-package": "https://raw.githubusercontent.com/pqrs-org/Karabiner-DriverKit-VirtualHIDDevice/{tag}/dist/Karabiner-DriverKit-VirtualHIDDevice-{version}.pkg",
+    "source-nix-gl-host": "github:numtide/nix-gl-host",
+    "source-noto-color-emoji": "https://raw.githubusercontent.com/googlefonts/noto-emoji/3f09871afd5de7289104b2feb6192f5c196af32a/2D/fonts/NotoColorEmoji.ttf",
+    "source-oh-my-bash": "github:ohmybash/oh-my-bash",
+    "source-oh-my-zsh": "github:ohmyzsh/ohmyzsh",
+    "source-zsh-autosuggestions": "github:zsh-users/zsh-autosuggestions",
+    "source-zsh-syntax-highlighting": "github:zsh-users/zsh-syntax-highlighting",
+    "toshy": "github:RedBearAK/Toshy",
+    "treefmt-nix": "github:numtide/treefmt-nix",
+    "tweezle": "github:4evy/tweezle",
+    "vicinae": "github:vicinaehq/vicinae"
+  },
+  "ai": {
+    "type": "tarball",
+    "url": "https://github.com/4evy/ai/releases/download/2026-12-17-623c/ai-prebuilt.tar.gz",
+    "narHash": "sha256-jcxJEz10Upq0SzPwkL1VdNHZq/Vf2TMFtFd7OvzDzqM=",
+    "lastModified": 1797516933
+  },
+  "bun2nix": {
+    "type": "github",
+    "owner": "Mic92",
+    "repo": "bun2nix",
+    "rev": "0456acb1b7394fc14c414b056aa889df5124943a",
+    "narHash": "sha256-8HmRrSjDKZNl9KC0fms3QMtDJlO/OssK4cZw7VrllcA=",
+    "lastModified": 1790000994,
+    "public": true
+  },
+  "catppuccin": {
+    "type": "github",
+    "owner": "catppuccin",
+    "repo": "nix",
+    "rev": "f487f55be3ef07adbd74b6bb26522a9c16b64b46",
+    "narHash": "sha256-u7rsfuxURadPpvUvrwLwlcmJAs157VMQC1XgPAESSA0=",
+    "lastModified": 1797579497,
+    "public": true
+  },
+  "darwin": {
+    "type": "github",
+    "owner": "4evy",
+    "repo": "ndw",
+    "rev": "aa99dccf8a98a39caaadf1d4cff75e1f6ccefca3",
+    "narHash": "sha256-djyvVjaQmK+AfRc+zzPQjRlXzDSceP7bhfRXEWFU0E0=",
+    "lastModified": 1797170100,
+    "public": true
+  },
+  "determinate": {
+    "type": "tarball",
+    "url": "https://api.flakehub.com/f/pinned/DeterminateSystems/determinate/3.25.0/01a261f6-799a-7f42-8c75-59aa029b2dde/source.tar.gz?rev=b609a4fe751b56bb8928093e935a9b85ef653722&revCount=461",
+    "narHash": "sha256-5raN1WPx52c+KVwnaqNwMpljzISYc3srtbtCV/D/Etk=",
+    "lastModified": 1796939874
+  },
+  "eupkgs": {
+    "type": "github",
+    "owner": "euvlok",
+    "repo": "pkgs",
+    "rev": "03a4ef317299bd0736ba7f51b0f43eabbe9fa706",
+    "narHash": "sha256-NNmmdrvaoqEBMWESP1GpnRdKCKUQ2oXp6VZXBqxbBdI=",
+    "lastModified": 1797611199,
+    "public": true
+  },
+  "flake-parts": {
+    "type": "github",
+    "owner": "hercules-ci",
+    "repo": "flake-parts",
+    "rev": "63bf28d1422cb81de4e64a29cb4c7b92ca5d97fc",
+    "narHash": "sha256-Ljl9I/IJyDOIfWQtXod8f81JnDgc4HoveQrobekrtX4=",
+    "lastModified": 1796169493,
+    "public": true
+  },
+  "git-hooks-nix": {
+    "type": "github",
+    "owner": "cachix",
+    "repo": "git-hooks.nix",
+    "rev": "98ad280009bf252197b1ea9f47830b1792c48659",
+    "narHash": "sha256-qcyNjaO/v0malsq7dh6Q8xyRVg1Q5GuRKPokD8iQVCM=",
+    "lastModified": 1796777749,
+    "public": true
+  },
+  "hjem": {
+    "type": "github",
+    "owner": "feel-co",
+    "repo": "hjem",
+    "rev": "c16b1c02a27e93e6102c2b4814c521bc5127c652",
+    "narHash": "sha256-Np6rVRWsKrhy4C3B97fC1Ru7dQ7I7QHRWbiB+uVxj60=",
+    "lastModified": 1797214812,
+    "public": true
+  },
+  "nixcord": {
+    "type": "github",
+    "owner": "4evy",
+    "repo": "nixcord",
+    "rev": "dcbf09b277fb19d775417f35388b8e1a1ea45d4a",
+    "narHash": "sha256-i8SWvP4ISee0SO46qDwC3Um/xFyeodPgh1MXgHtM2CE=",
+    "lastModified": 1797613800,
+    "public": true
+  },
+  "nixpkgs": {
+    "type": "tarball",
+    "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1143916.23bf3288d87f/nixexprs.tar.zst?lastModified=1797460341&rev=23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
+    "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
+    "narHash": "sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds=",
+    "lastModified": 1797460341
+  },
+  "nixpkgs-unstable": {
+    "type": "tarball",
+    "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1145073.560dc1c63060/nixexprs.tar.zst?lastModified=1797605364&rev=560dc1c6306062d84466440bc4fc058d2d962189",
+    "rev": "560dc1c6306062d84466440bc4fc058d2d962189",
+    "narHash": "sha256-WcWogN1SK8RrJVQKSZ7TBFfaibZgvP6C9/M8pO0wz+g=",
+    "lastModified": 1797605364
+  },
+  "patches": {
+    "type": "github",
+    "owner": "4evy",
+    "repo": "patches",
+    "rev": "abf58fcbb27a9c0a0711cd687940c0ef6e909711",
+    "narHash": "sha256-a94mgR4FdwHYWObKCeCL+K4f8PCoLvofR0HVW91cQRk=",
+    "lastModified": 1797613800,
+    "public": true
+  },
+  "raycast": {
+    "type": "github",
+    "owner": "4evy",
+    "repo": "raycast",
+    "rev": "0b83ea5f61156f26b2b993e0b2a4a8575771a2d9",
+    "narHash": "sha256-YAdpb/5YsKBNEzI4v9HbjG88gNhItx4UzG8Wlki0iyw=",
+    "lastModified": 1797545083,
+    "public": true
+  },
+  "resolver": {
+    "type": "github",
+    "owner": "manic-systems",
+    "repo": "tack",
+    "rev": "c1b75483b4dee11764b2e0afbd356c433926ce61",
+    "narHash": "sha256-0/hW7AIoKrs6n0FARvUkYEjOtp2aiK3hzg6ONbPn66k=",
+    "lastModified": 1797469642,
+    "archive": null,
+    "public": true
+  },
+  "sops-nix": {
+    "type": "github",
+    "owner": "Mic92",
+    "repo": "sops-nix",
+    "rev": "c60841d57ffe90c58b845298e873b63cca15afdd",
+    "narHash": "sha256-FvrkC+tXHYwaAMUzBfKDwbQIvxBHfwhRmUEOt8Tr8gc=",
+    "lastModified": 1796436265,
+    "public": true
+  },
+  "source-fzf-tab": {
+    "type": "github",
+    "owner": "Aloxaf",
+    "repo": "fzf-tab",
+    "rev": "24105b15714bfec37989ed5c5b6e60f572253019",
+    "narHash": "sha256-YhTSu0P7mFlVx1zBvbT0jNstkamcZHhPYJHKMAHgyuM=",
+    "lastModified": 1780551775,
+    "archive": {
+      "hash": "sha256-Z+4rtgvgm2BUtrFJVJu140G+fQ7PN08yfy1D4jSbMbE=",
+      "outHash": "sha256-aiyF3bHuqtnIumIl36KYBZimqRYIka7k+Vvc8U2LArw="
+    },
+    "public": true
+  },
+  "source-fzf-tab-completion": {
+    "type": "github",
+    "owner": "lincheney",
+    "repo": "fzf-tab-completion",
+    "rev": "7014e0a7cd68fe3530e2f58c45740d17e98f05b8",
+    "narHash": "sha256-qxHvd91QOv4LATikWGaL4AqEM52volP8TCYXhpZKtsA=",
+    "lastModified": 1785481312,
+    "archive": {
+      "hash": "sha256-7sSCyJ5TaITFEB0glEkF6T2GSywiQE0BOB1OgPnL9xg=",
+      "outHash": "sha256-dIHpj8XkSZ8snNg/mCv6UMjg5GtHZTC+uZpY7xBaYUw="
+    },
+    "public": true
+  },
+  "source-jj": {
+    "type": "github",
+    "owner": "4evy",
+    "repo": "jj",
+    "rev": "c747510b2eef36c690c8f5b1b89845acac500b4f",
+    "narHash": "sha256-VYwll+PYfLZ91OgruUoa/2sG3e1kBJO1+MBehcOc/oE=",
+    "lastModified": 1797613200,
+    "archive": {
+      "hash": "sha256-PhIJzq1mDwlWAYmxFhZKUSjGTU3qvhjKdToBG6hb4IE=",
+      "outHash": "sha256-L28m3efRFPu2tpSdeiMYVUyeP70P3LHwc2VcJzCIqe4="
+    },
+    "public": true
+  },
+  "source-karabiner-vhid-package": {
+    "type": "fixed",
+    "url": "https://raw.githubusercontent.com/pqrs-org/Karabiner-DriverKit-VirtualHIDDevice/v9.0.0/dist/Karabiner-DriverKit-VirtualHIDDevice-9.0.0.pkg",
+    "sha256": "sha256-hUyq1czVu80GYUu3QhsiAvMogWzDoUywp/u4DGgPzCQ=",
+    "unpack": "file",
+    "tag": "v9.0.0",
+    "version": "9.0.0"
+  },
+  "source-nix-gl-host": {
+    "type": "github",
+    "owner": "numtide",
+    "repo": "nix-gl-host",
+    "rev": "5269b233f83880a0b433eafe026f0bc0d8f1a4a9",
+    "narHash": "sha256-QZCKJoypcwgS3tDNSWMjlxEBZtOYPW3eXV24rMzKsac=",
+    "lastModified": 1732211616,
+    "public": true
+  },
+  "source-noto-color-emoji": {
+    "type": "fixed",
+    "url": "https://raw.githubusercontent.com/googlefonts/noto-emoji/3f09871afd5de7289104b2feb6192f5c196af32a/2D/fonts/NotoColorEmoji.ttf",
+    "sha256": "sha256-FWcSFat2n9xxYqBF1W/X1+R3xRsE5rPHYdkU2P3WzEQ=",
+    "unpack": "file"
+  },
+  "source-oh-my-bash": {
+    "type": "github",
+    "owner": "ohmybash",
+    "repo": "oh-my-bash",
+    "rev": "94c2977eda06f230aafa9628fcd869123f01896b",
+    "narHash": "sha256-czPIoxCRKT8du+2i/SWD8AhRP0wSAfXf+/hlMXWFCXI=",
+    "lastModified": 1793179367,
+    "archive": {
+      "hash": "sha256-LVCn61Vz02Een+RuTFayfiMMtpQcj+iPaV1xv++v//k=",
+      "outHash": "sha256-oi/BZGbTt6vPvHdhGZYuVDW2IFyUYC37fLMzC94hZQg="
+    },
+    "public": true
+  },
+  "source-oh-my-zsh": {
+    "type": "github",
+    "owner": "ohmyzsh",
+    "repo": "ohmyzsh",
+    "rev": "00c141115932577ef6b619e18e9238bf3ffdb283",
+    "narHash": "sha256-H6LHXM/Z23gIKhXBca9ujvbDWi9MpbWCRKR6lRiDdBc=",
+    "lastModified": 1797451807,
+    "archive": {
+      "hash": "sha256-aoHxKJAUV6JsDCY+HZE0Rv5HSoumO12OOywB4ajfYf8=",
+      "outHash": "sha256-K8Ebp2vO6mO55Xi4NfAZC1SjX6JwboZKbpW4EJCfAGc="
+    },
+    "public": true
+  },
+  "source-zsh-autosuggestions": {
+    "type": "github",
+    "owner": "zsh-users",
+    "repo": "zsh-autosuggestions",
+    "rev": "85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5",
+    "narHash": "sha256-KmkXgK1J6iAyb1FtF/gOa0adUnh1pgFsgQOUnNngBaE=",
+    "lastModified": 1750781703,
+    "archive": {
+      "hash": "sha256-IGZeRp5yDmdJZKZoVNVTS5r3jN/UOFEnRuzRrejoGc4=",
+      "outHash": "sha256-jq/BF+oNrAqwJ1XcxIZGW+j13UfG98gcETBbjnGtCtM="
+    },
+    "public": true
+  },
+  "source-zsh-syntax-highlighting": {
+    "type": "github",
+    "owner": "zsh-users",
+    "repo": "zsh-syntax-highlighting",
+    "rev": "0c549153c86faeac6078497c9c34a4abb11da001",
+    "narHash": "sha256-PZpGR5kP5SBBnhKEzxtjEA2jWM8xUAGURkyoommG9J4=",
+    "lastModified": 1797062965,
+    "archive": {
+      "hash": "sha256-8zqhuGr0QR5RfCrP/wK1b9+U6HPKXJVofw9bZe99yHE=",
+      "outHash": "sha256-GrJPna7aA+Ovr0QMjC4Mj4ib1yCeATENOttxgMz+Duw="
+    },
+    "public": true
+  },
+  "toshy": {
+    "type": "github",
+    "owner": "RedBearAK",
+    "repo": "Toshy",
+    "rev": "e1207afe3f1144dc9cbec0e1bf402652b8bf2cdf",
+    "narHash": "sha256-EJ8y+/z9ggIDTY0Hy979zDz6u/IdJ6lyu/BD4i0QX7Q=",
+    "lastModified": 1797254754,
+    "archive": {
+      "hash": "sha256-aEtzzVHDg+RqkLoY0G1H99Es6qH+Oc9b1skJCtpSJis=",
+      "outHash": "sha256-UOOU0Ezh0Xs+Q8tcE1p51V3BUqTu6aBVz8FYlU20uT4="
+    },
+    "public": true,
+    "tag": "Toshy_v26.12.1",
+    "version": "26.12.1"
+  },
+  "treefmt-nix": {
+    "type": "github",
+    "owner": "numtide",
+    "repo": "treefmt-nix",
+    "rev": "a6b1779a5e91ce6f4533c1dba3317c5f2d71510a",
+    "narHash": "sha256-2Q/NnIZQfZPvRPTXRUA0+3CCPJ8MvgqtYmSM3Q+wz0s=",
+    "lastModified": 1796678579,
+    "public": true
+  },
+  "tweezle": {
+    "type": "github",
+    "owner": "4evy",
+    "repo": "tweezle",
+    "rev": "85047a43ebdf7ecf225cdda79aa367980fa05f55",
+    "narHash": "sha256-PAJpPik9e/ivGhOU+6TQ/lBv24HPzkwborfQ0epBolg=",
+    "lastModified": 1797082200,
+    "public": true
+  },
+  "vicinae": {
+    "type": "github",
+    "owner": "vicinaehq",
+    "repo": "vicinae",
+    "rev": "ed0e22a9e3466d5fb8020d53b408cbe2ec183184",
+    "narHash": "sha256-UXRHfW7u8B0guKSHSnLh1k+veXP5jfmI0mKd8jGmSsg=",
+    "lastModified": 1797428259,
+    "public": true
+  }
+}

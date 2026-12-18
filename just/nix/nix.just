@@ -9,11 +9,16 @@ mod ci
 [group('check')]
 check: (_doctor 'fmt') ci::_eval-system
     nix flake check --all-systems --keep-going --no-build --no-eval-cache
-# Update selected inputs, or all inputs
-[arg('inputs', help='Input names to update; omit to update all')]
+
+# Preview Tack pins, or run a command such as `just nix pins update toshy`
 [group('dev')]
-update *inputs: (_doctor 'nix')
-    nix flake update {{ quote(inputs) }}
+pins command="look" *args: (_doctor 'nix')
+    TACK_NIX_CONF_TOKENS="${TACK_NIX_CONF_TOKENS:-1}" nix run .#tack -- {{ quote([command, args]) }}
+
+# Update selected Tack pins or groups, or all moving pins
+[arg('inputs', help='Pin or group names, e.g. channels or shell')]
+[group('dev')]
+update *inputs: (pins 'update' inputs)
 
 # Cache the expensive outputs of the active generation, without rebuilding
 [group('dev')]

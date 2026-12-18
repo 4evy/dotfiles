@@ -6,27 +6,27 @@
 let
   frameworks = [
     {
-      source = inputs.source-oh-my-zsh.outPath;
+      source = inputs.source-oh-my-zsh;
       target = ".oh-my-zsh";
     }
     {
-      source = inputs.source-zsh-autosuggestions.outPath;
+      source = inputs.source-zsh-autosuggestions;
       target = ".oh-my-zsh/custom/plugins/zsh-autosuggestions";
     }
     {
-      source = inputs.source-zsh-syntax-highlighting.outPath;
+      source = inputs.source-zsh-syntax-highlighting;
       target = ".oh-my-zsh/custom/plugins/zsh-syntax-highlighting";
     }
     {
-      source = inputs.source-fzf-tab.outPath;
+      source = inputs.source-fzf-tab;
       target = ".oh-my-zsh/custom/plugins/fzf-tab";
     }
     {
-      source = inputs.source-oh-my-bash.outPath;
+      source = inputs.source-oh-my-bash;
       target = ".oh-my-bash";
     }
     {
-      source = inputs.source-fzf-tab-completion.outPath;
+      source = inputs.source-fzf-tab-completion;
       target = ".fzf-tab-completion";
     }
   ];
@@ -50,7 +50,7 @@ let
     }) (lib.filesystem.listFilesRecursive source);
   font = {
     type = "symlink";
-    source = inputs.source-noto-color-emoji.outPath;
+    source = inputs.source-noto-color-emoji;
     target = ".local/share/fonts/NotoColorEmoji/NotoColorEmoji.ttf";
   };
 in

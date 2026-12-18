@@ -44,7 +44,7 @@ jobs:
 
       - name: Check Generated Bun Dependencies
         run: >-
-          nix shell --inputs-from . nixpkgs#deadnix nixpkgs#nixfmt
+          nix shell .#deadnix .#nixfmt
           --command just bun nix check
 
       - name: Check Flake and Repository

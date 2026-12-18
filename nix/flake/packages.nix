@@ -39,6 +39,7 @@
           kanata-with-cmd
           rex
           super-engineering
+          tack
           tweezle
           yt-dlp-script
           ;
@@ -46,7 +47,7 @@
           name = "dotfiles-apps";
           passthru.updateScript = dotfilesPackageUpdaters.sequence "update-dotfiles-apps" (
             [
-              (dotfilesPackageUpdaters.flakeInputs [
+              (dotfilesPackageUpdaters.pins [
                 "eupkgs"
                 "ai"
                 "source-jj"
@@ -115,7 +116,7 @@
         default = dotfiles-workstation;
         dotfiles-nix-tools = buildEnv {
           name = "dotfiles-nix-tools";
-          passthru.updateScript = dotfilesPackageUpdaters.flakeInputs (
+          passthru.updateScript = dotfilesPackageUpdaters.pins (
             [ "nixpkgs" ]
             ++ lib.lists.optionals isDarwin [
               "nixpkgs-unstable"
@@ -132,6 +133,7 @@
                 nixd
                 nixfmt
                 statix
+                tack
                 ;
             }
             ++ lib.lists.optional isLinux pkgs.nh
@@ -146,10 +148,7 @@
         dotfiles-user-tools = buildEnv {
           name = "dotfiles-user-tools";
           passthru.updateScript = dotfilesPackageUpdaters.sequence "update-dotfiles-user-tools" [
-            (dotfilesPackageUpdaters.flakeInputs [
-              "nixpkgs"
-              "nixpkgs-unstable"
-            ])
+            (dotfilesPackageUpdaters.pins [ "channels" ])
             (dotfilesPackageUpdaters.binaryPin "bun")
           ];
           paths = import ../../home/deploy/nix/packages.nix { inherit pkgs; };
@@ -158,6 +157,14 @@
         # Update the console together with the NixOS module that configures it
         kmscon = dotfilesPackageUpdaters.withInputs [ "nixpkgs" ] pkgs.kmscon;
         libtsm = dotfilesPackageUpdaters.withInputs [ "nixpkgs" ] pkgs.libtsm;
+        # CI tools use the same channels as the workstation
+        inherit (pkgs) deadnix nixfmt yazi;
+        inherit (pkgs.unstable)
+          bluebuild
+          cargo
+          cosign
+          skopeo
+          ;
         inherit (pkgs)
           nixcord-discord
           helium-configured

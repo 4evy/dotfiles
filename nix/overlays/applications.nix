@@ -122,7 +122,9 @@ let
       };
 in
 {
-  nix-gl-host = callPackage ../../packages/nix-gl-host/package.nix { };
+  nix-gl-host = withInputs [ "source-nix-gl-host" ] (
+    callPackage ../../packages/nix-gl-host/package.nix { source = inputs.source-nix-gl-host; }
+  );
   helium-browser =
     if stdenv.hostPlatform.isDarwin then
       heliumDarwin
@@ -174,7 +176,7 @@ in
   # Use the fork's CLI package without building a MkDocs site
   jj-patched = withInputs [ "source-jj" ] (
     (callPackage (inputs.source-jj + "/default.nix") {
-      gitRev = inputs.source-jj.rev;
+      gitRev = inputs._meta.source-jj.rev;
     }).overrideAttrs
       {
         doCheck = false;
@@ -193,7 +195,7 @@ in
       cargoBuildFeatures = [ "cmd" ];
       cargoCheckFeatures = [ "cmd" ];
       passthru = (old.passthru or { }) // {
-        updateScript = dotfilesPackageUpdaters.flakeInputs [ "patches" ];
+        updateScript = dotfilesPackageUpdaters.pins [ "patches" ];
       };
     }
   );

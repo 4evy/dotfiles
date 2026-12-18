@@ -1,10 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 
-darwin_source=$(nix eval --impure --raw --expr '(import ./flake.nix).inputs.darwin.url')
-# Refresh local working trees after edits change their recorded NAR hash
+darwin_source=$(nix eval --impure --raw --expr '(builtins.fromTOML (builtins.readFile ./.tack/pins.toml)).inputs.darwin.url')
+# Git pins track commits, path pins expose the live working tree
 case $darwin_source in
-	git+file:* | path:*) nix flake update darwin --allow-dirty-locks ;;
+	git+file:* | path:*) nix run .#tack -- update darwin ;;
 esac
 # The running daemon doesn't know the next generation's signing keys yet
 # Evaluate as the user and let root only substitute the two locked outputs
@@ -22,7 +22,12 @@ fi
 # Keep the candidate rooted until its own ndw wrapper takes over
 build_root=$(mktemp -d)
 trap 'rm -rf "$build_root"' EXIT
-system=$(nix build '.#darwin.configurations.evy.system' --out-link "$build_root/system" --print-out-paths)
+build_args=(--out-link "$build_root/system" --print-out-paths)
+# Tack resolves external path pins outside the flake's store snapshot
+if [[ $darwin_source == path:* ]]; then
+	build_args+=(--impure)
+fi
+system=$(nix build '.#darwin.configurations.evy.system' "${build_args[@]}")
 
 brew_mode=no-upgrade
 if [[ ${DOTFILES_HOMEBREW_UPGRADE-} == 1 ]]; then

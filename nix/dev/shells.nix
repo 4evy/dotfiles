@@ -53,7 +53,7 @@
           ];
           packages = lib.attrsets.attrValues {
             inherit (config.treefmt.build) wrapper;
-            inherit (pkgs) git just;
+            inherit (pkgs) git just tack;
           };
         };
       }

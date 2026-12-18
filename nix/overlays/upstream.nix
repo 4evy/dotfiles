@@ -45,7 +45,7 @@ in
     }).overrideAttrs
       (previous: {
         passthru = (previous.passthru or { }) // {
-          updateScript = dotfilesPackageUpdaters.flakeInputs [ "nixpkgs-unstable" ];
+          updateScript = dotfilesPackageUpdaters.pins [ "nixpkgs-unstable" ];
         };
         patches = (previous.patches or [ ]) ++ [ ../../packages/solaar/tray.patch ];
         # Desktop notifications load Notify's typelib through the GTK wrapper

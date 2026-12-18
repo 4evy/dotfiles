@@ -547,7 +547,9 @@ const completeActivation = Effect.fn("completeActivation")(function* (
   yield* hooks(output);
 });
 
-const main = Effect.fn("applyHome")(function* (managesAi: boolean) {
+const PinsSchema = Schema.Struct({ ai: Schema.optionalKey(Schema.Unknown) });
+
+const main = Effect.fn("applyHome")(function* () {
   const fs = yield* FileSystem.FileSystem;
   yield* fs.makeDirectory(state, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
   const lock = join(state, "dotfiles.lock");
@@ -569,6 +571,11 @@ const main = Effect.fn("applyHome")(function* (managesAi: boolean) {
         yield* pruneGenerations(yield* hjemExecutable());
         return;
       }
+      const pins =
+        process.platform === "linux"
+          ? yield* readJsonFile(join(repository, ".tack/pins.lock.json"), PinsSchema)
+          : undefined;
+      const managesAi = Boolean(pins?.ai);
       yield* fs.makeDirectory(rendered, {
         recursive: true,
         mode: PRIVATE_DIRECTORY_MODE,
@@ -618,23 +625,4 @@ const main = Effect.fn("applyHome")(function* (managesAi: boolean) {
   );
 });
 
-const LockSchema = Schema.Struct({
-  root: Schema.String,
-  nodes: Schema.Record(
-    Schema.String,
-    Schema.Struct({
-      inputs: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
-    }),
-  ),
-});
-
-runMain(
-  Effect.gen(function* () {
-    if (action === "prune") return yield* main(false);
-    const lockFile = yield* readJsonFile(join(repository, "flake.lock"), LockSchema);
-    const managesAi =
-      process.platform === "linux" &&
-      Boolean(lockFile.nodes[lockFile.root]?.inputs?.ai);
-    yield* main(managesAi);
-  }),
-);
+runMain(main());

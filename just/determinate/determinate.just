@@ -11,9 +11,9 @@ status: (_doctor 'nix') _ensure
     determinate-nixd version
     determinate-nixd status
 
-# Upgrade installer-managed Determinate Nix (NixOS is updated through its flake lock)
+# Upgrade installer-managed Determinate Nix (NixOS uses the Tack pin)
 [confirm('Upgrade this installer-managed Determinate Nix installation?')]
 [group('system')]
 upgrade: (_doctor 'nix') _ensure
-    : {{ assert(!path_exists('/etc/NIXOS'), 'NixOS manages Determinate declaratively; update flake.lock and rebuild instead.') }}
+    : {{ assert(!path_exists('/etc/NIXOS'), 'NixOS manages Determinate declaratively; update the determinate pin and rebuild instead.') }}
     sudo determinate-nixd upgrade

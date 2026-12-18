@@ -1,0 +1,151 @@
+[tack]
+recomposable = true
+
+# Share development tooling even inside Determinate's Nix source
+[all_follow]
+flake-parts = "flake-parts"
+git-hooks-nix = "git-hooks-nix"
+treefmt-nix = "treefmt-nix"
+
+# The 2.0.0 resolver recurses through AI's nested flake-parts follows
+[inputs.resolver]
+url = "github:manic-systems/tack"
+type = "fetch"
+frozen = true
+
+[inputs.nixpkgs]
+url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst"
+group = "channels"
+
+[inputs.nixpkgs-unstable]
+url = "https://channels.nixos.org/nixos-unstable-small/nixexprs.tar.zst"
+group = "channels"
+
+# Keep the release's entire graph so prebuilt store paths match
+[inputs.ai]
+url = "https://github.com/4evy/ai/releases/download/2026-12-17-623c/ai-prebuilt.tar.gz"
+exclude_follow = ["*"]
+
+[inputs.ai-source]
+follows = "ai/source"
+
+[inputs.determinate]
+url = "https://flakehub.com/f/DeterminateSystems/determinate/=3.25.0"
+# Reuse the release's package set, excluding its regression tests
+follows = { nixpkgs = "determinate/nix/nixpkgs" }
+omit_inputs = ["nixpkgs-23-11", "nixpkgs-regression"]
+
+[inputs.darwin]
+url = "github:4evy/ndw"
+follows = { determinate = "determinate", nixpkgs = "nixpkgs" }
+
+[inputs.flake-parts]
+url = "github:hercules-ci/flake-parts"
+follows = { nixpkgs-lib = "nixpkgs" }
+
+[inputs.git-hooks-nix]
+url = "github:cachix/git-hooks.nix"
+follows = { nixpkgs = "nixpkgs" }
+omit_inputs = ["flake-compat"]
+
+[inputs.treefmt-nix]
+url = "github:numtide/treefmt-nix"
+follows = { nixpkgs = "nixpkgs" }
+
+# Bun lockfile v2/v3 support until nix-community/bun2nix#110 lands
+[inputs.bun2nix]
+url = "github:Mic92/bun2nix/lockfile-v2-v3"
+follows = { nixpkgs = "nixpkgs" }
+
+[inputs.catppuccin]
+url = "github:catppuccin/nix"
+follows = { nixpkgs = "nixpkgs" }
+
+[inputs.eupkgs]
+url = "github:euvlok/pkgs"
+follows = { nixpkgs = "nixpkgs-unstable" }
+
+[inputs.hjem]
+url = "github:feel-co/hjem"
+follows = { nixpkgs = "nixpkgs" }
+
+[inputs.nixcord]
+url = "github:4evy/nixcord"
+omit_inputs = ["home-manager", "nix-darwin"]
+
+[inputs.nixcord.follows]
+nixpkgs = "nixpkgs-unstable"
+nixpkgs-ci = "nixpkgs-unstable"
+nixpkgs-packages = "nixpkgs-unstable"
+
+[inputs.patches]
+url = "github:4evy/patches"
+follows = { nixpkgs = "nixpkgs" }
+
+[inputs.raycast]
+# The DMG requires the APFS unpacker from unstable-small
+url = "github:4evy/raycast"
+follows = { nixpkgs = "nixpkgs-unstable" }
+
+[inputs.sops-nix]
+url = "github:Mic92/sops-nix"
+omit_inputs = ["nixpkgs"]
+
+[inputs.tweezle]
+url = "github:4evy/tweezle"
+omit_inputs = ["home-manager", "nix-darwin", "nixpkgs"]
+
+[inputs.vicinae]
+# Soulver retains its own libxml2 compatibility pin
+url = "github:vicinaehq/vicinae"
+follows = { nixpkgs = "nixpkgs", systems = "bun2nix/systems" }
+
+[inputs.source-jj]
+url = "github:4evy/jj/patches"
+type = "fetch"
+
+[inputs.source-nix-gl-host]
+url = "github:numtide/nix-gl-host"
+follows = { nixpkgs = "nixpkgs" }
+
+[inputs.toshy]
+url = "github:RedBearAK/Toshy"
+type = "fetch"
+tag = "Toshy_v{version}"
+
+[inputs.source-karabiner-vhid-package]
+# Use the tagged copy rather than the unreliable release download
+url = "https://raw.githubusercontent.com/pqrs-org/Karabiner-DriverKit-VirtualHIDDevice/{tag}/dist/Karabiner-DriverKit-VirtualHIDDevice-{version}.pkg"
+type = "fixed"
+unpack = "file"
+tag = "v{version}"
+tags_from = "github:pqrs-org/Karabiner-DriverKit-VirtualHIDDevice"
+
+[inputs.source-noto-color-emoji]
+url = "https://raw.githubusercontent.com/googlefonts/noto-emoji/3f09871afd5de7289104b2feb6192f5c196af32a/2D/fonts/NotoColorEmoji.ttf"
+type = "fixed"
+unpack = "file"
+
+[inputs.shell.source-fzf-tab]
+url = "github:Aloxaf/fzf-tab"
+type = "fetch"
+
+[inputs.shell.source-fzf-tab-completion]
+url = "github:lincheney/fzf-tab-completion"
+type = "fetch"
+
+[inputs.shell.source-oh-my-bash]
+url = "github:ohmybash/oh-my-bash"
+type = "fetch"
+
+[inputs.shell.source-oh-my-zsh]
+url = "github:ohmyzsh/ohmyzsh"
+type = "fetch"
+
+[inputs.shell.source-zsh-autosuggestions]
+url = "github:zsh-users/zsh-autosuggestions"
+type = "fetch"
+
+[inputs.shell.source-zsh-syntax-highlighting]
+url = "github:zsh-users/zsh-syntax-highlighting"
+type = "fetch"

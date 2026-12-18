@@ -8,7 +8,7 @@ on:
       - .github/workflows/darwin-binaries.yaml
       - .github/actions/setup/nix/**
       - flake.nix
-      - flake.lock
+      - .tack/**
       - nix/flake/**
       - nix/overlays/**
       - tools/setup/darwin/binaries.sh

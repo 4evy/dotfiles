@@ -111,6 +111,7 @@
   "sshpass": { "nixos": "unstable" },
   "starship": { "home": "pkgs" },
   "stylua": { "nixos": "unstable" },
+  "tack": { "nixos": "unstable" },
   "taplo": { "nixos": "unstable" },
   "tlrc": { "home": "pkgs", "nixos": "unstable" },
   "tokei": { "home": "pkgs", "nixos": "unstable" },

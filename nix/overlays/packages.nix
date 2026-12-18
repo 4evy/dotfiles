@@ -14,13 +14,19 @@ let
   aiPackages = inputs.ai.packages.${system};
 in
 {
+  dotfilesPackageUpdaters = callPackage ../lib/update { };
   # Use the managed Bun runtime rather than bypassing its upstream override
   dotfiles-workstation = callPackage ../../tools/workstation/package.nix { };
   dotfiles-typescript-tools = callPackage ../../package.nix { };
   hyper-window-tiling = callPackage ../../tools/tiling/package.nix { };
   rex = callPackage ../../packages/rex/package.nix { };
   super-engineering = callPackage ../../packages/super-engineering/package.nix { };
-  toshy-runtime = callPackage ../../packages/toshy/runtime/package.nix { };
+  toshy-runtime = callPackage ../../packages/toshy/runtime/package.nix {
+    source = inputs.toshy;
+    revision = inputs._meta.toshy.rev;
+    version = inputs._meta.toshy.tag;
+    updateScript = dotfilesPackageUpdaters.pins [ "toshy" ];
+  };
   aiTools = lib.attrsets.mapAttrs (_: package: withInputs [ "ai" ] package) (
     aiPackages
     // {

@@ -41,12 +41,12 @@ let
       "product_logo_256.png" = "${heliumBrowser}/share/icons/hicolor/256x256/apps/helium.png";
     }).overrideAttrs
       {
-        passthru.updateScript = pkgs.dotfilesPackageUpdaters.flakeInputs [ "eupkgs" ];
+        passthru.updateScript = pkgs.dotfilesPackageUpdaters.pins [ "eupkgs" ];
       };
 
   applyHelium = writeShellApplication {
     name = "apply-helium";
-    passthru.updateScript = pkgs.dotfilesPackageUpdaters.flakeInputs [
+    passthru.updateScript = pkgs.dotfilesPackageUpdaters.pins [
       "eupkgs"
       "tweezle"
     ];

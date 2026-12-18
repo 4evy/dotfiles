@@ -5,16 +5,14 @@
   bun2nix,
   deadnix,
   gh,
-  git,
-  nix,
   nixfmt,
+  tack,
   writeShellApplication,
   writers,
 }:
 let
   # The repository formats Python separately from the writer's 79-column check
   writerOptions.flakeIgnore = [ "E501" ];
-  updateFlakeInputs = writers.writePython3Bin "update-flake-inputs" writerOptions ./inputs.py;
   updateBinaryPins = writers.writePython3Bin "update-binary-pins" writerOptions ./pins.py;
 
   /**
@@ -45,52 +43,43 @@ let
     application;
 
   /**
-    Make an updater for the given owning input names, including explicit pins
+    Update the Tack pins or groups named in `names`
 
     # Type
-    `flakeInputs :: [String] -> String`
+    `pins :: [String] -> [String]`
 
     # Examples
-    `flakeInputs [ "nixpkgs" ]` returns the path to `update-inputs-nixpkgs`
+    `pins [ "channels" ]` returns `[ "/nix/store/…/bin/tack" "update" "channels" ]`
   */
-  flakeInputs =
+  pins =
     names:
-    let
-      name = "update-inputs-${lib.strings.concatStringsSep "-" names}";
-    in
-    lib.meta.getExe (writeShellApplication {
-      inherit name;
-      runtimeInputs = [
-        git
-        nix
-      ];
-      text = ''
-        exec ${lib.meta.getExe updateFlakeInputs} ${lib.strings.escapeShellArgs names}
-      '';
-    });
+    [
+      (lib.meta.getExe tack)
+      "update"
+    ]
+    ++ names;
 in
 {
-  inherit binaryPinPackage flakeInputs;
+  inherit binaryPinPackage pins;
 
   /**
-    Attach a flake-input updater without replacing existing passthru attributes
+    Attach a Tack updater without replacing existing passthru attributes
 
     # Inputs
-    `names`: Owning flake input names
+    `names`: Owning pins or groups
     `package`: Derivation to override
 
     # Type
     `withInputs :: [String] -> Derivation -> Derivation`
 
     # Examples
-    `(withInputs [ "patches" ] kanata).updateScript` returns the path to
-    `update-inputs-patches`
+    `(withInputs [ "patches" ] kanata).updateScript` returns `pins [ "patches" ]`
   */
   withInputs =
     names: package:
     package.overrideAttrs (old: {
       passthru = (old.passthru or { }) // {
-        updateScript = flakeInputs names;
+        updateScript = pins names;
       };
     });
 

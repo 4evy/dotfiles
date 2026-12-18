@@ -21,14 +21,11 @@ let
   driverRoot = "/Library/Application Support/org.pqrs/Karabiner-DriverKit-VirtualHIDDevice";
   driver = "Karabiner-VirtualHIDDevice-Daemon";
   manager = "/Applications/.Karabiner-VirtualHIDDevice-Manager.app/Contents/MacOS/Karabiner-VirtualHIDDevice-Manager";
-  driverVersion = lib.lists.head (
-    lib.strings.match ".*Device-([0-9.]+)[.]pkg" (lib.trivial.importJSON ../../../../flake.lock)
-    .nodes.source-karabiner-vhid-package.locked.url
-  );
-  # installer requires a .pkg filename, unlike the flake's raw source path
+  driverVersion = inputs._meta.source-karabiner-vhid-package.version;
+  # installer requires a .pkg filename, unlike the raw store path
   driverFilename = "karabiner-vhid-${driverVersion}.pkg";
   driverPackages = linkFarm "karabiner-vhid-${driverVersion}" {
-    ${driverFilename} = inputs.source-karabiner-vhid-package.outPath;
+    ${driverFilename} = inputs.source-karabiner-vhid-package;
   };
   driverPackage = "${driverPackages}/${driverFilename}";
   info = (formats.plist { }).generate "kanata-info.plist" {
