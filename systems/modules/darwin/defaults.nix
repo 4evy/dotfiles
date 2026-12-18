@@ -67,26 +67,28 @@ in
     # not just the Arctis, and does not enable keyboard volume control
     CustomSystemPreferences."/Library/Preferences/com.apple.usbaudiod.defaults".audioDevices =
       "multiple";
-    CustomUserPreferences."com.apple.finder" = {
-      # Keep new icons packed by name instead of preserving free-form positions
-      # Existing per-folder .DS_Store overrides need a one-time migration too
-      StandardViewSettings.IconViewSettings = iconViewSettings;
-      FK_StandardViewSettings.IconViewSettings = iconViewSettings;
-      DesktopViewSettings.IconViewSettings = iconViewSettings;
-    };
-    # Raycast's updater replaces the root-owned bundle that ndw manages
-    CustomUserPreferences."com.raycast.macos".DisableAutomaticUpdates = true;
-    CustomUserPreferences."com.superlogical.rex" = {
-      RexAppUpdateChannel = "snapshot";
-      "Workspace.appIcon" = "spook";
-      "Workspace.appIconVisibility" = "dockOnly";
-      # Rex stores Glass under its legacy blendTheme value
-      "Workspace.interfaceStyle" = "blendTheme";
-      "Workspace.paneDensity" = "compact";
-      "Workspace.tabBarEdge" = "bottom";
-      "Workspace.tabStyle" = "horizontal";
-      "Workspace.usesPaneGlass" = true;
-      "rex.agents.names-sessions" = true;
+    CustomUserPreferences = {
+      "com.apple.finder" = {
+        # Keep new icons packed by name instead of preserving free-form positions
+        # Existing per-folder .DS_Store overrides need a one-time migration too
+        StandardViewSettings.IconViewSettings = iconViewSettings;
+        FK_StandardViewSettings.IconViewSettings = iconViewSettings;
+        DesktopViewSettings.IconViewSettings = iconViewSettings;
+      };
+      # Raycast's updater replaces the root-owned bundle that ndw manages
+      "com.raycast.macos".DisableAutomaticUpdates = true;
+      "com.superlogical.rex" = {
+        RexAppUpdateChannel = "snapshot";
+        "Workspace.appIcon" = "spook";
+        "Workspace.appIconVisibility" = "dockOnly";
+        # Rex stores Glass under its legacy blendTheme value
+        "Workspace.interfaceStyle" = "blendTheme";
+        "Workspace.paneDensity" = "compact";
+        "Workspace.tabBarEdge" = "bottom";
+        "Workspace.tabStyle" = "horizontal";
+        "Workspace.usesPaneGlass" = true;
+        "rex.agents.names-sessions" = true;
+      };
     };
     dock = {
       autohide = true;
