@@ -6,6 +6,14 @@ on:
   push:
     branches:
       - master
+    paths:
+      - .github/actions/**
+      - .github/workflows/**
+      - .github/actionlint.yaml
+      - .shellcheckrc
+      - .tool-versions
+      - Justfile
+      - just/**
   workflow_dispatch: null
 
 concurrency:

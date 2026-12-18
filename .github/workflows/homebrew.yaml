@@ -6,6 +6,13 @@ on:
   push:
     branches:
       - master
+    paths:
+      - Brewfile
+      - .github/workflows/homebrew.yaml
+      - .github/actions/setup/check/tools/**
+      - .tool-versions
+      - Justfile
+      - just/**
   workflow_dispatch: null
 
 concurrency:
