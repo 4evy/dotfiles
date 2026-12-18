@@ -14,7 +14,7 @@ import { readManifest } from "./npm.ts";
 import { updateOmpDependencies } from "./omp.ts";
 import { updateRenovatePatch } from "./patch.ts";
 import { root } from "./paths.ts";
-import { alignModuleVersions, biomeSchema } from "./pins.ts";
+import { alignModuleVersions } from "./pins.ts";
 
 const chatgptDirectory = "home/files/.local/share/nix/chatgpt";
 const chatgptPackagePath = `${chatgptDirectory}/package.nix`;
@@ -94,7 +94,7 @@ const dependencyPins = Schema.decodeUnknownEffect(
   Schema.Record(Schema.String, Schema.String),
 );
 
-const updateRootPins = Effect.fn(function* () {
+const syncFallowCompanion = Effect.fn(function* () {
   const rootPath = join(root, "package.json");
   const manifest = yield* readManifest(rootPath);
   const pins = yield* dependencyPins(manifest.devDependencies);
@@ -106,22 +106,6 @@ const updateRootPins = Effect.fn(function* () {
       ...manifest,
       devDependencies: { ...pins, "fallow-type-aware": fallow },
     });
-
-  const tilingPath = join(root, "tools/tiling/package.json");
-  const tiling = yield* readManifest(tilingPath);
-  const tilingPins = yield* dependencyPins(tiling.devDependencies);
-  if (tilingPins.fallow !== fallow)
-    yield* writeJson(tilingPath, {
-      ...tiling,
-      devDependencies: { ...tilingPins, fallow },
-    });
-
-  const fs = yield* FileSystem.FileSystem;
-  const path = join(root, "biome.jsonc");
-  const content = yield* fs.readFileString(path);
-  const version = pins["@biomejs/biome"];
-  if (!version) return yield* Effect.fail(new Error("Missing Biome version"));
-  yield* writeIfChanged(path, yield* Effect.try(() => biomeSchema(content, version)));
 });
 
 const alignRecipeModules = Effect.fn(function* (changed: Set<string>) {
@@ -230,7 +214,7 @@ runMain(
   Effect.gen(function* () {
     let changed = yield* changedPaths();
     yield* updatePins(changed);
-    if (changed.has("package.json")) yield* updateRootPins();
+    if (changed.has("package.json")) yield* syncFallowCompanion();
     yield* updateReleaseAssets({
       rustdesk: changed.has(spectrumSoftwareRecipe),
       karabiner: changed.has("flake.nix"),

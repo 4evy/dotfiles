@@ -272,13 +272,6 @@
   ],
   "packageRules": [
     {
-      "description": "Update the tiling launcher from the root Fallow pin",
-      "matchManagers": ["npm", "bun"],
-      "matchFileNames": ["tools/tiling/package.json"],
-      "matchPackageNames": ["fallow"],
-      "enabled": false
-    },
-    {
       "description": "Update the semantic companion from the root Fallow pin",
       "matchManagers": ["npm", "bun"],
       "matchFileNames": ["package.json"],
@@ -353,7 +346,6 @@
       "data/nix/mitos.json",
       "home/theme/palette/palette.json",
       "systems/spectrum/recipes/modules/software.yml",
-      "biome.jsonc",
       "packages/**",
       "systems/spectrum/recipes/**/*.yml",
       "nix/overlays/**"

@@ -1,29 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
 import { Schema } from "effect";
-import { type ParseError, parseTree } from "jsonc-parser";
 import MagicString from "magic-string";
 import { getStaticTOMLValue, parseTOML } from "toml-eslint-parser";
 import { isMap, isScalar, isSeq, parseDocument, Scalar, visit } from "yaml";
-
-export function biomeSchema(content: string, version: string): string {
-  const errors: ParseError[] = [];
-  const root = parseTree(content, errors, { allowTrailingComma: true });
-  const [binding, duplicate] =
-    root?.children?.filter((property) => property.children?.[0]?.value === "$schema") ??
-    [];
-  const node = binding?.children?.[1];
-  if (
-    errors.length ||
-    duplicate ||
-    node?.type !== "string" ||
-    !/^https:\/\/biomejs\.dev\/schemas\/[^/]+\/schema\.json$/.test(node.value)
-  )
-    throw new Error("Expected one Biome schema version binding");
-  const url = `https://biomejs.dev/schemas/${version}/schema.json`;
-  return new MagicString(content)
-    .update(node.offset, node.offset + node.length, JSON.stringify(url))
-    .toString();
-}
 
 function yamlDocument(content: string) {
   const document = parseDocument(content);
