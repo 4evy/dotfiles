@@ -6,6 +6,7 @@
 }:
 let
   inherit (pkgs)
+    dotfiles-codesign
     dotfiles-typescript-tools
     formats
     kanata-with-cmd
@@ -13,7 +14,6 @@ let
     rsync
     writeText
     ;
-  codesignHelper = lib.meta.getExe' dotfiles-typescript-tools "dotfiles-codesign";
   logitechHelper = lib.meta.getExe' dotfiles-typescript-tools "dotfiles-logitech";
   app = "/Applications/Kanata.app";
   executable = "${app}/Contents/MacOS/kanata";
@@ -131,8 +131,7 @@ in
           kanata_changes=$(${lib.meta.getExe rsync} --recursive --checksum --perms --links \
             --copy-unsafe-links --chmod=u+w --itemize-changes \
             ${bundle}/ ${lib.strings.escapeShellArg "${app}/"})
-          PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin \
-            ${codesignHelper} \
+          ${lib.meta.getExe dotfiles-codesign} \
             ${lib.strings.escapeShellArg app} --administrator-trust --entitlements ${entitlements}
           if [ -n "$kanata_changes" ]; then
             # On 26B131, -f forces registration even if bundle mtime is unchanged

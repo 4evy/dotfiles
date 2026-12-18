@@ -15,6 +15,13 @@ let
 in
 {
   dotfilesPackageUpdaters = callPackage ../lib/update { };
+  dotfiles-codesign = final.writeShellApplication {
+    name = "dotfiles-codesign";
+    runtimeInputs = lib.attrsets.attrValues {
+      inherit (final) coreutils gnugrep openssl;
+    };
+    text = builtins.readFile ../../systems/modules/darwin/codesign.sh;
+  };
   # Use the managed Bun runtime rather than bypassing its upstream override
   dotfiles-workstation = callPackage ../../tools/workstation/package.nix { };
   dotfiles-typescript-tools = callPackage ../../package.nix { };

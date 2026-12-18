@@ -8,7 +8,7 @@
 let
   inherit (pkgs) dotfiles-typescript-tools formats stdenv;
   homebrewHelper = lib.meta.getExe' dotfiles-typescript-tools "dotfiles-homebrew";
-  codesignHelper = lib.meta.getExe' dotfiles-typescript-tools "dotfiles-codesign";
+  codesignHelper = lib.meta.getExe pkgs.dotfiles-codesign;
   # Keep relative Brewfile imports inside the same public source closure
   homebrewSource = lib.fileset.toSource {
     root = ../../..;
@@ -25,6 +25,7 @@ let
 in
 {
   environment.system.packages = lib.attrsets.attrValues {
+    inherit (pkgs) dotfiles-codesign;
     inherit (inputs.self.packages.${stdenv.hostPlatform.system}) dotfiles-apps;
   };
 
@@ -91,14 +92,11 @@ in
       ];
       text = ''
         if [ -d '/Applications/Nix Apps/Ghidra.app' ]; then
-          PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin \
-            ${codesignHelper} \
-            '/Applications/Nix Apps/Ghidra.app' --entitlements ${ghidraEntitlements}
+          ${codesignHelper} '/Applications/Nix Apps/Ghidra.app' --entitlements ${ghidraEntitlements}
         fi
         # Give Phoenix a stable TCC identity without replacing its helper signatures
         if [ -d '/Applications/Nix Apps/Discord Phoenix.app' ]; then
-          PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin \
-            ${codesignHelper} '/Applications/Nix Apps/Discord Phoenix.app' --shallow
+          ${codesignHelper} '/Applications/Nix Apps/Discord Phoenix.app' --shallow
         fi
         for name in Helium Raycast; do
           source="/Applications/Nix Apps/$name.app"
