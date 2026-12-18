@@ -1,4 +1,10 @@
-#!/usr/bin/env python3.15
+#!/usr/bin/env nix
+#! nix shell nixpkgs#python315 --command python3.15
+# /// script
+# requires-python = "==3.15.*"
+# dependencies = []
+# ///
+
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path

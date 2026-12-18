@@ -1,3 +1,10 @@
+#!/usr/bin/env nix
+#! nix shell nixpkgs#python315 nixpkgs#uv --command uv run --no-project --script
+# /// script
+# requires-python = "==3.15.*"
+# dependencies = ["anyio", "jsonschema", "mcp"]
+# ///
+
 """Connect to Affinity only when a discovery or tool request needs it"""
 
 import json

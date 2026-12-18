@@ -1,3 +1,10 @@
+#!/usr/bin/env nix
+#! nix shell nixpkgs#python315 nixpkgs#gh --command python3.15
+# /// script
+# requires-python = "==3.15.*"
+# dependencies = []
+# ///
+
 """Refresh repository-owned binary versions and all supported platform hashes"""
 
 import argparse
