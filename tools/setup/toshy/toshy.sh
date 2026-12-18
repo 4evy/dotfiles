@@ -60,7 +60,7 @@ if [[ ${TOSHY_RUN_INSTALLER-} == 1 || ! -f $config/toshy_config.py || ! -f $stam
 fi
 
 systemctl --user daemon-reload
-changes=$(bun "$root/tools/setup/toshy/config.ts" "$runtime" "$config")
+changes=$("$root/tools/setup/toshy/config.py" "$runtime" "$config")
 if [[ $changes == changed ]]; then
 	systemctl --user restart toshy-config.service
 fi
