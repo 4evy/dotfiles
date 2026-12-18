@@ -155,13 +155,14 @@
           paths = import ../../home/deploy/nix/packages.nix { inherit pkgs; };
           extraOutputsToInstall = [ "man" ];
         };
+        # Update the console together with the NixOS module that configures it
+        kmscon = dotfilesPackageUpdaters.withInputs [ "nixpkgs" ] pkgs.kmscon;
+        libtsm = dotfilesPackageUpdaters.withInputs [ "nixpkgs" ] pkgs.libtsm;
         inherit (pkgs)
           nixcord-discord
           helium-configured
           hyper-window-tiling-gnome
           hyper-window-tiling-kde
-          kmscon
-          libtsm
           nix-gl-host
           solaar
           super-engineering-native

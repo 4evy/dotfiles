@@ -110,16 +110,6 @@
       url = "file+https://raw.githubusercontent.com/pqrs-org/Karabiner-DriverKit-VirtualHIDDevice/v9.0.0/dist/Karabiner-DriverKit-VirtualHIDDevice-9.0.0.pkg";
     };
 
-    source-kmscon = {
-      flake = false;
-      url = "github:kmscon/kmscon/main";
-    };
-
-    source-libtsm = {
-      flake = false;
-      url = "github:kmscon/libtsm/main";
-    };
-
     source-nix-gl-host = {
       flake = false;
       url = "github:numtide/nix-gl-host/5269b233f83880a0b433eafe026f0bc0d8f1a4a9";

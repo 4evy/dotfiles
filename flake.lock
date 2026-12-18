@@ -630,8 +630,6 @@
         "source-fzf-tab-completion": "source-fzf-tab-completion",
         "source-jj": "source-jj",
         "source-karabiner-vhid-package": "source-karabiner-vhid-package",
-        "source-kmscon": "source-kmscon",
-        "source-libtsm": "source-libtsm",
         "source-nix-gl-host": "source-nix-gl-host",
         "source-noto-color-emoji": "source-noto-color-emoji",
         "source-oh-my-bash": "source-oh-my-bash",
@@ -794,40 +792,6 @@
       "original": {
         "type": "file",
         "url": "https://raw.githubusercontent.com/pqrs-org/Karabiner-DriverKit-VirtualHIDDevice/v9.0.0/dist/Karabiner-DriverKit-VirtualHIDDevice-9.0.0.pkg"
-      }
-    },
-    "source-kmscon": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1797414674,
-        "narHash": "sha256-mlLMfgXaw1d5lwff+0hXJ73z18oZbnhAn45jQ6gZ/EM=",
-        "owner": "kmscon",
-        "repo": "kmscon",
-        "rev": "63193101afb46979f2eeb48e9c4949ed80e53b79",
-        "type": "github"
-      },
-      "original": {
-        "owner": "kmscon",
-        "ref": "main",
-        "repo": "kmscon",
-        "type": "github"
-      }
-    },
-    "source-libtsm": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1795720290,
-        "narHash": "sha256-hNs+GRIU2wOdzszsSycvLXba3zGqGcEPYovsFAkeWOw=",
-        "owner": "kmscon",
-        "repo": "libtsm",
-        "rev": "88f335f02f8706054e3ac073f9e8629b079338ab",
-        "type": "github"
-      },
-      "original": {
-        "owner": "kmscon",
-        "ref": "main",
-        "repo": "libtsm",
-        "type": "github"
       }
     },
     "source-nix-gl-host": {

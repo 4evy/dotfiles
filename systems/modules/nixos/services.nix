@@ -7,7 +7,6 @@ let
   inherit (lib.attrsets) attrValues;
   inherit (pkgs)
     dotfiles-typescript-tools
-    kmscon
     nerd-fonts
     rustdesk-flutter
     ;
@@ -72,7 +71,6 @@ in
 
     kmscon = {
       enable = true;
-      package = kmscon;
       useXkbConfig = true;
       config = {
         hwaccel = true;

@@ -1,13 +1,11 @@
 { lib }:
-final: prev:
+final: _prev:
 let
   inherit (final)
     dotfilesPackageUpdaters
-    dotfilesSourcePins
     fetchurl
     unstable
     ;
-  inherit (prev) kmscon libtsm;
   inherit (unstable) libnotify python315Packages solaar;
   bunVersion = lib.strings.removePrefix "bun " (
     lib.lists.findFirst (lib.strings.hasPrefix "bun ") (throw "Missing Bun version in .tool-versions") (
@@ -55,35 +53,4 @@ in
           makeWrapperArgs+=(--prefix GI_TYPELIB_PATH : "${libnotify}/lib/girepository-1.0")
         '';
       });
-
-  libtsm = libtsm.overrideAttrs (old: {
-    version = lib.lists.head (
-      lib.strings.match ".*version: '([^']+)'.*" (
-        lib.trivial.readFile "${dotfilesSourcePins.libtsm.outPath}/meson.build"
-      )
-    );
-    src = dotfilesSourcePins.libtsm.outPath;
-    passthru = (old.passthru or { }) // {
-      updateScript = dotfilesSourcePins.libtsm.updateScript;
-    };
-  });
-
-  kmscon = (kmscon.override { inherit (final) libtsm; }).overrideAttrs (
-    _finalAttrs: previousAttrs: {
-      version =
-        lib.lists.head (
-          lib.strings.match ".*project\\([[:space:]]*'kmscon',[[:space:]]*'c',[[:space:]]*version: '([^']+)'.*" (
-            lib.trivial.readFile "${dotfilesSourcePins.kmscon.outPath}/meson.build"
-          )
-        )
-        + "-unstable-${lib.strings.substring 0 8 dotfilesSourcePins.kmscon.revision}";
-      src = dotfilesSourcePins.kmscon.outPath;
-      passthru = (previousAttrs.passthru or { }) // {
-        updateScript = dotfilesSourcePins.kmscon.updateScript;
-      };
-      mesonFlags = (previousAttrs.mesonFlags or [ ]) ++ [ "-Dtests=false" ];
-      doCheck = false;
-      doInstallCheck = false;
-    }
-  );
 }
