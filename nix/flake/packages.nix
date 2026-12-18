@@ -22,6 +22,7 @@
     in
     {
       packages = {
+        update-pins = dotfilesPackageUpdaters.updatePins;
         update-mitos = dotfilesPackageUpdaters.binaryPinPackage "mitos";
         update-bun = dotfilesPackageUpdaters.binaryPinPackage "bun";
         update-helium-darwin = dotfilesPackageUpdaters.binaryPinPackage "helium-darwin";
@@ -56,7 +57,6 @@
                 "nixcord"
               ])
               (dotfilesPackageUpdaters.binaryPin "mitos")
-              dotfilesPackageUpdaters.localWorkspace
             ]
             ++ lib.lists.optionals isDarwin [
               (dotfilesPackageUpdaters.binaryPin "helium-darwin")

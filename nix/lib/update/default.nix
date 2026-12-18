@@ -42,6 +42,50 @@ let
     in
     application;
 
+  # Local packages share the root workspace's actual dependency lock and cache
+  localWorkspace = lib.meta.getExe (writeShellApplication {
+    name = "update-dotfiles-workspace";
+    runtimeInputs = [
+      bun
+      deadnix
+    ];
+    text = ''
+      bun install --ignore-scripts --lockfile-only
+      BUN_NIX_BUN2NIX=${lib.meta.getExe bun2nix} \
+        BUN_NIX_NIXFMT=${lib.meta.getExe nixfmt} \
+        ${lib.meta.getExe bash} ${../../../tools/bun/generate-nix.sh}
+    '';
+  });
+
+  updatePins = writeShellApplication {
+    name = "update-pins";
+    runtimeInputs = [
+      tack
+      gh
+      bun
+    ];
+    text = ''
+      # Only the AI flake needs release discovery and workspace synchronization
+      selected=all
+      for input in "$@"; do
+        case "$input" in
+          -h|--help) exec tack update "$@" ;;
+          --exclude=*)
+            if [[ ,''${input#*=}, == *,ai,* ]]; then exec tack update "$@"; fi ;;
+          -*) ;;
+          ai) selected=ai ;;
+          *) if [[ $selected == all ]]; then selected=other; fi ;;
+        esac
+      done
+      if [[ $selected == other ]]; then exec tack update "$@"; fi
+      if [[ ! -d node_modules/@dotfiles/core ]]; then
+        bun install --ignore-scripts --frozen-lockfile
+      fi
+      bun tools/renovate/omp.ts --update-ai "$@"
+      exec ${localWorkspace}
+    '';
+  };
+
   /**
     Update the Tack pins or groups named in `names`
 
@@ -53,14 +97,22 @@ let
   */
   pins =
     names:
-    [
-      (lib.meta.getExe tack)
-      "update"
-    ]
-    ++ names;
+    if lib.lists.elem "ai" names then
+      [ (lib.meta.getExe updatePins) ] ++ names
+    else
+      [
+        (lib.meta.getExe tack)
+        "update"
+      ]
+      ++ names;
 in
 {
-  inherit binaryPinPackage pins;
+  inherit
+    binaryPinPackage
+    localWorkspace
+    pins
+    updatePins
+    ;
 
   /**
     Attach a Tack updater without replacing existing passthru attributes
@@ -101,21 +153,6 @@ in
         script: lib.strings.escapeShellArgs (lib.lists.toList script)
       ) scripts;
     });
-
-  # Local packages share the root workspace's actual dependency lock and cache
-  localWorkspace = lib.meta.getExe (writeShellApplication {
-    name = "update-dotfiles-workspace";
-    runtimeInputs = [
-      bun
-      deadnix
-    ];
-    text = ''
-      bun install --ignore-scripts --lockfile-only
-      BUN_NIX_BUN2NIX=${lib.meta.getExe bun2nix} \
-        BUN_NIX_NIXFMT=${lib.meta.getExe nixfmt} \
-        ${lib.meta.getExe bash} ${../../../tools/bun/generate-nix.sh}
-    '';
-  });
 
   /**
     Make an updater for a binary pin owned by this repository

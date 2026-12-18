@@ -13,7 +13,7 @@ check: (_doctor 'fmt') ci::_eval-system
 # Preview Tack pins, or run a command such as `just nix pins update toshy`
 [group('dev')]
 pins command="look" *args: (_doctor 'nix')
-    TACK_NIX_CONF_TOKENS="${TACK_NIX_CONF_TOKENS:-1}" nix run .#tack -- {{ quote([command, args]) }}
+    TACK_NIX_CONF_TOKENS="${TACK_NIX_CONF_TOKENS:-1}" nix run {{ quote(if command == "update" { ['.#update-pins', '--', args] } else { ['.#tack', '--', command, args] }) }}
 
 # Update selected Tack pins or groups, or all moving pins
 [arg('inputs', help='Pin or group names, e.g. channels or shell')]
