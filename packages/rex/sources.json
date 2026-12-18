@@ -6,8 +6,8 @@
   },
   "app": {
     "version": "1.0.2",
-    "build": "2457",
-    "hash": "sha256-fEQg5f5Odw85Lgm/vXsi1j26S+a+I8l/fVzVNm7cEsY="
+    "build": "2458",
+    "hash": "sha256-ntUtsgSd0s9NOxDq40tp5dbMGpgyI4ougJeOcxOIBQo="
   },
   "hashes": {
     "aarch64-darwin": "sha256-520z4xk9tD1i0yWIt0LpqfyTBNnIkbU6S7221bXLL6o=",
