@@ -339,7 +339,7 @@ class Vault:
         )
         return validate(parse_json(manifest[COLLECTION], "encrypted manifest"))
 
-    def pack(self, items):
+    def pack(self, items, *, sources=()):
         encoded = encode({COLLECTION: encode(items)}).encode()
         bits = mode(self.file)
         require(stat.S_ISREG(bits), "encrypted vault must be a regular file")
@@ -367,6 +367,14 @@ class Vault:
                 equivalent(self.decrypt(scratch), items),
                 "encrypted vault did not round-trip",
             )
+            # A retry compares every copy with the published vault. Never let
+            # a stale sibling look like a new edit after a failed pack
+            for source in sources:
+                source.verify(self, source.observed)
+            for source in sources:
+                if source.observed != source.entry["body"]:
+                    source.verify(self, source.observed)
+                    replace(source.path, source.entry["body"], source.permissions)
             replace(self.file, scratch.read_bytes(), bits)
         print(f"packed {len(items)} records into the encrypted vault")
 
@@ -584,6 +592,13 @@ class Source:
 
     def matches(self, body):
         return stat.S_ISREG(mode(self.path)) and self.path.read_bytes() == body.encode()
+
+    def verify(self, vault, body):
+        directories(self.path.parent, "plaintext")
+        if not self.matches(body):
+            raise RecordsError(
+                f"refusing to remove unverified plaintext record: {vault.relative(self.path)}"
+            )
 
 
 def sources(vault, items):
@@ -824,26 +839,11 @@ def pack_source(vault):
     files = source_plan(vault, items)
     search_overlay(vault, files)
     if merge_edits(vault, files):
-        vault.pack(items)
+        vault.pack(items, sources=files)
     else:
         print("records unchanged")
-    # Do not lose edits made while SOPS was running, including on sibling copies
     for source in files:
-        directories(source.path.parent, "plaintext")
-        if not source.matches(source.observed):
-            raise RecordsError(
-                f"refusing to remove unverified plaintext record: {vault.relative(source.path)}"
-            )
-        if source.observed != source.entry["body"]:
-            replace(source.path, source.entry["body"], source.permissions)
-        else:
-            source.path.chmod(source.permissions)
-    for source in files:
-        directories(source.path.parent, "plaintext")
-        if not source.matches(source.entry["body"]):
-            raise RecordsError(
-                f"refusing to remove unverified plaintext record: {vault.relative(source.path)}"
-            )
+        source.verify(vault, source.entry["body"])
     overlay = search_overlay(vault, files)
     require_marker(vault)
     overlay.clear()
