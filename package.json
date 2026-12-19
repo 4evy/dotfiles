@@ -22,7 +22,7 @@
     ],
     "catalog": {
       "@types/bun": "1.4.5",
-      "typescript": "7.2.0-dev.20261215.1"
+      "typescript": "7.2.0-dev.20261216.1"
     }
   },
   "scripts": {
