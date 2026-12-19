@@ -19,9 +19,9 @@
     url = "https://registry.npmjs.org/@babel/helper-validator-identifier/-/helper-validator-identifier-8.1.8.tgz";
     hash = "sha512-AsMTyD+ItvJOXOuGcAWztopWLgcJ1lm8EJzuaPLRF73jsQoQav09idG8ytLXKVixDZuaaU/x0Udp8+c9ixlj9w==";
   };
-  "@babel/parser@8.1.8" = fetchurl {
-    url = "https://registry.npmjs.org/@babel/parser/-/parser-8.1.8.tgz";
-    hash = "sha512-vkFZwndN5f1M+pAPAYVqZo8G00Sc4UA3YnHfPbv5yKAgyPq6PwmDnX/W16/7cW3/p52EF1S6aoh+Ex8oSEGo3w==";
+  "@babel/parser@8.1.9" = fetchurl {
+    url = "https://registry.npmjs.org/@babel/parser/-/parser-8.1.9.tgz";
+    hash = "sha512-TzWdWYNtpmAFzJ/CVivK0FpOSUuh0DpYrPYFPp7jFv3TzNEmPJwLDtPXLx/4owCcQPQTdvIFJDRIl6Xpf5fmXw==";
   };
   "@babel/types@8.1.8" = fetchurl {
     url = "https://registry.npmjs.org/@babel/types/-/types-8.1.8.tgz";
@@ -780,9 +780,9 @@
     url = "https://registry.npmjs.org/wrap-ansi/-/wrap-ansi-9.0.2.tgz";
     hash = "sha512-42AtmgqjV+X1VpdOfyTGOYRi0/zsoLqtXQckTmqTeybT+BDIbM/Guxo7x3pE2vtpr1ok6xRqM9OpBe+Jyoqyww==";
   };
-  "ws@8.23.3" = fetchurl {
-    url = "https://registry.npmjs.org/ws/-/ws-8.23.3.tgz";
-    hash = "sha512-ezVYJPCegmCKBHT601xMRCmEkPIfkpOPwDjbAtrqG2JTYl5BlJgC5EUDoHRCq81oSMoqA0Tr0S4pns1xtL+PSg==";
+  "ws@8.23.4" = fetchurl {
+    url = "https://registry.npmjs.org/ws/-/ws-8.23.4.tgz";
+    hash = "sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==";
   };
   "xml-naming@0.3.1" = fetchurl {
     url = "https://registry.npmjs.org/xml-naming/-/xml-naming-0.3.1.tgz";

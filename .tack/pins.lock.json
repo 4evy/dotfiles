@@ -74,9 +74,9 @@
     "type": "github",
     "owner": "euvlok",
     "repo": "pkgs",
-    "rev": "03a4ef317299bd0736ba7f51b0f43eabbe9fa706",
-    "narHash": "sha256-NNmmdrvaoqEBMWESP1GpnRdKCKUQ2oXp6VZXBqxbBdI=",
-    "lastModified": 1797611199,
+    "rev": "cb608a238268b1c3f4d25e574bb5e6ed6dd415d7",
+    "narHash": "sha256-ud09yqEmxuYg3kCdLcNZ62adKkVZX/UiQBW7xIAw/YA=",
+    "lastModified": 1797656644,
     "public": true
   },
   "flake-parts": {
@@ -110,9 +110,9 @@
     "type": "github",
     "owner": "4evy",
     "repo": "nixcord",
-    "rev": "dcbf09b277fb19d775417f35388b8e1a1ea45d4a",
-    "narHash": "sha256-i8SWvP4ISee0SO46qDwC3Um/xFyeodPgh1MXgHtM2CE=",
-    "lastModified": 1797613800,
+    "rev": "03d1c8b2c6b3f2676ac0752744372b6a979a16b3",
+    "narHash": "sha256-TfF4l+Xq2QT734fiYTMIPjncjmOxGrsU6usjQCyMls8=",
+    "lastModified": 1797668382,
     "public": true
   },
   "nixpkgs": {
@@ -124,10 +124,10 @@
   },
   "nixpkgs-unstable": {
     "type": "tarball",
-    "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1145073.560dc1c63060/nixexprs.tar.zst?lastModified=1797605364&rev=560dc1c6306062d84466440bc4fc058d2d962189",
-    "rev": "560dc1c6306062d84466440bc4fc058d2d962189",
-    "narHash": "sha256-WcWogN1SK8RrJVQKSZ7TBFfaibZgvP6C9/M8pO0wz+g=",
-    "lastModified": 1797605364
+    "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1145491.65f9a5f6d425/nixexprs.tar.zst?lastModified=1797663613&rev=65f9a5f6d425dbe305d68d05b38ed47e2d852511",
+    "rev": "65f9a5f6d425dbe305d68d05b38ed47e2d852511",
+    "narHash": "sha256-K8+2X2oMky7NQnEVTTf+t1ciQ5ba9Kt/RACib4AtS/g=",
+    "lastModified": 1797663613
   },
   "patches": {
     "type": "github",
@@ -142,9 +142,9 @@
     "type": "github",
     "owner": "4evy",
     "repo": "raycast",
-    "rev": "0b83ea5f61156f26b2b993e0b2a4a8575771a2d9",
-    "narHash": "sha256-YAdpb/5YsKBNEzI4v9HbjG88gNhItx4UzG8Wlki0iyw=",
-    "lastModified": 1797545083,
+    "rev": "4efd4bde6cbf8480e191d434de5648f5f58872c0",
+    "narHash": "sha256-gZxfVf1vjQgEQu4QlX/Vl04BQzVn08Gzz+sOo0o2le4=",
+    "lastModified": 1797631137,
     "public": true
   },
   "resolver": {
@@ -207,11 +207,11 @@
   },
   "source-karabiner-vhid-package": {
     "type": "fixed",
-    "url": "https://raw.githubusercontent.com/pqrs-org/Karabiner-DriverKit-VirtualHIDDevice/v9.0.0/dist/Karabiner-DriverKit-VirtualHIDDevice-9.0.0.pkg",
-    "sha256": "sha256-hUyq1czVu80GYUu3QhsiAvMogWzDoUywp/u4DGgPzCQ=",
+    "url": "https://raw.githubusercontent.com/pqrs-org/Karabiner-DriverKit-VirtualHIDDevice/v9.1.0/dist/Karabiner-DriverKit-VirtualHIDDevice-9.1.0.pkg",
+    "sha256": "sha256-CaZJuOn/lCrYyoFPiLX0T8TGuPdg3hCk/AkyYgk6NAk=",
     "unpack": "file",
-    "tag": "v9.0.0",
-    "version": "9.0.0"
+    "tag": "v9.1.0",
+    "version": "9.1.0"
   },
   "source-nix-gl-host": {
     "type": "github",
