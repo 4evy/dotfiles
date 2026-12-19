@@ -13,7 +13,10 @@
 let
   # The repository formats Python separately from the writer's 79-column check
   writerOptions.flakeIgnore = [ "E501" ];
-  updateBinaryPins = writers.writePython3Bin "update-binary-pins" writerOptions ./pins.py;
+  pythonSource = import ../python-source.nix { inherit lib; };
+  updateBinaryPins = writers.writePython3Bin "update-binary-pins" writerOptions (
+    pythonSource ./pins.py
+  );
 
   /**
     Package the updater for a binary pin owned by this repository

@@ -10,6 +10,7 @@ let
   skyRuntime = toString pkgs.aiTools.farstep-sky;
 
   jaq = lib.meta.getExe pkgs.jaq;
+  pythonSource = import ../../../nix/lib/python-source.nix { inherit lib; };
   affinity = pkgs.writers.writePython3Bin "affinity-mcp" {
     libraries = [
       pkgs.python3Packages.mcp
@@ -17,7 +18,7 @@ let
     ];
     # Keep the source's 88-column formatting while checking other diagnostics
     flakeIgnore = [ "E501" ];
-  } ./affinity.py;
+  } (pythonSource ./affinity.py);
   # Profile overrides need a transport even on a fresh install
   localCodexServers = {
     "1password".command = "/Applications/1Password.app/Contents/MacOS/1password-mcp";

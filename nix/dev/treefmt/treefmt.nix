@@ -6,6 +6,7 @@
   perSystem =
     { config, pkgs, ... }:
     let
+      pythonSource = import ../../lib/python-source.nix { inherit lib; };
       templateFormatter = import ./template.nix {
         inherit lib pkgs;
       };
@@ -82,7 +83,9 @@
 
           formatter = {
             whitespace = {
-              command = lib.meta.getExe (pkgs.writers.writePython3Bin "whitespace-format" { } ./whitespace.py);
+              command = lib.meta.getExe (
+                pkgs.writers.writePython3Bin "whitespace-format" { } (pythonSource ./whitespace.py)
+              );
               includes = [ "*" ];
               # Run after syntax formatters and preserve Markdown hard breaks
               priority = 1;
