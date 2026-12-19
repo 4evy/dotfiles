@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck shell=bash
 set -euo pipefail
 
 # Select realized outputs, never a package from a newer checkout

@@ -1,4 +1,5 @@
 #!/usr/bin/bash
+# shellcheck shell=bash
 
 # Dracut supplies the module paths and installation helpers when sourcing this
 # shellcheck disable=SC2154

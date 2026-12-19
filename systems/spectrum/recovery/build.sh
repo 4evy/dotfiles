@@ -1,4 +1,5 @@
 #!/usr/bin/bash
+# shellcheck shell=bash
 set -euo pipefail
 
 if [[ $EUID != 0 || $# -lt 1 || $# -gt 2 ]]; then

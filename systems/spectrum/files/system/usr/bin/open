@@ -1,4 +1,5 @@
 #!/bin/sh
+# shellcheck shell=sh
 # Keep desktop launchers ahead of development environments on PATH.
 if [ ! -x /usr/bin/xdg-open ]; then
     printf '%s\n' 'open: /usr/bin/xdg-open is unavailable' >&2

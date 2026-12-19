@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck shell=bash
 set -euo pipefail
 
 # The derivation outputs include the package set, source pins and patch options

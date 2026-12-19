@@ -1,2 +1,3 @@
 #!/bin/sh
+# shellcheck shell=sh
 exec bun "@HOME@/.local/lib/helium/helium.ts" "$@"

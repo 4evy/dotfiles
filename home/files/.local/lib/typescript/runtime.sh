@@ -1,4 +1,5 @@
 #!/bin/sh
+# shellcheck shell=sh
 # node, bun, and bunx share these defaults, including in GUI-launched processes
 # In particular, bunx --bun runs compilers without invoking the node wrapper
 preload="@HOME@/.local/lib/typescript/compiler.mts"
