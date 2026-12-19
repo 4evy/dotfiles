@@ -2,14 +2,16 @@
 # shellcheck shell=bash
 set -euo pipefail
 
-# Match release assets to this check's derivations before fetching any NARs.
-# The release also contains other platforms and the entire Ghidra toolchain
+# Fetch only this check's release assets, not other platforms or tools
 url=$(nix eval --raw .#lib.aiCache.url)
 tag=${url##*/}
-work=$(mktemp -d "$RUNNER_TEMP/farstep.XXXXXXXX")
+work=$(mktemp -d "$RUNNER_TEMP/ai.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
-nix path-info --derivation "$@" | xargs nix-store -qR | grep '\.drv$' |
-	xargs nix-store -q --outputs | awk -F/ '{print substr($NF, 1, 32)}' >"$work/hashes"
+
+# Runtime references include source files as well as derivation outputs
+nix path-info --derivation "$@" | xargs nix-store -qR >"$work/paths"
+grep '\.drv$' "$work/paths" | xargs nix-store -q --outputs |
+	awk -F/ '{print substr($NF, 1, 32)}' "$work/paths" - >"$work/hashes"
 gh api "repos/4evy/ai/releases/tags/$tag" --jq '.assets[].name' >"$work/assets"
 awk 'NR == FNR { hashes[$1 ".narinfo"]; next } $1 in hashes' \
 	"$work/hashes" "$work/assets" >"$work/infos"

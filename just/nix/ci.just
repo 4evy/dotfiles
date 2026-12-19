@@ -25,7 +25,7 @@ cache-key *names=repository_checks:
 # Fetch GitHub inputs through the API before handing the build to Nix
 [group('check')]
 prefetch +names:
-    bash .github/actions/setup/nix/{{ if names == ['sunbird-plugins'] { 'sunbird' } else { 'farstep' } }}.sh \
+    bash .github/actions/setup/nix/{{ if names == ['sunbird-plugins'] { 'sunbird' } else { 'ai' } }}.sh \
       {{ quote('.#checks.' + nix_system + '.' + names) }}
 
 # Cache the native outputs and their runtime dependencies, not build-only

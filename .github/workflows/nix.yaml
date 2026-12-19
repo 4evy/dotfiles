@@ -88,7 +88,7 @@ jobs:
     # Leave room to compile when the release cache is unavailable
     timeout-minutes: 45
     env:
-      NEEDS_FARSTEP: ${{ contains(matrix.check, 'farstep') }}
+      AI_CHECK: ${{ matrix.check == 'ai-tools' && 'ai-tools' || contains(matrix.check, 'farstep') && 'farstep' || '' }}
       # The release already serves the signed ai-tools closure
       CACHE_SCOPE: ${{ matrix.check != 'ai-tools' && format('native-{0}', matrix.check) || '' }}
     strategy:
@@ -121,29 +121,29 @@ jobs:
           fi
 
       - name: Resolve Signed AI Cache
-        if: env.NEEDS_FARSTEP == 'true' || matrix.check == 'ai-tools'
+        if: env.AI_CHECK != ''
         id: ai
         run: |
           nix eval --json .#lib.aiCache > "$RUNNER_TEMP/ai.json"
           tag=$(jq -er '.url | split("/")[-1]' "$RUNNER_TEMP/ai.json")
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
-      # Workstation edits must not invalidate or duplicate the signed release
-      - name: Restore Signed Farstep Binaries
-        if: env.NEEDS_FARSTEP == 'true'
-        id: farstep
+      # Cache each signed subset by release, independently of workstation edits
+      - name: Restore Signed AI Binaries
+        if: env.AI_CHECK != ''
+        id: binaries
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/ai-cache
-          key: farstep-v1-${{ runner.os }}-${{ runner.arch }}/${{ steps.ai.outputs.tag }}
+          key: ${{ env.AI_CHECK }}-v2-${{ runner.os }}-${{ runner.arch }}/${{ steps.ai.outputs.tag }}
 
-      - name: Fetch Signed Farstep Binaries
-        if: env.NEEDS_FARSTEP == 'true' && steps.farstep.outputs.cache-hit != 'true'
+      - name: Fetch Signed AI Binaries
+        if: env.AI_CHECK != '' && steps.binaries.outputs.cache-hit != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! timeout 90s just nix ci prefetch farstep; then
-            echo '::warning::Farstep API download failed, using the release substituter'
+          if ! timeout 5m just nix ci prefetch "$AI_CHECK"; then
+            echo "::warning::$AI_CHECK API download failed, using the release substituter"
           fi
 
       - name: Build Native Checks
