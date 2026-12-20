@@ -189,6 +189,7 @@ in
   kanata-with-cmd = kanata.overrideAttrs (
     old:
     lib.attrsets.optionalAttrs stdenv.hostPlatform.isDarwin {
+      patches = (old.patches or [ ]) ++ [ ../../packages/kanata/macos-reenable-mouse-tap.patch ];
       # The keyboard service only needs the executable, skip the static library
       cargoBuildFlags = (old.cargoBuildFlags or [ ]) ++ [
         "--bin"

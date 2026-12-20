@@ -1,0 +1,40 @@
+--- a/src/oskbd/macos.rs
++++ b/src/oskbd/macos.rs
+@@ -2109,6 +2109,12 @@
+     let spawn_result = std::thread::Builder::new()
+         .name("mouse-event-tap".into())
+         .spawn(move || {
++            // Only this thread's run loop dispatches the tap callback
++            thread_local! {
++                static TAP: std::cell::OnceCell<CGEventTap<'static>> =
++                    const { std::cell::OnceCell::new() };
++            }
++
+             let events_of_interest = vec![
+                 CGEventType::LeftMouseDown,
+                 CGEventType::LeftMouseUp,
+@@ -2139,6 +2145,15 @@
+                 CGEventTapOptions::Default,
+                 events_of_interest,
+                 move |_proxy, event_type, event| {
++                    if matches!(
++                        event_type,
++                        CGEventType::TapDisabledByTimeout | CGEventType::TapDisabledByUserInput
++                    ) {
++                        TAP.with(|slot| slot.get().expect("installed mouse tap").enable());
++                        log::info!("Re-enabled mouse event tap after {event_type:?}");
++                        return CallbackResult::Keep;
++                    }
++
+                     // Cursor movement (incl. drags while a button is held).
+                     // Always pass through — never suppress, or the cursor freezes.
+                     if matches!(
+@@ -2340,7 +2355,7 @@
+             // Accessing it requires unsafe but is always valid in a running process.
+             let mode = unsafe { kCFRunLoopCommonModes };
+             CFRunLoop::get_current().add_source(&loop_source, mode);
+-            tap.enable();
++            TAP.with(|slot| slot.get_or_init(|| tap).enable());
+             // MOUSE_TAP_INSTALLED was already set by the caller via
+             // compare_exchange before this thread was spawned.
+             log::info!("Mouse event tap installed and active.");
