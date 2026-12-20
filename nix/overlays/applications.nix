@@ -16,7 +16,7 @@ let
   # Reuse the Mac's bottled downloader and codecs with the system package set
   yt-dlp-script =
     if stdenv.hostPlatform.isDarwin then
-      eupkgs.yt-dlp-script.override {
+      (eupkgs.yt-dlp-script.override {
         inherit (final)
           bashNonInteractive
           cacert
@@ -31,7 +31,11 @@ let
           outPath = "/opt/homebrew";
           version = "homebrew";
         };
-      }
+      }).overrideAttrs
+        (old: {
+          # Upstream also uses the wrapper's runtime PATH as build inputs
+          buildInputs = lib.lists.filter lib.attrsets.isDerivation old.buildInputs;
+        })
     else
       eupkgs.yt-dlp-script;
   upstreamHelium = eupkgs.helium-browser;
