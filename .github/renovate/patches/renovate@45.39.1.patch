@@ -135,7 +135,7 @@ index 83ecdaf..c54f27a 100644
  	await git.raw([
  		"update-ref",
 diff --git a/dist/workers/repository/update/branch/execute-post-upgrade-commands.js b/dist/workers/repository/update/branch/execute-post-upgrade-commands.js
-index 132dbdd..84f6814 100644
+index 132dbdd..7496c07 100644
 --- a/dist/workers/repository/update/branch/execute-post-upgrade-commands.js
 +++ b/dist/workers/repository/update/branch/execute-post-upgrade-commands.js
 @@ -211,7 +211,8 @@ async function postUpgradeCommandsExecutor(filteredUpgradeCommands, config) {
