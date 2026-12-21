@@ -1,6 +1,6 @@
 {
   "$declared": {
-    "ai": "https://github.com/4evy/ai/releases/download/2026-12-17-623c/ai-prebuilt.tar.gz",
+    "ai": "https://github.com/4evy/ai/releases/download/2026-12-20-2eff/ai-prebuilt.tar.gz",
     "bun2nix": "github:Mic92/bun2nix/lockfile-v2-v3",
     "catppuccin": "github:catppuccin/nix",
     "darwin": "github:4evy/ndw",
@@ -33,9 +33,9 @@
   },
   "ai": {
     "type": "tarball",
-    "url": "https://github.com/4evy/ai/releases/download/2026-12-17-623c/ai-prebuilt.tar.gz",
-    "narHash": "sha256-jcxJEz10Upq0SzPwkL1VdNHZq/Vf2TMFtFd7OvzDzqM=",
-    "lastModified": 1797516933
+    "url": "https://github.com/4evy/ai/releases/download/2026-12-20-2eff/ai-prebuilt.tar.gz",
+    "narHash": "sha256-jxLoGKn7AoLax3evQJzqUlNGZ7S4F5njrh8VhLVi42E=",
+    "lastModified": 1797730176
   },
   "bun2nix": {
     "type": "github",

@@ -23,7 +23,7 @@ group = "channels"
 
 # Keep the release's entire graph so prebuilt store paths match
 [inputs.ai]
-url = "https://github.com/4evy/ai/releases/download/2026-12-17-623c/ai-prebuilt.tar.gz"
+url = "https://github.com/4evy/ai/releases/download/2026-12-20-2eff/ai-prebuilt.tar.gz"
 exclude_follow = ["*"]
 
 [inputs.ai-source]

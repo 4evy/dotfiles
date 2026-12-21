@@ -1,8 +1,8 @@
 {
   "server": {
-    "version": "1.1.0-snapshot.3533",
-    "rev": "0a86335a0d1da5b2a5dc31f42fd6f6bec49c390e",
-    "supportHash": "sha256-G6iE/QbNORuYOZvFxs3LTKD3vme1LBqZn82OaJA5leo="
+    "version": "1.1.0-snapshot.3562",
+    "rev": "a7e124dcd5a0a0d0120a9c1408289fabf8d484cd",
+    "supportHash": "sha256-eYruneBVfh8VtlmM8SpiW1lrZAUdY2ib0OtLAU+jONk="
   },
   "app": {
     "version": "1.0.2",
@@ -10,8 +10,8 @@
     "hash": "sha256-cRNlKPYsOZCZudU56YjnXRM0MQk0Pqq9xlUx2vb/Z4c="
   },
   "hashes": {
-    "aarch64-darwin": "sha256-uSCN8kzVpORtCe2YtXMsPPjgkhEU10T72B3njAClCj8=",
-    "aarch64-linux": "sha256-4+CqLxdHbQTT9lPJwdGLPuDxFfkwHKFzfoWeqGecU+0=",
-    "x86_64-linux": "sha256-q2qYO+tK+/T0r6pK7F8KcNPWQiwF6dmkTMDQID9roSQ="
+    "aarch64-darwin": "sha256-LxHkOtpXrLc75HfjN96E+j/bQz+ZtNby/c6pJnVPv8M=",
+    "aarch64-linux": "sha256-gSKwwFvFh6rrZZS86Xnf86W6VHSssKCupbnOKj0APA4=",
+    "x86_64-linux": "sha256-19/xn0msp12o2X4uiKx9VhBVsRbEuPuBpGNWMs5NfmI="
   }
 }
