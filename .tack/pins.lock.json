@@ -74,9 +74,9 @@
     "type": "github",
     "owner": "euvlok",
     "repo": "pkgs",
-    "rev": "1ddf203cbc03c4f3b3396122d8b680eb17f2ec18",
-    "narHash": "sha256-e10uKWl/ZsdDGokK5jd7BI46PvH6/an2dr2K262KNCg=",
-    "lastModified": 1798005809,
+    "rev": "9c405522a04f1c7364c1afe3f2690a3942588cc2",
+    "narHash": "sha256-x/vHcN/NW5Uqfq9VFQrRglgEW1gd4yJ0RVw6iZfyEbc=",
+    "lastModified": 1798060737,
     "public": true
   },
   "flake-parts": {
@@ -110,9 +110,9 @@
     "type": "github",
     "owner": "4evy",
     "repo": "nixcord",
-    "rev": "fabb9d48fed25e1f314dbe072452d8d99eb9c271",
-    "narHash": "sha256-HermxIeZZE7KYvlr7TUyRKTGGpcCwgypsdt+EqphxtE=",
-    "lastModified": 1798024055,
+    "rev": "41160843edecb54e26a8b289987e12b01e42f83b",
+    "narHash": "sha256-qxjalHV51anME3QYD07XuqVQOkW/mHrF7dbknJaMSZ8=",
+    "lastModified": 1798046551,
     "public": true
   },
   "nixpkgs": {
@@ -124,10 +124,10 @@
   },
   "nixpkgs-unstable": {
     "type": "tarball",
-    "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1148023.fecad1098bce/nixexprs.tar.zst?lastModified=1797987143&rev=fecad1098bcebbae80e4954b6fc1c8733a30027f",
-    "rev": "fecad1098bcebbae80e4954b6fc1c8733a30027f",
-    "narHash": "sha256-6IE/ez/zLJgjsYUi3dc/asGoKJ012D8FoxV5jEvK+fE=",
-    "lastModified": 1797987143
+    "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1148117.8afdcc0a4295/nixexprs.tar.zst?lastModified=1798016396&rev=8afdcc0a429582058cfd60abb9c5a8836a4db363",
+    "rev": "8afdcc0a429582058cfd60abb9c5a8836a4db363",
+    "narHash": "sha256-G24u+QG7ZQVx0qrjtUJFiGPSt86ZQh0Q8vpwMnzRsMU=",
+    "lastModified": 1798016396
   },
   "raycast": {
     "type": "github",
@@ -323,9 +323,9 @@
     "type": "github",
     "owner": "vicinaehq",
     "repo": "vicinae",
-    "rev": "70b67a60412f3dbdcd7d11e8a324ca6486e2b515",
-    "narHash": "sha256-NF3fDnTSisdhkpt+xhoUM2P/Cioap7YZbpsz2smfKac=",
-    "lastModified": 1797970791,
+    "rev": "157b02d34e804629dcebce57a88b93a912298559",
+    "narHash": "sha256-QbgbnYUoSAtFzTlZBcTBNNHDYt1JoTwiRlNo986jJRg=",
+    "lastModified": 1798051317,
     "public": true
   }
 }
