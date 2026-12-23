@@ -23,6 +23,7 @@ in
     };
     text = builtins.readFile ../../systems/modules/darwin/codesign.sh;
   };
+  dotfiles-permissions = callPackage ../../systems/modules/darwin/package.nix { };
   # Use the managed Bun runtime rather than bypassing its upstream override
   dotfiles-typescript-tools = callPackage ../../package.nix { };
   hyper-window-tiling = callPackage ../../tools/tiling/package.nix { };

@@ -14,7 +14,7 @@ permissions *args:
     # Keep the tools rooted while sudo is waiting for credentials
     tools="${0%/*}/tools"
     nix build --no-write-lock-file --out-link "$tools" \
-      {{ quote(repo_dir + '#dotfiles-typescript-tools') }}
+      {{ quote(repo_dir + '#dotfiles-permissions') }}
     sudo /usr/bin/env DOTFILES_REPO={{ quote(repo_dir) }} \
       "$tools/bin/dotfiles-permissions" --user "$(id -un)" "$@"
 

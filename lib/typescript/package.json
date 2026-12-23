@@ -5,7 +5,6 @@
   "exports": {
     "./package.json": "./package.json",
     "./commands": "./commands/run.ts",
-    "./darwin/core-foundation": "./darwin/core-foundation.ts",
     "./files": "./files/write.ts",
     "./files/atomic": "./files/atomic.ts",
     "./http": "./http.ts",

@@ -144,6 +144,9 @@
             );
         };
       }
+      // lib.attrsets.optionalAttrs isDarwin {
+        inherit (pkgs) dotfiles-permissions;
+      }
       // lib.attrsets.optionalAttrs isLinux {
         dotfiles-user-tools = buildEnv {
           name = "dotfiles-user-tools";

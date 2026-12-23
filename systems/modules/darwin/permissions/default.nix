@@ -5,8 +5,8 @@
   ...
 }:
 let
-  inherit (pkgs) dotfiles-typescript-tools;
-  permissionsHelper = lib.meta.getExe' dotfiles-typescript-tools "dotfiles-permissions";
+  inherit (pkgs) dotfiles-permissions;
+  permissionsHelper = lib.meta.getExe dotfiles-permissions;
   farstepPackage =
     config.launchd.agents.farstep-desktop.config.EnvironmentVariables.FARSTEP_PACKAGE_PATH or null;
   farstepEnv = lib.strings.optionalString (
@@ -15,7 +15,7 @@ let
   arctisExecutable = lib.lists.head config.launchd.agents.arctis-volume-keys.config.ProgramArguments;
 in
 {
-  environment.system.packages = [ dotfiles-typescript-tools ];
+  environment.system.packages = [ dotfiles-permissions ];
 
   system.activation.steps = {
     dotfiles-permissions = {

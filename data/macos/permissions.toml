@@ -1,0 +1,209 @@
+backups = "/var/backups/dotfiles-tcc"
+fullDiskAccessExecutables = [
+  "/usr/libexec/sshd-keygen-wrapper",
+  "/usr/sbin/sshd",
+  "/usr/libexec/sshd-session",
+  "/opt/homebrew/opt/openssh/sbin/sshd",
+  "/opt/homebrew/opt/openssh/libexec/sshd-session",
+  "/opt/homebrew/opt/tailscale/bin/tailscaled",
+  "/Library/PrivilegedHelperTools/org.farstep.service-{uid}/farstep-service",
+]
+
+[services.system]
+Accessibility = [
+  "anomaly.hex",
+  "com.1password.1password",
+  "com.carriez.rustdesk",
+  "com.lwouis.alt-tab-macos",
+  "com.openai.sky.CUAService",
+  "com.raycast.macos",
+  "org.farstep.Farstep",
+]
+ListenEvent = [
+  "anomaly.hex",
+  "com.hnc.Discord",
+  "com.lwouis.alt-tab-macos",
+  "com.raycast.macos",
+  "dev.4evy.kanata",
+  "org.pqrs.Karabiner-VirtualHIDDevice-Daemon",
+]
+PostEvent = [
+  "com.carriez.rustdesk",
+  "com.lwouis.alt-tab-macos",
+  "com.openai.sky.CUAService",
+  "com.raycast.macos",
+  "dev.4evy.kanata",
+  "org.farstep.Farstep",
+]
+SystemPolicyAllFiles = [
+  "com.apple.Terminal",
+  "com.superlogical.rex",
+  "com.superlogical.rex.server",
+  "net.freemacsoft.AppCleaner",
+  "org.farstep.Farstep",
+]
+DeveloperTool = [
+  "com.apple.Terminal",
+  "com.apple.dt.Xcode",
+  "com.superlogical.rex",
+  "com.superlogical.rex.server",
+  "dev.zed.Zed",
+]
+
+[services.user]
+Calendar = ["com.mowglii.ItsycalApp"]
+Reminders = ["com.mowglii.ItsycalApp"]
+Camera = ["com.hnc.Discord", "net.imput.helium", "ru.keepcoder.Telegram"]
+Microphone = [
+  "anomaly.hex",
+  "com.hnc.Discord",
+  "net.imput.helium",
+  "ru.keepcoder.Telegram",
+]
+AudioCapture = ["anomaly.hex"]
+BluetoothAlways = ["eu.exelban.Stats"]
+SystemPolicyAppBundles = [
+  "com.apple.Terminal",
+  "com.superlogical.rex",
+  "com.superlogical.rex.server",
+  "net.freemacsoft.AppCleaner",
+]
+SystemPolicyDownloadsFolder = [
+  "com.brave.Browser",
+  "com.google.Chrome",
+  "net.imput.helium",
+  "org.mozilla.firefox",
+  "ru.keepcoder.Telegram",
+]
+WebBrowserPublicKeyCredential = [
+  "com.brave.Browser",
+  "com.google.Chrome",
+  "net.imput.helium",
+  "org.mozilla.firefox",
+]
+Pasteboard = [
+  "anomaly.hex",
+  "com.1password.1password",
+  "com.carriez.rustdesk",
+  "com.raycast.macos",
+  "com.superlogical.rex",
+  "com.superlogical.rex.server",
+]
+
+[services.applicationTargets.AppleEvents]
+"anomaly.hex" = ["com.apple.Music", "net.imput.helium"]
+"com.1password.1password" = ["com.apple.Terminal"]
+"com.apple.Terminal" = ["com.apple.finder", "com.apple.systemevents"]
+"com.mowglii.ItsycalApp" = ["com.apple.iCal"]
+"com.raycast.macos" = [
+  "com.apple.finder",
+  "com.apple.shortcuts",
+  "com.apple.systemevents",
+]
+"com.superlogical.rex" = ["com.apple.finder", "com.apple.systemevents"]
+"com.superlogical.rex.server" = ["com.apple.finder", "com.apple.systemevents"]
+"eu.exelban.Stats" = ["com.apple.iCal"]
+"org.farstep.Farstep" = ["com.apple.finder", "com.apple.systemevents"]
+
+[authorization]
+value = 2
+reason = 4
+version = 1
+flags = 0
+
+[authorization.serviceOverrides]
+Calendar = { value = 2, version = 2 }
+Pasteboard = { value = 2, version = 2 }
+
+[applications]
+bundles = [
+  "/Applications/Nix Apps/Discord.app",
+  "/Applications/Nix Apps/Discord Phoenix.app",
+  "/Applications/Nix Apps/Farstep.app",
+  "/Applications/Nix Apps/Ghidra.app",
+  "/Applications/Nix Apps/Helium.app",
+  "/Applications/Nix Apps/Raycast.app",
+  "/Applications/Kanata.app",
+  "/Applications/.Karabiner-VirtualHIDDevice-Manager.app",
+  "/Applications/Rex.app",
+  "{home}/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app",
+  "/Applications/super.engineering.app",
+  "/Applications/Xcode.app",
+  "/System/Applications/Utilities/Terminal.app",
+  "/Library/Application Support/org.pqrs/Karabiner-DriverKit-VirtualHIDDevice/Applications/Karabiner-VirtualHIDDevice-Daemon.app",
+]
+targets = [
+  "/System/Library/CoreServices/Finder.app",
+  "/System/Library/CoreServices/System Events.app",
+  "/System/Applications/Music.app",
+  "/System/Applications/Calendar.app",
+  "/System/Applications/Shortcuts.app",
+]
+
+[applications.homebrew]
+executable = "/opt/homebrew/bin/brew"
+brewfiles = ["{repo}/Brewfile"]
+appDirectory = "/Applications"
+
+[farstep]
+packages = ["{home}/.local/share/farstep/current"]
+launchAgents = [
+  "{home}/Library/LaunchAgents/org.nixos.farstep-desktop.plist",
+  "{home}/Library/LaunchAgents/org.farstep.desktop.plist",
+]
+app = "share/Farstep.app"
+sky = "share/farstep/sky"
+receipt = "complete.json"
+
+# An empty table leaves this app's ReplayKit reminders unchanged
+[screenCapture]
+"anomaly.hex" = {}
+"cc.ffitch.shottr" = {}
+"com.carriez.rustdesk" = {}
+"com.discord.DesktopGpui" = {}
+"com.hnc.Discord" = {}
+"com.lwouis.alt-tab-macos" = { reminderKey = "com.lwouis.alt-tab-macos" }
+"com.openai.sky.CUAService" = { reminderKey = "com.openai.sky.CUAService" }
+"com.raycast.macos" = {}
+"net.imput.helium" = {}
+
+[replayKit]
+domain = "Library/Group Containers/group.com.apple.replayd/ScreenCaptureApprovals"
+suppressUntil = "2099-12-31 00:00:00 +0000"
+
+[sky]
+resources = ["/Applications/ChatGPT.app/Contents/Resources"]
+apps = [
+  "codex-cli/CodexCLI.app",
+  "cua_node/lib/node_modules/@oai/sky/Codex Computer Use.app",
+]
+
+[databases]
+system = "/Library/Application Support/com.apple.TCC/TCC.db"
+user = "{home}/Library/Application Support/com.apple.TCC/TCC.db"
+suffix = "/com.apple.TCC/TCC.db"
+
+[notifications]
+majorVersion = 27
+suite = "group.com.apple.usernoted"
+container = "{home}/Library/Group Containers/group.com.apple.usernoted"
+service = "com.apple.usernoted"
+processName = "usernoted"
+agent = "/System/Library/LaunchAgents/com.apple.usernoted.plist"
+backups = "/var/backups/dotfiles-notifications"
+
+# Decimal strings preserve all 64 flag bits across the helper protocol
+[notifications.grants.authorization]
+requiresAuth = "0"
+setFlags = "33554432"
+clearFlags = "2147483648"
+
+[notifications.grants.criticalAlerts]
+requiresAuth = "16"
+setFlags = "67108864"
+clearFlags = "0"
+
+[notifications.grants.timeSensitive]
+requiresAuth = "256"
+setFlags = "536870912"
+clearFlags = "0"

@@ -26,9 +26,6 @@ stdenvNoCC.mkDerivation {
       ./data/homebrew/bundle.json
       ./data/homebrew/tools.json
       ./data/rustdesk/options.json
-      ./data/macos/permissions.json
-      ./systems/modules/darwin/cli.ts
-      ./systems/modules/darwin/permissions
     ]
     ++ lib.lists.map (path: root + "/${path}") (lib.attrsets.attrValues entrypoints)
   );
