@@ -166,6 +166,7 @@ receipt = "complete.json"
 "com.openai.sky.CUAService" = { reminderKey = "com.openai.sky.CUAService" }
 "com.raycast.macos" = {}
 "net.imput.helium" = {}
+"org.farstep.Farstep" = {}
 
 [replayKit]
 domain = "Library/Group Containers/group.com.apple.replayd/ScreenCaptureApprovals"
