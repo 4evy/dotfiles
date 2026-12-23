@@ -7,22 +7,32 @@ darwin_source=$(nix eval --impure --raw --expr '(builtins.fromTOML (builtins.rea
 case $darwin_source in
 	git+file:* | path:*) nix run .#tack -- update darwin ;;
 esac
+build_root=$(mktemp -d)
+trap 'rm -rf "$build_root"' EXIT
+
 # The running daemon doesn't know the next generation's signing keys yet
-# Evaluate as the user and let root only substitute the two locked outputs
+# Pass output paths so a substitute miss can't trigger a source build as root
 cache=$(nix eval --raw .#lib.aiCache --apply 'c: c.url + " " + builtins.concatStringsSep " " c.keys')
 read -r url keys <<<"$cache"
-ai=$(nix eval --raw .#ai-tools.drvPath)
-farstep=$(nix eval --raw .#farstep.drvPath)
-sudo /nix/var/nix/profiles/default/bin/nix build --no-link --max-jobs 0 --builders '' \
-	--extra-substituters "$url" --extra-trusted-public-keys "$keys" \
-	"$ai^out" "$farstep^out"
+ai=$(nix eval --raw .#ai-tools.outPath)
+farstep=$(nix eval --raw .#farstep.outPath)
+substitute_ai() {
+	sudo -H /nix/var/nix/profiles/default/bin/nix build --no-link \
+		--extra-substituters "$1" --extra-trusted-public-keys "$keys" \
+		"$ai" "$farstep"
+}
+if ! substitute_ai "$url"; then
+	# GitHub's download URLs can miss assets still available through the API
+	command -v gh >/dev/null || exit 1
+	echo 'Fetching signed AI binaries through the GitHub API.' >&2
+	RUNNER_TEMP="$build_root" just nix ci prefetch ai-tools farstep
+	substitute_ai "file://$build_root/ai-cache"
+fi
 # Fresh installs may not have GitHub CLI or a matching archive yet
 if command -v gh >/dev/null && ! tools/setup/darwin/binaries.sh restore; then
 	echo 'No verified Darwin archive available, continuing with Nix.' >&2
 fi
 # Keep the candidate rooted until its own ndw wrapper takes over
-build_root=$(mktemp -d)
-trap 'rm -rf "$build_root"' EXIT
 build_args=(--out-link "$build_root/system" --print-out-paths)
 # Tack resolves external path pins outside the flake's store snapshot
 if [[ $darwin_source == path:* ]]; then

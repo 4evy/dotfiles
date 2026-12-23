@@ -24,11 +24,14 @@ download() {
 	for file in "$@"; do args+=(-p "$file"); done
 	gh release download "$tag" -R 4evy/ai -D "$mirror" "${args[@]}"
 }
-mapfile -t infos <"$work/infos"
+# Darwin's bootstrap Bash predates mapfile
+infos=()
+while IFS= read -r file; do infos+=("$file"); done <"$work/infos"
 ((${#infos[@]}))
 download nix-cache-info "${infos[@]}"
 awk '/^URL: / { print $2 }' "$mirror"/*.narinfo | sort -u >"$work/nars"
-mapfile -t nars <"$work/nars"
+nars=()
+while IFS= read -r file; do nars+=("$file"); done <"$work/nars"
 ((${#nars[@]}))
 for file in "${nars[@]}"; do [[ $file =~ ^[0-9a-z]{52}\.nar\.zst$ ]]; done
 download "${nars[@]}"
