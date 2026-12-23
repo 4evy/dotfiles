@@ -3,7 +3,7 @@
 name: spectrum
 description: Evy's Bluefin workstation image
 base-image: ghcr.io/ublue-os/bluefin-nvidia-open
-image-version: "stable@sha256:5eb365426c445973613e232077fe71ba520bff0f479ce81c6dd89bb1fc6958b3"
+image-version: "stable@sha256:971065af0739493b0cf7e5d9a2309655a16d4904555294145b8727459bfea0ef"
 # The files stage copies the release installer by digest
 blue-build-tag: none
 # Use the base image's toolset rather than layering additional CLI binaries

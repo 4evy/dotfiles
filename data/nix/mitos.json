@@ -1,13 +1,13 @@
 {
-  "version": "nightly-2026-12-20-49e1c14204ad",
+  "version": "nightly-2026-12-22-317e22885f48",
   "assets": {
     "aarch64-darwin": {
       "target": "aarch64-macos",
-      "hash": "sha256-huJU0rDGE8Aq3/pKLIp5+L6qR187OPDMEFegqP31vFs="
+      "hash": "sha256-4VOcx2QnwwR7RnYrSvXTwlFTu41BopEg7gyzyW4366s="
     },
     "x86_64-linux": {
       "target": "x86_64-linux",
-      "hash": "sha256-pf65l1H6P1SOcDrAB77XdMVbmEYXq3dqeEYDuPDNXAc="
+      "hash": "sha256-nIuFbZMXmkslaXIpDlRDIZFLfUC7ZWyNVZlc+0JYPPg="
     }
   },
   "desktop": {

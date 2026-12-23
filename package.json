@@ -1,7 +1,7 @@
 {
   "name": "@dotfiles/repo",
   "private": true,
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "type": "module",
   "exports": {
     "./data/*": "./data/*.json"
@@ -21,7 +21,7 @@
       "tools/tiling"
     ],
     "catalog": {
-      "@types/bun": "1.4.5",
+      "@types/bun": "1.5.0",
       "typescript": "7.2.0-dev.20261217.1"
     }
   },
@@ -42,8 +42,8 @@
     "@types/bun": "catalog:",
     "@types/culori": "4.0.1",
     "culori": "4.0.2",
-    "fallow": "3.59.0",
-    "fallow-type-aware": "3.59.0",
+    "fallow": "3.59.1",
+    "fallow-type-aware": "3.59.1",
     "typescript": "catalog:"
   },
   "dependencies": {

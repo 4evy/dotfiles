@@ -1,13 +1,13 @@
 {
   "devDependencies": {
-    "renovate": "45.41.3"
+    "renovate": "45.44.4"
   },
   "patchedDependencies": {
-    "renovate@45.41.3": "patches/renovate@45.41.3.patch"
+    "renovate@45.44.4": "patches/renovate@45.44.4.patch"
   },
   "name": "dotfiles-renovate",
   "private": true,
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "scripts": {
     "extract": "cd ../.. && LOG_LEVEL=warn RENOVATE_CONFIG_FILE=.github/renovate/src/config.cjs .github/renovate/node_modules/.bin/renovate --platform=local --dry-run=extract --require-config=required",
     "renovate": "renovate",

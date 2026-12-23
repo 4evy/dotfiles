@@ -2,7 +2,7 @@
   "name": "@dotfiles/tiling",
   "version": "1.0.0",
   "private": true,
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "type": "module",
   "exports": {
     "./shared": "./src/shared/lib.js",
@@ -26,7 +26,7 @@
   "devDependencies": {
     "@girs/gjs": "5.6.0",
     "@girs/gnome-shell": "51.0.1",
-    "@types/bun": "1.4.5",
+    "@types/bun": "1.5.0",
     "typescript": "7.2.0-dev.20261217.1"
   }
 }
