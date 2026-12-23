@@ -110,9 +110,9 @@
     "type": "github",
     "owner": "4evy",
     "repo": "nixcord",
-    "rev": "e2bdc22839395ae163116c2e8feb7b34b117c9d5",
-    "narHash": "sha256-jpYfaggLd0xQlRffVneJbU2FzKgkgUXYtbK2YYC4zYc=",
-    "lastModified": 1798005480,
+    "rev": "fabb9d48fed25e1f314dbe072452d8d99eb9c271",
+    "narHash": "sha256-HermxIeZZE7KYvlr7TUyRKTGGpcCwgypsdt+EqphxtE=",
+    "lastModified": 1798024055,
     "public": true
   },
   "nixpkgs": {
