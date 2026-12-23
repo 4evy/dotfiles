@@ -6,8 +6,7 @@ let
     platform = "spectrum";
   };
   defaults = import ./gnome/defaults.nix { inherit lib; };
-  inherit (inputs.patches.stackSources) kanata;
-  inherit (inputs._meta) patches;
+  kanata = inputs._meta.source-kanata;
   nixCustomConf = ''
     # Spectrum overrides for the installer-managed Determinate Nix daemon
   ''
@@ -27,18 +26,9 @@ in
   sources = {
     system.etc.nix."nix.custom.conf" = nixCustomConf;
     system.etc.dconf.db."local.d"."60-spectrum-workstation" = dconf;
-    "kanata.json" =
-      assert patches.type == "github";
-      assert builtins.match "https://github[.]com/[^/]+/[^/]+" kanata.canonical != null;
-      lib.strings.toJSON {
-        kanata = {
-          repository = "${lib.strings.removeSuffix ".git" kanata.canonical}.git";
-          inherit (kanata) revision;
-        };
-        patches = {
-          repository = "https://github.com/${patches.owner}/${patches.repo}.git";
-          revision = patches.rev;
-        };
-      };
+    "kanata.json" = lib.strings.toJSON {
+      repository = "https://github.com/${kanata.owner}/${kanata.repo}.git";
+      revision = kanata.rev;
+    };
   };
 }

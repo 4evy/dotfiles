@@ -10,6 +10,7 @@ let package = Package(
   platforms: [.macOS(.v15)],
   products: [
     .executable(name: "arctis-volume-keys", targets: ["Arctis"]),
+    .executable(name: "dotfiles-keyboard", targets: ["Keyboard"]),
     .executable(name: "dotfiles-logitech", targets: ["Logitech"]),
     .executable(name: "dotfiles-notifications", targets: ["Notifications"]),
     .executable(name: "dotfiles-permissions", targets: ["Permissions"]),
@@ -29,6 +30,7 @@ let package = Package(
   targets: [
     .target(name: "HID"),
     .executableTarget(name: "Arctis", dependencies: ["HID"]),
+    .executableTarget(name: "Keyboard"),
     .executableTarget(name: "Logitech", dependencies: [argumentParser, "HID"]),
     .target(name: "NotificationProtocol"),
     .target(name: "PrivateFiles"),

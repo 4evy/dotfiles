@@ -6,7 +6,7 @@
         "Name": "4evy"
       }
     ],
-    "Description": "Cycles focused KDE windows through the same Hyper-key layouts used by the macOS Kanata config.",
+    "Description": "Cycles focused KDE windows through the same Hyper-key layouts used on macOS.",
     "EnabledByDefault": true,
     "Icon": "preferences-system-windows",
     "Id": "hyper-window-tiling",

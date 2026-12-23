@@ -18,11 +18,10 @@ in
 
   config = {
     flake = {
-      patchStackSources = inputs.patches.stackSources;
       lib = {
         aiCache = inputs.ai.lib.binaryCache;
         darwinBinaries = {
-          inherit (inputs.self.packages.aarch64-darwin) jj-patched kanata-with-cmd tweezle;
+          inherit (inputs.self.packages.aarch64-darwin) jj-patched kanata tweezle;
         };
         /**
           Render AI configurations using the followed input and host metadata
@@ -51,13 +50,11 @@ in
             inherit host;
             overrides.".codex/config.toml" = lib.trivial.importJSON ../../home/data/codex/config.json;
           };
-        patchesSource = inputs.patches.outPath;
         checkNames = lib.attrsets.mapAttrs (_: lib.attrsets.attrNames) inputs.self.checks;
         equicordQuickCss = equicord.quickCss;
         # Read Nixcord's JSON input directly, without building the Fedora files
         equicordSettingsJson =
           inputs.self.packages.x86_64-linux.equicord-settings.entries."settings.json".value;
-        patchStackSources = inputs.patches.stackSources;
         spectrumBuildData = import ../lib/spectrum.nix { inherit lib inputs; };
         supportedSystems = config.systems;
       };

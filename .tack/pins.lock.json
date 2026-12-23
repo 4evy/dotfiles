@@ -12,13 +12,13 @@
     "nixcord": "github:4evy/nixcord",
     "nixpkgs": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst",
     "nixpkgs-unstable": "https://channels.nixos.org/nixos-unstable-small/nixexprs.tar.zst",
-    "patches": "github:4evy/patches",
     "raycast": "github:4evy/raycast",
     "resolver": "github:manic-systems/tack",
     "sops-nix": "github:Mic92/sops-nix",
     "source-fzf-tab": "github:Aloxaf/fzf-tab",
     "source-fzf-tab-completion": "github:lincheney/fzf-tab-completion",
     "source-jj": "github:4evy/jj/patches",
+    "source-kanata": "github:jtroo/kanata",
     "source-karabiner-vhid-package": "https://raw.githubusercontent.com/pqrs-org/Karabiner-DriverKit-VirtualHIDDevice/{tag}/dist/Karabiner-DriverKit-VirtualHIDDevice-{version}.pkg",
     "source-nix-gl-host": "github:numtide/nix-gl-host",
     "source-noto-color-emoji": "https://raw.githubusercontent.com/googlefonts/noto-emoji/3f09871afd5de7289104b2feb6192f5c196af32a/2D/fonts/NotoColorEmoji.ttf",
@@ -129,15 +129,6 @@
     "narHash": "sha256-6IE/ez/zLJgjsYUi3dc/asGoKJ012D8FoxV5jEvK+fE=",
     "lastModified": 1797987143
   },
-  "patches": {
-    "type": "github",
-    "owner": "4evy",
-    "repo": "patches",
-    "rev": "abf58fcbb27a9c0a0711cd687940c0ef6e909711",
-    "narHash": "sha256-a94mgR4FdwHYWObKCeCL+K4f8PCoLvofR0HVW91cQRk=",
-    "lastModified": 1797613800,
-    "public": true
-  },
   "raycast": {
     "type": "github",
     "owner": "4evy",
@@ -204,6 +195,21 @@
       "outHash": "sha256-L28m3efRFPu2tpSdeiMYVUyeP70P3LHwc2VcJzCIqe4="
     },
     "public": true
+  },
+  "source-kanata": {
+    "type": "github",
+    "owner": "jtroo",
+    "repo": "kanata",
+    "rev": "a8f541695c405f49488d5cb0f7694b1da3ebcb7f",
+    "narHash": "sha256-EelkEZvYIWoQLivSsRomWCiWzigsIbjQvyxsfv4/jqA=",
+    "lastModified": 1797571068,
+    "archive": {
+      "hash": "sha256-0Rh71zxDkXmLGXf/Uv7aUAG58E3vHfAsEUbZlfKV984=",
+      "outHash": "sha256-hF8A2RkwnMH3Z16g0SuFQHU4ZVocGw70d7iCE6/xUU0="
+    },
+    "public": true,
+    "tag": "v1.13.0",
+    "version": "1.13.0"
   },
   "source-karabiner-vhid-package": {
     "type": "fixed",

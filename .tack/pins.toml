@@ -78,10 +78,6 @@ nixpkgs = "nixpkgs-unstable"
 nixpkgs-ci = "nixpkgs-unstable"
 nixpkgs-packages = "nixpkgs-unstable"
 
-[inputs.patches]
-url = "github:4evy/patches"
-follows = { nixpkgs = "nixpkgs" }
-
 [inputs.raycast]
 # The DMG requires the APFS unpacker from unstable-small
 url = "github:4evy/raycast"
@@ -112,6 +108,11 @@ follows = { nixpkgs = "nixpkgs" }
 url = "github:RedBearAK/Toshy"
 type = "fetch"
 tag = "Toshy_v{version}"
+
+[inputs.source-kanata]
+url = "github:jtroo/kanata"
+type = "fetch"
+tag = "v{version}"
 
 [inputs.source-karabiner-vhid-package]
 # Use the tagged copy rather than the unreliable release download

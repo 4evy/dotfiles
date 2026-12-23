@@ -9,7 +9,7 @@ let
     dotfiles-codesign
     dotfiles-permissions
     formats
-    kanata-with-cmd
+    kanata
     linkFarm
     rsync
     writeText
@@ -43,7 +43,7 @@ let
   };
   bundle = linkFarm "kanata-app" {
     "Contents/Info.plist" = info;
-    "Contents/MacOS/kanata" = lib.meta.getExe kanata-with-cmd;
+    "Contents/MacOS/kanata" = lib.meta.getExe kanata;
   };
   launcher = writeText "kanata-start" ''
     set -eu
@@ -66,6 +66,14 @@ let
   '';
 in
 {
+  launchd.agents.dotfiles-keyboard.config = {
+    Label = "dev.4evy.dotfiles-keyboard";
+    ProgramArguments = [ (lib.meta.getExe' dotfiles-permissions "dotfiles-keyboard") ];
+    RunAtLoad = true;
+    KeepAlive.SuccessfulExit = false;
+    ProcessType = "Interactive";
+  };
+
   launchd.daemons = {
     karabiner-vhid = {
       enable = true;

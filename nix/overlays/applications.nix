@@ -1,5 +1,5 @@
 { inputs, lib }:
-final: _prev:
+final: prev:
 let
   inherit (final)
     callPackage
@@ -39,11 +39,8 @@ let
     else
       eupkgs.yt-dlp-script;
   upstreamHelium = eupkgs.helium-browser;
-  system = stdenv.hostPlatform.system;
-  patched = inputs.patches.packages.${system};
 
   inherit (dotfilesPackageUpdaters) withInputs;
-  inherit (patched) kanata;
   nixcord = import ../../home/applications/discord/hjem.nix {
     inherit inputs;
     pkgs = final;
@@ -186,23 +183,26 @@ in
         doCheck = false;
       }
   );
-  kanata-with-cmd = kanata.overrideAttrs (
-    old:
-    lib.attrsets.optionalAttrs stdenv.hostPlatform.isDarwin {
-      patches = (old.patches or [ ]) ++ [ ../../packages/kanata/macos-reenable-mouse-tap.patch ];
-      # The keyboard service only needs the executable, skip the static library
-      cargoBuildFlags = (old.cargoBuildFlags or [ ]) ++ [
-        "--bin"
-        "kanata"
-      ];
-    }
-    // {
-      cargoBuildFeatures = [ "cmd" ];
-      cargoCheckFeatures = [ "cmd" ];
-      passthru = (old.passthru or { }) // {
-        updateScript = dotfilesPackageUpdaters.pins [ "patches" ];
-      };
-    }
+  # Nixpkgs 1.12 still speaks the older Karabiner driver protocol
+  kanata = withInputs [ "source-kanata" ] (
+    prev.kanata.overrideAttrs (
+      finalAttrs: old: {
+        inherit (inputs._meta.source-kanata) version;
+        src = inputs.source-kanata;
+        cargoDeps = final.rustPlatform.importCargoLock { lockFile = "${finalAttrs.src}/Cargo.lock"; };
+        cargoBuildFlags = [
+          "--bin"
+          "kanata"
+        ];
+        nativeBuildInputs =
+          old.nativeBuildInputs ++ lib.lists.optional stdenv.hostPlatform.isLinux final.pkg-config;
+        buildInputs = old.buildInputs ++ lib.lists.optional stdenv.hostPlatform.isLinux final.udev;
+        passthru = {
+          darwinDriverVersion = inputs._meta.source-karabiner-vhid-package.version;
+          darwinDriver = inputs.source-karabiner-vhid-package;
+        };
+      }
+    )
   );
   tweezle = withInputs [ "tweezle" ] (callPackage (inputs.tweezle + "/nix/package.nix") { });
   yt-dlp-script = withInputs [ "eupkgs" ] yt-dlp-script;

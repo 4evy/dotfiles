@@ -42,7 +42,7 @@ stdenv.mkDerivation (finalAttrs: {
     ''}"
   ];
   strictDeps = true;
-  # Input Monitoring requires the Arctis linker's signature to remain intact
+  # Input Monitoring requires the agents' linker signatures to remain intact
   dontStrip = true;
 
   postInstall = ''

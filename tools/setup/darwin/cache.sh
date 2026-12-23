@@ -10,7 +10,7 @@ roots=()
 closure=$("$nix" path-info -r /run/current-system)
 while IFS= read -r path; do
 	name=${path#/nix/store/*-}
-	if [[ $name =~ ^(ghidra-native|ghidra-bsim-lshvector|z3|jujutsu|jj-patched|kanata-patched|tweezle)-[0-9] ]]; then
+	if [[ $name =~ ^(ghidra-native|ghidra-bsim-lshvector|z3|jujutsu|jj-patched|kanata|tweezle)-[0-9] ]]; then
 		roots+=("$path")
 	fi
 done <<<"$closure"

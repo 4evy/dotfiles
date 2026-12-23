@@ -31,6 +31,5 @@ modules:
           --mount=type=cache,id=spectrum-kanata-cargo-git-v1,sharing=locked,target=/root/.cargo/git \
           --mount=type=cache,id=spectrum-kanata-target-v1,sharing=locked,target=/build/kanata-source/target \
           SOURCE_LOCK=/src/sources.json \
-          PATCH_STACK=kanata \
           PREFIX=/out/usr \
           bash /src/build-kanata.sh

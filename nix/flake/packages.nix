@@ -37,7 +37,7 @@
           helium-browser
           mitos
           jj-patched
-          kanata-with-cmd
+          kanata
           rex
           super-engineering
           tack
@@ -52,7 +52,7 @@
                 "eupkgs"
                 "ai"
                 "source-jj"
-                "patches"
+                "source-kanata"
                 "tweezle"
                 "nixcord"
               ])
@@ -68,7 +68,7 @@
                 inherit (pkgs)
                   mitos
                   jj-patched
-                  kanata-with-cmd
+                  kanata
                   tweezle
                   yt-dlp-script
                   ;

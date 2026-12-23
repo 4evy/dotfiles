@@ -128,7 +128,7 @@ in
     `withInputs :: [String] -> Derivation -> Derivation`
 
     # Examples
-    `(withInputs [ "patches" ] kanata).updateScript` returns `pins [ "patches" ]`
+    `(withInputs [ "source-kanata" ] kanata).updateScript` returns `pins [ "source-kanata" ]`
   */
   withInputs =
     names: package:

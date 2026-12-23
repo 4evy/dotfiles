@@ -164,9 +164,12 @@ func plansFor(
 ) throws -> [GrantPlan] {
   let system = PendingPlan(path: policy.databases.system)
   let user = PendingPlan(path: userPath)
-  if let arctis = clients.arctis {
-    try collectGrant(system, grantFor(service: "ListenEvent", client: arctis, policy: policy))
-    try collectGrant(system, grantFor(service: "PostEvent", client: arctis, policy: policy))
+  for case let client? in [clients.arctis, clients.keyboard] {
+    try collectGrant(system, grantFor(service: "ListenEvent", client: client, policy: policy))
+    try collectGrant(system, grantFor(service: "PostEvent", client: client, policy: policy))
+  }
+  if let keyboard = clients.keyboard {
+    try collectGrant(system, grantFor(service: "Accessibility", client: keyboard, policy: policy))
   }
   for client in clients.fullDiskAccess {
     try collectGrant(

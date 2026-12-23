@@ -17,6 +17,7 @@ struct Clients {
   let applications: [Client]
   let fullDiskAccess: [Client]
   let arctis: Client?
+  let keyboard: Client?
 }
 
 private struct CaskInventory: Decodable {
@@ -46,12 +47,23 @@ private struct ResourceReceipt: Decodable {
   let artifact: Artifact
 }
 
-private func isArctisExecutable(_ path: String) -> Bool {
-  // The installed LaunchAgent may still refer to the standalone package
-  path.wholeMatch(
-    of:
-      #/\/nix\/store\/[0-9a-z]{32}-(?:arctis-volume-keys|dotfiles-darwin)\/bin\/arctis-volume-keys/#
-  ) != nil
+private enum InputAgent: String {
+  case arctis = "arctis-volume-keys"
+  case keyboard = "dotfiles-keyboard"
+
+  func matches(_ path: String) -> Bool {
+    switch self {
+    case .arctis:
+      // The installed LaunchAgent may still refer to the standalone package
+      path.wholeMatch(
+        of:
+          #/\/nix\/store\/[0-9a-z]{32}-(?:arctis-volume-keys|dotfiles-darwin)\/bin\/arctis-volume-keys/#
+      ) != nil
+    case .keyboard:
+      path.wholeMatch(of: #/\/nix\/store\/[0-9a-z]{32}-dotfiles-darwin\/bin\/dotfiles-keyboard/#)
+        != nil
+    }
+  }
 }
 
 private func joinPath(_ base: String, _ component: String) -> String {
@@ -136,33 +148,26 @@ private func identity(
   )
 }
 
-private func arctisVolumeKeysClient(_ path: String) throws -> Client {
-  if !isArctisExecutable(path) {
-    throw PermissionsError("Expected the Arctis helper's Nix store path")
+private func inputClient(_ agent: InputAgent, home: String, environment: String) throws -> Client? {
+  let path: String
+  if let configured = ProcessInfo.processInfo.environment[environment] {
+    path = configured
+  } else {
+    let plist = joinPath(home, "Library/LaunchAgents/dev.4evy.\(agent.rawValue).plist")
+    if !FileManager.default.fileExists(atPath: plist) { return nil }
+    guard let executable = try readProgramArguments(plist).first(where: agent.matches) else {
+      throw PermissionsError("No \(agent.rawValue) path in \(plist)")
+    }
+    path = executable
   }
-  if try realPath(path) != path {
-    throw PermissionsError("Expected the Arctis helper's Nix store path")
+  guard agent.matches(path), try realPath(path) == path else {
+    throw PermissionsError("Expected the \(agent.rawValue) Nix store path")
   }
   let client = try identity(path, bundle: false)
-  if client.requirement == nil {
-    throw PermissionsError("The Arctis helper must be signed")
+  guard client.requirement != nil else {
+    throw PermissionsError("\(agent.rawValue) must be signed")
   }
   return client
-}
-
-private func installedArctisVolumeKeys(home: String) throws -> Client? {
-  if let configured = ProcessInfo.processInfo.environment["DOTFILES_ARCTIS_VOLUME_KEYS"] {
-    return try arctisVolumeKeysClient(configured)
-  }
-  let plist = joinPath(home, "Library/LaunchAgents/dev.4evy.arctis-volume-keys.plist")
-  if !FileManager.default.fileExists(atPath: plist) {
-    return nil
-  }
-  let args = try readProgramArguments(plist)
-  guard let path = args.first(where: isArctisExecutable) else {
-    throw PermissionsError("No Arctis helper path in \(plist)")
-  }
-  return try arctisVolumeKeysClient(path)
 }
 
 private func homebrewCasks(
@@ -358,6 +363,7 @@ func discoverClients(
   return Clients(
     applications: try bundleClients(apps),
     fullDiskAccess: try diskAccessClients(expand: expand, policy: policy),
-    arctis: try installedArctisVolumeKeys(home: home)
+    arctis: try inputClient(.arctis, home: home, environment: "DOTFILES_ARCTIS_VOLUME_KEYS"),
+    keyboard: try inputClient(.keyboard, home: home, environment: "DOTFILES_KEYBOARD")
   )
 }
