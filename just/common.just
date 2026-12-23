@@ -58,7 +58,7 @@ doctor_lint_commands := ['actionlint', 'deadnix', 'diffstat', 'jq', 'luacheck', 
 [private]
 doctor_sops_commands := ['bash', 'sops'] ++ (if host_os == "macos" { ['op'] })
 [private]
-doctor_records_commands := doctor_sops_commands ++ ['git', 'nix']
+doctor_records_commands := doctor_sops_commands ++ ['git', 'nix', 'uv']
 doctor_all_commands := doctor_lint_commands ++ doctor_sops_commands ++ ['bun', 'curl', 'shfmt', 'sudo', 'watchexec']
 
 doctor_commands(profile) := if profile == 'status' { if host_os == 'linux' { ['bootc', 'sudo'] } } else if profile == 'reboot' { if host_os == 'linux' { ['systemctl'] } } else if profile == 'install' { if host_os == 'linux' { ['bootc', 'sudo'] } } else if profile == 'spectrum' { ['bluebuild', 'jq', 'nix', 'yq'] } else if profile == 'apply' { doctor_apply_commands } else if profile == 'reconcile' { ['nix', 'bash'] } else if profile == 'home' { ['bun', 'nix', 'jq'] ++ doctor_records_commands } else if profile == 'records' { doctor_records_commands } else if profile == 'sops' { doctor_sops_commands } else if profile == 'shell' { ['shellcheck', 'shfmt'] } else if profile == 'fmt' { doctor_format_commands } else if profile == 'lint' || profile == 'check' { doctor_lint_commands } else if profile == 'bun' { ['bun'] } else if profile == 'nix' { ['bash', 'curl', 'jq', 'sudo'] } else if profile == 'watch' { ['watchexec'] } else if profile == 'all' { doctor_all_commands ++ (if host_os == 'linux' { ['bootc', 'systemctl'] }) }

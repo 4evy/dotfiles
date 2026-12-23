@@ -1,0 +1,16 @@
+[project]
+name = "dotfiles-records"
+version = "0.1.0"
+description = "Manage encrypted dotfile records"
+requires-python = "==3.15.*"
+dependencies = ["click>=8.5.1", "msgspec>=0.23.0"]
+
+[project.scripts]
+records = "dotfiles_records.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.12.24,<0.13"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
