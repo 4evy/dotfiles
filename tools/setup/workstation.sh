@@ -147,12 +147,6 @@ homebrew() {
 	[[ $("$brew" --prefix) == "$prefix" ]] || die 'Homebrew reported an unexpected prefix'
 }
 
-install_uv() {
-	if [[ ! -f $prefix/bin/uv || ! -x $prefix/bin/uv ]]; then
-		HOMEBREW_NO_ASK=1 "$brew" install --formula uv
-	fi
-}
-
 packages_switched=false
 install_nix() {
 	ensure_sudo
@@ -203,7 +197,11 @@ step() {
 for name in "${steps[@]}"; do
 	case $name in
 		homebrew) step 'Prepare Homebrew' homebrew ;;
-		uv) step 'Install uv' install_uv ;;
+		uv)
+			if [[ ! -f $prefix/bin/uv || ! -x $prefix/bin/uv ]]; then
+				HOMEBREW_NO_ASK=1 step 'Install uv' "$brew" install --formula uv
+			fi
+			;;
 		nix) step 'Prepare Nix' install_nix ;;
 		host) step "$host_action" configure_host ;;
 		userland) step 'Install Homebrew tools and Rust' install_userland "$@" ;;
