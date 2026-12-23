@@ -18,7 +18,12 @@ import { alignModuleVersions } from "./pins.ts";
 
 const chatgptDirectory = "home/files/.local/share/nix/chatgpt";
 const chatgptPackagePath = `${chatgptDirectory}/package.nix`;
+const runtime = "home/files/.local/lib";
+const renovate = ".github/renovate";
+const yazi = "home/files/.config/yazi";
+const bunLock = ["bun", "install", "--ignore-scripts", "--lockfile-only"];
 const spectrumSoftwareRecipe = "systems/spectrum/recipes/modules/software.yml";
+const execute = (argv: string[], cwd = root) => run(argv, { cwd, capture: true });
 
 const changedPaths = Effect.fn(function* () {
   const paths = yield* output(["git", "diff", "HEAD", "--name-only", "-z"], {
@@ -60,8 +65,7 @@ const changedTackUrls = Effect.fn(function* (changed: Set<string>) {
 const updateSources = Effect.fn(function* (changed: Set<string>) {
   const fs = yield* FileSystem.FileSystem;
   const data = process.env.RENOVATE_POST_UPGRADE_COMMAND_DATA_FILE;
-  const update = (...args: string[]) =>
-    run(["tack", "update", ...args], { cwd: root, capture: true });
+  const update = (...args: string[]) => execute(["tack", "update", ...args]);
 
   // Lock maintenance owns branches, channels and tag templates such as Toshy
   if (data && (yield* fs.readFileString(data)) === "lockFileMaintenance")
@@ -75,65 +79,29 @@ const updateSources = Effect.fn(function* (changed: Set<string>) {
 });
 
 const updatePins = Effect.fn(function* (changed: Set<string>) {
+  const updatePackage = (name: string, cwd = root) =>
+    execute(["nix", "run", `.#update-${name}`, "--", "--version=skip"], cwd);
   if (changed.has(".tool-versions")) {
     const diff = yield* output(
       ["git", "diff", "HEAD", "--unified=0", "--", ".tool-versions"],
-      {
-        cwd: root,
-      },
+      { cwd: root },
     );
-    if (/^[+-]bun /m.test(diff))
-      yield* run(["nix", "run", ".#update-bun", "--", "--version=skip"], {
-        cwd: root,
-        capture: true,
-      });
+    if (/^[+-]bun /m.test(diff)) yield* updatePackage("bun");
   }
-
-  const pinUpdates = [
-    { input: ".github/renovate/package.json", update: updateRenovatePatch },
-    {
-      input: spectrumSoftwareRecipe,
-      update: () => updateRustDesk(spectrumSoftwareRecipe),
-    },
-    { input: "data/homebrew/installer.json", update: updateHomebrewBootstrap },
-    ...["rex", "super-engineering"].map((name) => ({
-      input: `packages/${name}/sources.json`,
-      update: () =>
-        run(["nix", "run", "-f", "tools/renovate/updaters.nix", name], {
-          cwd: root,
-          capture: true,
-        }),
-    })),
-    ...["helium-darwin", "mitos"].map((name) => ({
-      input: `data/nix/${name}.json`,
-      update: () =>
-        run(["nix", "run", `.#update-${name}`, "--", "--version=skip"], {
-          cwd: root,
-          capture: true,
-        }),
-    })),
-    {
-      input: ".github/actions/setup/check/tools/action.yaml",
-      update: updateMise,
-    },
-    { input: "home/applications/helium/config.toml", update: updateBrowser },
-    {
-      input: chatgptPackagePath,
-      update: () =>
-        Effect.gen(function* () {
-          yield* run(["nix", "run", ".#update-chatgpt", "--", "--version=skip"], {
-            cwd: join(root, chatgptDirectory),
-            capture: true,
-          });
-          yield* run(["deadnix", "--fail", chatgptPackagePath], {
-            cwd: root,
-            capture: true,
-          });
-        }),
-    },
-  ];
-  for (const { input, update } of pinUpdates) {
-    if (changed.has(input)) yield* update();
+  if (changed.has(`${renovate}/package.json`)) yield* updateRenovatePatch();
+  if (changed.has(spectrumSoftwareRecipe))
+    yield* updateRustDesk(spectrumSoftwareRecipe);
+  if (changed.has("data/homebrew/installer.json")) yield* updateHomebrewBootstrap();
+  for (const name of ["rex", "super-engineering"])
+    if (changed.has(`packages/${name}/sources.json`))
+      yield* execute(["nix", "run", "-f", "tools/renovate/updaters.nix", name]);
+  for (const name of ["helium-darwin", "mitos"])
+    if (changed.has(`data/nix/${name}.json`)) yield* updatePackage(name);
+  if (changed.has(".github/actions/setup/check/tools/action.yaml")) yield* updateMise();
+  if (changed.has("home/applications/helium/config.toml")) yield* updateBrowser();
+  if (changed.has(chatgptPackagePath)) {
+    yield* updatePackage("chatgpt", join(root, chatgptDirectory));
+    yield* execute(["deadnix", "--fail", chatgptPackagePath]);
   }
 });
 
@@ -170,89 +138,33 @@ const alignRecipeModules = Effect.fn(function* (changed: Set<string>) {
   }
 });
 
-const refreshStagedLock = <E, R>(
+// Run outside workspace discovery and user config; publish only the lockfile
+const refreshStagedLock = Effect.fn(function* <E, R>(
   directory: string,
   inputs: string[],
-  output: string,
-  prefix: string,
-  command: (staging: string) => Effect.Effect<unknown, E, R>,
-) =>
-  Effect.scoped(
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const staging = yield* fs.makeTempDirectoryScoped({ prefix });
-      for (const name of inputs)
-        yield* fs.copyFile(join(root, directory, name), join(staging, name));
-      yield* command(staging);
-      yield* fs.copyFile(join(staging, output), join(root, directory, output));
-    }),
-  );
-
-const updateChatgptLock = Effect.fn(function* (changed: Set<string>) {
-  if (
-    changed.has(`${chatgptDirectory}/flake.nix`) ||
-    changed.has(`${chatgptDirectory}/flake.lock`)
-  ) {
-    // Recompute the managed lock in an isolated flake directory
-    yield* refreshStagedLock(
-      chatgptDirectory,
-      ["flake.nix", "flake.lock"],
-      "flake.lock",
-      "chatgpt-lock-",
-      (staging) => run(["nix", "flake", "update"], { cwd: staging, capture: true }),
-    );
-  }
-});
-
-const updateYaziPackages = Effect.fn(function* (changed: Set<string>) {
-  const directory = "home/files/.config/yazi";
-  if (!changed.has(`${directory}/package.toml`)) return;
-  // Recompute plugin hashes in an isolated config, never in the user's Yazi
-  yield* refreshStagedLock(
-    directory,
-    ["package.toml"],
-    "package.toml",
-    "yazi-packages-",
-    (staging) =>
-      run(["ya", "pkg", "install"], {
-        cwd: staging,
-        env: { YAZI_CONFIG_HOME: staging },
-        capture: true,
-      }),
-  );
-});
+  lock: string,
+  refresh: (staging: string) => Effect.Effect<unknown, E, R>,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const staging = yield* fs.makeTempDirectoryScoped({ prefix: "dotfiles-lock-" });
+  for (const name of inputs)
+    yield* fs.copyFile(join(root, directory, name), join(staging, name));
+  yield* refresh(staging);
+  yield* fs.copyFile(join(staging, lock), join(root, directory, lock));
+}, Effect.scoped);
 
 const updateBunLocks = Effect.fn(function* (changed: Set<string>) {
-  const runtime = "home/files/.local/lib";
-  if (["package.json", "bun.lock"].some((name) => changed.has(join(runtime, name)))) {
-    // Refresh the deployed lock outside workspace discovery
-    yield* refreshStagedLock(
-      runtime,
-      ["package.json", "bun.lock"],
-      "bun.lock",
-      "dotfiles-runtime-lock-",
-      (staging) =>
-        run(["bun", "install", "--ignore-scripts", "--lockfile-only"], {
-          cwd: staging,
-          capture: true,
-        }),
+  const inputs = ["package.json", "bun.lock"];
+  if (inputs.some((name) => changed.has(join(runtime, name))))
+    yield* refreshStagedLock(runtime, inputs, "bun.lock", (cwd) =>
+      execute(bunLock, cwd),
     );
+  if (changed.has("bun.lock") || rootManifests.some((path) => changed.has(path))) {
+    yield* execute(bunLock);
+    yield* execute(["bash", "tools/bun/generate-nix.sh"]);
   }
-  // Workspace manifests refresh the root lockfile, not a nested lockfile
-  if (["bun.lock", ...rootManifests].some((path) => changed.has(path))) {
-    yield* run(["bun", "install", "--ignore-scripts", "--lockfile-only"], {
-      cwd: root,
-      capture: true,
-    });
-    yield* run(["bash", "tools/bun/generate-nix.sh"], { cwd: root, capture: true });
-  }
-
-  const renovate = ".github/renovate";
-  if (["package.json", "bun.lock"].some((name) => changed.has(join(renovate, name))))
-    yield* run(["bun", "install", "--ignore-scripts", "--lockfile-only"], {
-      cwd: join(root, renovate),
-      capture: true,
-    });
+  if (inputs.some((name) => changed.has(join(renovate, name))))
+    yield* execute(bunLock, join(root, renovate));
 });
 
 // Every dependency update refreshes generated hashes and lockfiles before commit
@@ -264,20 +176,25 @@ runMain(
     yield* updatePins(changed);
     if (changed.has("package.json")) yield* syncFallowCompanion();
     yield* alignRecipeModules(changed);
-    yield* updateChatgptLock(changed);
-    yield* updateYaziPackages(changed);
+    const flake = ["flake.nix", "flake.lock"];
+    if (flake.some((name) => changed.has(join(chatgptDirectory, name))))
+      yield* refreshStagedLock(chatgptDirectory, flake, "flake.lock", (cwd) =>
+        execute(["nix", "flake", "update"], cwd),
+      );
+    if (changed.has(`${yazi}/package.toml`))
+      yield* refreshStagedLock(yazi, ["package.toml"], "package.toml", (cwd) =>
+        run(["ya", "pkg", "install"], {
+          cwd,
+          env: { YAZI_CONFIG_HOME: cwd },
+          capture: true,
+        }),
+      );
     changed = yield* changedPaths();
     yield* updateBunLocks(changed);
     if (changed.has("package.json") || changed.has("bun.lock")) {
       // The generator must import the selected palette, not stale node_modules
-      yield* run(["bun", "install", "--ignore-scripts", "--frozen-lockfile"], {
-        cwd: root,
-        capture: true,
-      });
-      yield* run(["bun", "home/theme/palette/generate.ts"], {
-        cwd: root,
-        capture: true,
-      });
+      yield* execute(["bun", "install", "--ignore-scripts", "--frozen-lockfile"]);
+      yield* execute(["bun", "home/theme/palette/generate.ts"]);
     }
   }),
 );
