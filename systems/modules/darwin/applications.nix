@@ -9,6 +9,8 @@ let
   inherit (pkgs) dotfiles-typescript-tools formats stdenv;
   homebrewHelper = lib.meta.getExe' dotfiles-typescript-tools "dotfiles-homebrew";
   codesignHelper = lib.meta.getExe pkgs.dotfiles-codesign;
+  plutil = lib.meta.getExe' pkgs.re-plistbuddy "plutil";
+  lsregister = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister";
   inherit (pkgs.dotfiles-permissions) homebrewSource;
   homebrewUser = lib.strings.escapeShellArg config.homebrew.user;
   ghidraEntitlements = (formats.plist { }).generate "ghidra-entitlements.plist" {
@@ -16,9 +18,22 @@ let
   };
 in
 {
+  # Sunbird pins Phoenix to stable. Give Electron its own identity before
+  # Nixcord signs it and leave discord:// to Phoenix
+  programs.nixcord.discord.electron.installPackage = false;
   environment.system.packages = lib.attrsets.attrValues {
     inherit (pkgs) dotfiles-codesign;
     inherit (inputs.self.packages.${stdenv.hostPlatform.system}) dotfiles-apps;
+    discord = config.programs.nixcord.finalPackage.discord.overrideAttrs (previous: {
+      postInstall = previous.postInstall + ''
+        # The stock updater launcher is another copy of the stable bundle ID
+        rm -r "$out/Applications/launcher"
+        plist="$out/Applications/Discord.app/Contents/Info.plist"
+        ${plutil} -replace CFBundleIdentifier -string dev.4evy.DiscordElectron "$plist"
+        ${plutil} -replace CFBundleDisplayName -string "Discord Electron" "$plist"
+        ${plutil} -remove CFBundleURLTypes "$plist"
+      '';
+    });
   };
 
   homebrew = {
@@ -90,6 +105,13 @@ in
         if [ -d '/Applications/Nix Apps/Discord Phoenix.app' ]; then
           ${codesignHelper} '/Applications/Nix Apps/Discord Phoenix.app' --shallow
         fi
+        # Nix preserves mtimes, so Launch Services can retain the old shared ID
+        ${lib.darwin.shell.asUser config.system.primary.user [
+          lsregister
+          "-f"
+          "/Applications/Nix Apps/Discord.app"
+          "/Applications/Nix Apps/Discord Phoenix.app"
+        ]}
         for name in Helium Raycast; do
           source="/Applications/Nix Apps/$name.app"
           target="/Applications/$name.app"
@@ -100,8 +122,7 @@ in
           /bin/ln -sfn "$source" "$target"
           # Register the signed bundle, not the convenience symlink
           # On 26B131, -f passes the force-update bit to LaunchServices
-          /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
-            -f "$source"
+          ${lsregister} -f "$source"
           /usr/bin/mdimport -i "$source"
         done
       '';

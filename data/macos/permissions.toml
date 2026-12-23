@@ -24,6 +24,7 @@ ListenEvent = [
   "com.hnc.Discord",
   "com.lwouis.alt-tab-macos",
   "com.raycast.macos",
+  "dev.4evy.DiscordElectron",
   "dev.4evy.kanata",
   "org.pqrs.Karabiner-VirtualHIDDevice-Daemon",
 ]
@@ -53,10 +54,16 @@ DeveloperTool = [
 [services.user]
 Calendar = ["com.mowglii.ItsycalApp"]
 Reminders = ["com.mowglii.ItsycalApp"]
-Camera = ["com.hnc.Discord", "net.imput.helium", "ru.keepcoder.Telegram"]
+Camera = [
+  "com.hnc.Discord",
+  "dev.4evy.DiscordElectron",
+  "net.imput.helium",
+  "ru.keepcoder.Telegram",
+]
 Microphone = [
   "anomaly.hex",
   "com.hnc.Discord",
+  "dev.4evy.DiscordElectron",
   "net.imput.helium",
   "ru.keepcoder.Telegram",
 ]
@@ -165,6 +172,7 @@ receipt = "complete.json"
 "com.lwouis.alt-tab-macos" = { reminderKey = "com.lwouis.alt-tab-macos" }
 "com.openai.sky.CUAService" = { reminderKey = "com.openai.sky.CUAService" }
 "com.raycast.macos" = {}
+"dev.4evy.DiscordElectron" = {}
 "net.imput.helium" = {}
 "org.farstep.Farstep" = {}
 
