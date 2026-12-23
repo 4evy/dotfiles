@@ -42,6 +42,8 @@ stdenv.mkDerivation (finalAttrs: {
     ''}"
   ];
   strictDeps = true;
+  # Input Monitoring requires the Arctis linker's signature to remain intact
+  dontStrip = true;
 
   postInstall = ''
     mkdir -p "$out/libexec"

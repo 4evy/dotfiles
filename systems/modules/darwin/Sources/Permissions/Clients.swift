@@ -47,9 +47,10 @@ private struct ResourceReceipt: Decodable {
 }
 
 private func isArctisExecutable(_ path: String) -> Bool {
+  // The installed LaunchAgent may still refer to the standalone package
   path.wholeMatch(
     of:
-      #/\/nix\/store\/[0-9a-z]{32}-arctis-volume-keys\/bin\/arctis-volume-keys/#
+      #/\/nix\/store\/[0-9a-z]{32}-(?:arctis-volume-keys|dotfiles-darwin)\/bin\/arctis-volume-keys/#
   ) != nil
 }
 

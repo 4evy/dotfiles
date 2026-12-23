@@ -166,6 +166,7 @@ func plansFor(
   let user = PendingPlan(path: userPath)
   if let arctis = clients.arctis {
     try collectGrant(system, grantFor(service: "ListenEvent", client: arctis, policy: policy))
+    try collectGrant(system, grantFor(service: "PostEvent", client: arctis, policy: policy))
   }
   for client in clients.fullDiskAccess {
     try collectGrant(
