@@ -45,11 +45,21 @@ stdenv.mkDerivation (finalAttrs: {
   # Input Monitoring requires the agents' linker signatures to remain intact
   dontStrip = true;
 
+  # Activation and permission discovery must see the same Brewfile imports
+  passthru.homebrewSource = lib.fileset.toSource {
+    root = ../../..;
+    fileset = lib.fileset.unions [
+      ../../../Brewfile
+      ../../../data/homebrew/bundle.json
+      ../../../data/homebrew/tools.json
+    ];
+  };
+
   postInstall = ''
     mkdir -p "$out/libexec"
     mv "$out/bin/dotfiles-tcc-worker" "$out/libexec/"
-    install -Dm644 ${../../../Brewfile} "$out/share/dotfiles/Brewfile"
     install -Dm644 ${../../../data/macos/permissions.toml} "$out/share/dotfiles/data/macos/permissions.toml"
+    cp -R ${finalAttrs.passthru.homebrewSource}/. "$out/share/dotfiles/"
   '';
 
   doInstallCheck = true;

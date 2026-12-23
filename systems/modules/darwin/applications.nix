@@ -9,15 +9,7 @@ let
   inherit (pkgs) dotfiles-typescript-tools formats stdenv;
   homebrewHelper = lib.meta.getExe' dotfiles-typescript-tools "dotfiles-homebrew";
   codesignHelper = lib.meta.getExe pkgs.dotfiles-codesign;
-  # Keep relative Brewfile imports inside the same public source closure
-  homebrewSource = lib.fileset.toSource {
-    root = ../../..;
-    fileset = lib.fileset.unions [
-      ../../../Brewfile
-      ../../../data/homebrew/bundle.json
-      ../../../data/homebrew/tools.json
-    ];
-  };
+  inherit (pkgs.dotfiles-permissions) homebrewSource;
   homebrewUser = lib.strings.escapeShellArg config.homebrew.user;
   ghidraEntitlements = (formats.plist { }).generate "ghidra-entitlements.plist" {
     "com.apple.security.cs.disable-library-validation" = true;
