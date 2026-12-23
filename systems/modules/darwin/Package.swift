@@ -9,6 +9,7 @@ let package = Package(
   name: "DotfilesDarwin",
   platforms: [.macOS(.v15)],
   products: [
+    .executable(name: "dotfiles-logitech", targets: ["Logitech"]),
     .executable(name: "dotfiles-notifications", targets: ["Notifications"]),
     .executable(name: "dotfiles-permissions", targets: ["Permissions"]),
     .executable(name: "dotfiles-tcc-worker", targets: ["TCCWorker"]),
@@ -25,6 +26,8 @@ let package = Package(
     .package(url: "https://github.com/swiftlang/swift-subprocess.git", from: "1.0.3"),
   ],
   targets: [
+    .target(name: "HID"),
+    .executableTarget(name: "Logitech", dependencies: [argumentParser, "HID"]),
     .target(name: "NotificationProtocol"),
     .target(name: "PrivateFiles"),
     .target(name: "TCCProtocol"),

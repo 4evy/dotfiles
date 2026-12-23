@@ -56,10 +56,12 @@ stdenv.mkDerivation (finalAttrs: {
     "$out/bin/dotfiles-permissions" --help >/dev/null
     "$out/bin/dotfiles-permissions" --validate-policy
     "$out/bin/dotfiles-notifications" --help >/dev/null
+    "$out/bin/dotfiles-logitech" --help >/dev/null
     runHook postInstallCheck
   '';
 
   meta = {
+    description = "Native macOS permissions, notification and HID tools";
     license = lib.licenses.mit;
     mainProgram = "dotfiles-permissions";
     platforms = [ "aarch64-darwin" ];
