@@ -692,9 +692,9 @@
     url = "https://registry.npmjs.org/kwin-api/-/kwin-api-6.8.1.tgz";
     hash = "sha512-PIrZTxQL8EvNCGFiR124HEYpFS/QK6oD6sTvEVp2RoCJH6FVtIzdPd8632qErz1K8LfSJnEpzpWZjwKw1V4c1Q==";
   };
-  "lucide-react@1.94.0" = fetchurl {
-    url = "https://registry.npmjs.org/lucide-react/-/lucide-react-1.94.0.tgz";
-    hash = "sha512-24k8ZpNKUwjFWDVjNwywaE6Do7tWZNidqAk2oRWxvRd8u6xVOnmrcqUHpnwAJey76Kv3HHGZb0F/doLvuunJSQ==";
+  "lucide-react@1.96.0" = fetchurl {
+    url = "https://registry.npmjs.org/lucide-react/-/lucide-react-1.96.0.tgz";
+    hash = "sha512-ctA7nWIg+xWPGZZDZbvoQuwelmaE0jFLu4NDujKRCLvIH49gV7K/IC0ed+B45YeKo3Gxkd7cEnbups/9k07hhw==";
   };
   "magic-string@1.5.1" = fetchurl {
     url = "https://registry.npmjs.org/magic-string/-/magic-string-1.5.1.tgz";
