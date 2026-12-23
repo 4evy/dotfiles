@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import { basename, extname, isAbsolute, join, resolve } from "node:path";
 import { run } from "@dotfiles/core/commands";
-import { type RuntimeServices, runMain } from "@dotfiles/core/runtime";
+import { cliArgs, type RuntimeServices, runMain } from "@dotfiles/core/runtime";
 import { buildHjemOutput } from "@dotfiles/home/nix";
 import { HooksSchema, ManifestSchema, readJsonFile } from "@dotfiles/home/schema";
 import { runParser } from "@optique/core/facade";
@@ -113,12 +113,7 @@ runMain(
   Effect.gen(function* () {
     const platform = runParser(
       argument(choice(["darwin", "linux", "nixos"])),
-      "home/deploy/check/home.ts",
-      Bun.argv.slice(2),
-      {
-        help: { option: { names: ["-h", "--help"] }, onShow: process.exit },
-        onError: process.exit,
-      },
+      ...cliArgs("home/deploy/check/home.ts"),
     );
     const output = yield* buildHjemOutput(repository, {
       ...process.env,

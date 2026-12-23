@@ -2,7 +2,7 @@
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { run } from "@dotfiles/core/commands";
-import { runMain } from "@dotfiles/core/runtime";
+import { cliArgs, runMain } from "@dotfiles/core/runtime";
 import { object } from "@optique/core/constructs";
 import { runParser } from "@optique/core/facade";
 import { optional, withDefault } from "@optique/core/modifiers";
@@ -53,49 +53,44 @@ const bundle = Effect.fn(function* (prefix: string, file: string, upgrade: boole
     ].join(":"),
     HOMEBREW_NO_AUTO_UPDATE: "1",
   };
-  const command = (args: string[]) =>
-    run(
-      MACOS
-        ? [
-            "/usr/bin/env",
-            "-u",
-            "SUDO_USER",
-            "-u",
-            "HOMEBREW_SUDO_USER",
-            "-u",
-            "SSH_TTY",
-            "-u",
-            "HOMEBREW_SSH_TTY",
-            brew,
-            ...args,
-          ]
-        : [brew, ...args],
-      { env, stdin: "ignore" },
-    );
+  const launcher = MACOS
+    ? [
+        "/usr/bin/env",
+        "-u",
+        "SUDO_USER",
+        "-u",
+        "HOMEBREW_SUDO_USER",
+        "-u",
+        "SSH_TTY",
+        "-u",
+        "HOMEBREW_SSH_TTY",
+        brew,
+      ]
+    : [brew];
+  const options = { env, stdin: "ignore" } as const;
 
   // Update Brew itself before editing its source, never while the rule is patched
-  if (upgrade) yield* command(["update"]);
-  // Mark only our temporary rules so cleanup preserves existing allows and updates
-  const temporaryRule = "        (allow mach-lookup) ; dotfiles bundle\n";
-  yield* Effect.scoped(
-    Effect.gen(function* () {
-      if (MACOS) {
-        yield* Effect.addFinalizer(() =>
-          updateSandbox(prefix, temporaryRule, deniedRule).pipe(Effect.orDie),
-        );
-        yield* updateSandbox(prefix, deniedRule, temporaryRule);
-      }
-      // Keep extension installers from changing the caller's terminal input
-      yield* command([
-        "bundle",
-        "install",
-        upgrade ? "--upgrade" : "--no-upgrade",
-        "--file",
-        file,
-      ]);
-    }),
+  if (upgrade) yield* run([...launcher, "update"], options);
+  if (MACOS) {
+    // Mark only our temporary rule so cleanup preserves existing allows
+    const temporaryRule = "        (allow mach-lookup) ; dotfiles bundle\n";
+    yield* Effect.addFinalizer(() =>
+      updateSandbox(prefix, temporaryRule, deniedRule).pipe(Effect.orDie),
+    );
+    yield* updateSandbox(prefix, deniedRule, temporaryRule);
+  }
+  yield* run(
+    [
+      ...launcher,
+      "bundle",
+      "install",
+      upgrade ? "--upgrade" : "--no-upgrade",
+      "--file",
+      file,
+    ],
+    options,
   );
-});
+}, Effect.scoped);
 
 if (import.meta.main) {
   const values = runParser(
@@ -112,12 +107,7 @@ if (import.meta.main) {
       user: optional(option("--user", string({ metavar: "USER" }))),
       upgrade: withDefault(flag("--upgrade"), false),
     }),
-    "homebrew.ts",
-    Bun.argv.slice(2),
-    {
-      help: { option: { names: ["-h", "--help"] }, onShow: process.exit },
-      onError: process.exit,
-    },
+    ...cliArgs("homebrew.ts"),
   );
   runMain(
     Effect.gen(function* () {

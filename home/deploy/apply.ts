@@ -2,7 +2,7 @@ import { createHash, type Hash } from "node:crypto";
 import { homedir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { output as commandOutput, run as runCommand } from "@dotfiles/core/commands";
-import { runMain } from "@dotfiles/core/runtime";
+import { cliArgs, runMain } from "@dotfiles/core/runtime";
 import { object, or } from "@optique/core/constructs";
 import { runParser } from "@optique/core/facade";
 import { multiple, withDefault } from "@optique/core/modifiers";
@@ -25,10 +25,6 @@ const PRIVATE_FILE_MODE = 0o600;
 const PUBLIC_FILE_MODE = 0o644;
 const EXECUTABLE_BITS = 0o111;
 const ACCESS_PERMISSION_BITS = 0o777;
-const AI_FILE_PERMISSIONS = {
-  private: { executable: "0700", regular: "0600" },
-  public: { executable: "0755", regular: "0644" },
-} as const;
 const MANIFEST_FILE = "manifest.json";
 const HOOKS_FILE = "hooks.json";
 const GENERATORS_FILE = "generators.json";
@@ -60,12 +56,7 @@ const { action, targets } = runParser(
     ),
     { action: "apply", targets: [] },
   ),
-  "home/deploy/apply.ts",
-  process.argv.slice(2),
-  {
-    help: { option: { names: ["-h", "--help"] }, onShow: process.exit },
-    onError: process.exit,
-  },
+  ...cliArgs("home/deploy/apply.ts"),
 );
 const requested = targets.map((path) => resolve(home, path));
 const environment: NodeJS.ProcessEnv = {
@@ -159,44 +150,8 @@ const publicFiles = Effect.fn("publicFiles")(function* (output: string) {
   return manifest;
 });
 
-type PreparedAiEntry = (typeof PreparedAiManifestSchema.Type)["files"][number];
-
-function preparedAiPermissions(privateFile: boolean | undefined, executable: boolean) {
-  const permissions = privateFile
-    ? AI_FILE_PERMISSIONS.private
-    : AI_FILE_PERMISSIONS.public;
-  return executable ? permissions.executable : permissions.regular;
-}
-
-const prepareAiEntry = Effect.fn("prepareAiEntry")(function* (
-  entry: PreparedAiEntry,
-  directory: string,
-) {
-  const fs = yield* FileSystem.FileSystem;
-  const target = yield* homeTarget(entry.path);
-  const source = join(directory, relative(home, target));
-  if (entry.type === "symlink") {
-    const link = yield* fs.readLink(source);
-    return {
-      type: "symlink",
-      source: resolve(dirname(source), link),
-      target,
-      clobber: true,
-    } satisfies Entry;
-  }
-  const executable = ((yield* fs.stat(source)).mode & EXECUTABLE_BITS) !== 0;
-  const permissions = preparedAiPermissions(entry.private, executable);
-  yield* fs.chmod(source, Number.parseInt(permissions, 8));
-  return {
-    type: entry.private ? "copy" : "symlink",
-    source,
-    target,
-    clobber: true,
-    ...(entry.private ? { permissions } : {}),
-  } satisfies Entry;
-});
-
 const preparedAi = Effect.fn("preparedAi")(function* (directory: string) {
+  const fs = yield* FileSystem.FileSystem;
   yield* run(["bun", "tools/setup/ai/ai.ts", "generate", directory]);
   const metadata = yield* readJsonFile(
     join(directory, MANIFEST_FILE),
@@ -206,9 +161,26 @@ const preparedAi = Effect.fn("preparedAi")(function* (directory: string) {
     return yield* Effect.fail(
       new Error("Prepared AI configuration belongs to another platform"),
     );
-  return yield* Effect.forEach(metadata.files, (entry) =>
-    prepareAiEntry(entry, directory),
-  );
+  const files: Entry[] = [];
+  for (const entry of metadata.files) {
+    const target = yield* homeTarget(entry.path);
+    const source = join(directory, relative(home, target));
+    if (entry.type === "symlink") {
+      const link = resolve(dirname(source), yield* fs.readLink(source));
+      files.push({ type: "symlink", source: link, target });
+      continue;
+    }
+    const executable = ((yield* fs.stat(source)).mode & EXECUTABLE_BITS) !== 0;
+    if (entry.private) {
+      const permissions = executable ? "0700" : "0600";
+      yield* fs.chmod(source, Number.parseInt(permissions, 8));
+      files.push({ type: "copy", source, target, permissions });
+    } else {
+      yield* fs.chmod(source, executable ? 0o755 : PUBLIC_FILE_MODE);
+      files.push({ type: "symlink", source, target });
+    }
+  }
+  return files;
 });
 
 function selected(target: string) {
@@ -311,13 +283,12 @@ const pruneGenerations = Effect.fn("pruneGenerations")(function* (hjem: string) 
   if (removed) console.error(`Removed ${removed} unreferenced Hjem renders`);
 });
 
-const same = Effect.fn("same")(function* (entry: Entry) {
-  const fs = yield* FileSystem.FileSystem;
-  return yield* Effect.gen(function* () {
+const same = Effect.fn("same")(
+  function* (entry: Entry) {
+    const fs = yield* FileSystem.FileSystem;
     const source = yield* fs.stat(entry.source);
     const target = yield* fs.lstat(entry.target);
-    if (entry.type === "symlink" && target.type !== "SymbolicLink") return false;
-    if (entry.type === "copy" && target.type === "SymbolicLink") return false;
+    if ((entry.type === "symlink") !== (target.type === "SymbolicLink")) return false;
     if (source.type === "Directory")
       return (yield* fs.readLink(entry.target)) === entry.source;
     const expectedMode = entry.permissions
@@ -330,16 +301,15 @@ const same = Effect.fn("same")(function* (entry: Entry) {
       fs.readFile(entry.target),
     ]);
     return Buffer.compare(left, right) === 0;
-  }).pipe(
-    Effect.catch((error) => {
-      const cause = error.reason.cause as NodeJS.ErrnoException | undefined;
-      return error.reason._tag === "NotFound" ||
-        ["EINVAL", "EISDIR"].includes(cause?.code || "")
-        ? Effect.succeed(false)
-        : Effect.fail(error);
-    }),
-  );
-});
+  },
+  Effect.catch((error) => {
+    const cause = error.reason.cause as NodeJS.ErrnoException | undefined;
+    return error.reason._tag === "NotFound" ||
+      ["EINVAL", "EISDIR"].includes(cause?.code || "")
+      ? Effect.succeed(false)
+      : Effect.fail(error);
+  }),
+);
 
 function fingerprintInput(
   fingerprint: Hash,
@@ -401,7 +371,17 @@ const prepareManifest = Effect.fn("prepareManifest")(function* (
 ) {
   const manifest = yield* publicFiles(output);
   const privateText = yield* commandOutput(
-    ["tools/records/main.py", "deploy", "--directory", join(output, "records")],
+    [
+      "uv",
+      "run",
+      "--locked",
+      "--project",
+      "tools/records",
+      "records",
+      "deploy",
+      "--directory",
+      join(output, "records"),
+    ],
     commandOptions,
   );
   const privateManifest = yield* Schema.decodeUnknownEffect(
@@ -409,14 +389,12 @@ const prepareManifest = Effect.fn("prepareManifest")(function* (
   )(privateText.trim()).pipe(
     Effect.mapError(() => new Error("Invalid private manifest")),
   );
-  manifest.files.push(
-    ...privateManifest.files,
-    ...(managesAi ? yield* preparedAi(join(output, "ai")) : []),
-  );
+  manifest.files.push(...privateManifest.files);
   if (managesAi) {
-    const rex = manifest.files.find(
-      (entry) => entry.target === join(home, ".local/bin/rex"),
-    );
+    const directory = join(output, "ai");
+    manifest.files.push(...(yield* preparedAi(directory)));
+    const launcher = join(home, ".local/bin/rex");
+    const rex = manifest.files.find((entry) => entry.target === launcher);
     if (!rex) return yield* Effect.fail(new Error("The home manifest is missing Rex"));
     // Render upstream's Claude hook before Hjem fingerprints its managed settings
     // The activation hook can then update skills without changing managed bytes
@@ -430,32 +408,13 @@ const prepareManifest = Effect.fn("prepareManifest")(function* (
         `--session-naming=${process.platform === "darwin"}`,
       ],
       {
-        env: { ...environment, HOME: join(output, "ai") },
+        env: { ...environment, HOME: directory },
         capture: true,
         stdin: "ignore",
       },
     );
   }
   return manifest;
-});
-
-const resolveAliases = Effect.fn("resolveAliases")(function* (
-  byTarget: ReadonlyMap<string, Entry>,
-) {
-  // Resolve aliases to prepared sources so activation order cannot break links
-  for (const entry of byTarget.values()) {
-    if (entry.type !== "symlink") continue;
-    entry.source = resolve(entry.source);
-    const visited = new Set([entry.target]);
-    while (true) {
-      const source = byTarget.get(entry.source);
-      if (!source) break;
-      if (visited.has(entry.source))
-        return yield* Effect.fail(new Error(`Circular Hjem alias: ${entry.target}`));
-      visited.add(entry.source);
-      entry.source = source.source;
-    }
-  }
 });
 
 const prepareTargets = Effect.fn("prepareTargets")(function* (files: Entry[]) {
@@ -466,7 +425,20 @@ const prepareTargets = Effect.fn("prepareTargets")(function* (files: Entry[]) {
     targets.set(entry.target, entry);
     entry.clobber ??= true;
   }
-  yield* resolveAliases(targets);
+  // Resolve aliases to prepared sources so activation order cannot break links
+  for (const entry of files) {
+    if (entry.type !== "symlink") continue;
+    entry.source = resolve(entry.source);
+    const visited = new Set([entry.target]);
+    while (true) {
+      const source = targets.get(entry.source);
+      if (!source) break;
+      if (visited.has(entry.source))
+        return yield* Effect.fail(new Error(`Circular Hjem alias: ${entry.target}`));
+      visited.add(entry.source);
+      entry.source = source.source;
+    }
+  }
   return targets;
 });
 
@@ -496,12 +468,11 @@ const showFileDiff = Effect.fn("showFileDiff")(function* (
 });
 
 const showChanges = Effect.fn("showChanges")(function* (
-  manifest: Manifest,
   targets: ReadonlyMap<string, Entry>,
   output: string,
 ) {
   let changed = 0;
-  for (const entry of manifest.files) {
+  for (const entry of targets.values()) {
     if (!selected(entry.target) || (yield* same(entry))) continue;
     console.log(relative(home, entry.target));
     changed++;
@@ -553,76 +524,70 @@ const main = Effect.fn("applyHome")(function* () {
   const fs = yield* FileSystem.FileSystem;
   yield* fs.makeDirectory(state, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
   const lock = join(state, "dotfiles.lock");
-  yield* Effect.scoped(
-    Effect.gen(function* () {
-      yield* Effect.acquireRelease(
-        fs
-          .makeDirectory(lock, { mode: PRIVATE_DIRECTORY_MODE })
-          .pipe(
-            Effect.mapError((error) =>
-              error.reason._tag === "AlreadyExists"
-                ? new Error(`Another Hjem operation holds ${lock}`)
-                : error,
-            ),
-          ),
-        () => fs.remove(lock, { recursive: true, force: true }).pipe(Effect.orDie),
-      );
-      if (action === "prune") {
-        yield* pruneGenerations(yield* hjemExecutable());
-        return;
-      }
-      const pins =
-        process.platform === "linux"
-          ? yield* readJsonFile(join(repository, ".tack/pins.lock.json"), PinsSchema)
-          : undefined;
-      const managesAi = Boolean(pins?.ai);
-      yield* fs.makeDirectory(rendered, {
-        recursive: true,
-        mode: PRIVATE_DIRECTORY_MODE,
-      });
-      let handedToHjem = false;
-      const output = yield* Effect.acquireRelease(
-        fs.makeTempDirectory({ directory: rendered, prefix: GENERATION_PREFIX }),
-        (path) =>
-          handedToHjem
-            ? Effect.void
-            : fs.remove(path, { recursive: true, force: true }).pipe(Effect.orDie),
-      );
-      const manifest = yield* prepareManifest(output, managesAi);
-      const targets = yield* prepareTargets(manifest.files);
-      const manifestPath = join(output, MANIFEST_FILE);
-      yield* fs.writeFileString(manifestPath, JSON.stringify(manifest, null, 2), {
-        mode: PRIVATE_FILE_MODE,
-      });
-      if (action === "diff" || action === "status") {
-        yield* showChanges(manifest, targets, output);
-        return;
-      }
-      const hjem = yield* hjemExecutable();
-      handedToHjem = true;
-      yield* run([
-        hjem,
-        "standalone",
-        action === "apply" ? "switch" : "build",
-        "--manifest",
-        manifestPath,
-        "--state-dir",
-        hjemState,
-        "--impure",
-      ]);
-      if (action === "apply") {
-        yield* completeActivation(output, managesAi);
-        yield* pruneGenerations(hjem).pipe(
-          Effect.tapError((error) =>
-            Effect.sync(() =>
-              console.error("Hjem activated, but cleanup failed:", error),
-            ),
-          ),
-          Effect.ignore,
-        );
-      }
-    }),
+  yield* Effect.acquireRelease(
+    fs
+      .makeDirectory(lock, { mode: PRIVATE_DIRECTORY_MODE })
+      .pipe(
+        Effect.mapError((error) =>
+          error.reason._tag === "AlreadyExists"
+            ? new Error(`Another Hjem operation holds ${lock}`)
+            : error,
+        ),
+      ),
+    () => fs.remove(lock, { recursive: true, force: true }).pipe(Effect.orDie),
   );
-});
+  if (action === "prune") {
+    yield* pruneGenerations(yield* hjemExecutable());
+    return;
+  }
+  const pins =
+    process.platform === "linux"
+      ? yield* readJsonFile(join(repository, ".tack/pins.lock.json"), PinsSchema)
+      : undefined;
+  const managesAi = Boolean(pins?.ai);
+  yield* fs.makeDirectory(rendered, {
+    recursive: true,
+    mode: PRIVATE_DIRECTORY_MODE,
+  });
+  let handedToHjem = false;
+  const output = yield* Effect.acquireRelease(
+    fs.makeTempDirectory({ directory: rendered, prefix: GENERATION_PREFIX }),
+    (path) =>
+      handedToHjem
+        ? Effect.void
+        : fs.remove(path, { recursive: true, force: true }).pipe(Effect.orDie),
+  );
+  const manifest = yield* prepareManifest(output, managesAi);
+  const targets = yield* prepareTargets(manifest.files);
+  const manifestPath = join(output, MANIFEST_FILE);
+  yield* fs.writeFileString(manifestPath, JSON.stringify(manifest, null, 2), {
+    mode: PRIVATE_FILE_MODE,
+  });
+  if (action === "diff" || action === "status") {
+    yield* showChanges(targets, output);
+    return;
+  }
+  const hjem = yield* hjemExecutable();
+  handedToHjem = true;
+  yield* run([
+    hjem,
+    "standalone",
+    action === "apply" ? "switch" : "build",
+    "--manifest",
+    manifestPath,
+    "--state-dir",
+    hjemState,
+    "--impure",
+  ]);
+  if (action === "apply") {
+    yield* completeActivation(output, managesAi);
+    yield* pruneGenerations(hjem).pipe(
+      Effect.tapError((error) =>
+        Effect.sync(() => console.error("Hjem activated, but cleanup failed:", error)),
+      ),
+      Effect.ignore,
+    );
+  }
+}, Effect.scoped);
 
 runMain(main());

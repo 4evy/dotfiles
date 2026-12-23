@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { writeIfChanged } from "@dotfiles/core/files";
 import { configHome } from "@dotfiles/core/paths";
-import { runMain } from "@dotfiles/core/runtime";
+import { cliArgs, runMain } from "@dotfiles/core/runtime";
 import rustdeskOptions from "@dotfiles/repo/data/rustdesk/options";
 import { runParser } from "@optique/core/facade";
 import { argument } from "@optique/core/primitives";
@@ -80,9 +80,6 @@ export const rustdesk = Effect.fn(function* () {
 });
 
 if (import.meta.main) {
-  runParser(argument(choice(["rustdesk"])), "applications.ts", Bun.argv.slice(2), {
-    help: { option: { names: ["-h", "--help"] }, onShow: process.exit },
-    onError: process.exit,
-  });
+  runParser(argument(choice(["rustdesk"])), ...cliArgs("applications.ts"));
   runMain(rustdesk());
 }

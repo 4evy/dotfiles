@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { run } from "@dotfiles/core/commands";
 import { download } from "@dotfiles/core/http";
-import { runMain } from "@dotfiles/core/runtime";
+import { cliArgs, runMain } from "@dotfiles/core/runtime";
 import { runParser } from "@optique/core/facade";
 import { constant } from "@optique/core/primitives";
 import { Console, Effect, FileSystem, Schema } from "effect";
@@ -185,18 +185,7 @@ export const helium = Effect.fn("helium")(function* () {
   );
 });
 
-if (import.meta.main)
-  runMain(
-    Effect.gen(function* () {
-      runParser(
-        constant(undefined),
-        "home/applications/helium/apply.ts",
-        Bun.argv.slice(2),
-        {
-          help: { option: { names: ["-h", "--help"] }, onShow: process.exit },
-          onError: process.exit,
-        },
-      );
-      yield* helium();
-    }),
-  );
+if (import.meta.main) {
+  runParser(constant(undefined), ...cliArgs("home/applications/helium/apply.ts"));
+  runMain(helium());
+}

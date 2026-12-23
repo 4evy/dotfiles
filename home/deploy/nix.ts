@@ -1,5 +1,36 @@
-import { output as commandOutput } from "@dotfiles/core/commands";
+import { output, type RunOptions } from "@dotfiles/core/commands";
 import { Effect, FileSystem } from "effect";
+
+// Evaluate the impure host inputs once, then build the resulting derivation
+export const buildHomeOutput = Effect.fn("buildHomeOutput")(function* (
+  name: "hjemHome" | "aiConfigs",
+  inputs: Record<string, unknown>,
+  options: RunOptions & { cwd: string },
+  outLink?: string,
+) {
+  const { arch: cpu } = process;
+  const arch = cpu === "arm64" ? "aarch64" : cpu === "x64" ? "x86_64" : cpu;
+  const runtime = { system: `${arch}-${process.platform}`, ...inputs };
+  const argument = JSON.stringify(JSON.stringify(runtime)).replaceAll("${", "\\${");
+  const derivation = yield* output(
+    [
+      "nix",
+      "eval",
+      "--impure",
+      "--raw",
+      `${options.cwd}#lib.${name}`,
+      "--apply",
+      `build: (build ${argument}).drvPath`,
+    ],
+    options,
+  );
+  const link = outLink ? ["--out-link", outLink] : ["--no-link"];
+  const built = yield* output(
+    ["nix", "build", `${derivation.trim()}^*`, ...link, "--print-out-paths"],
+    options,
+  );
+  return built.trim();
+});
 
 // Supply public host paths to Nix without the full process environment
 export const buildHjemOutput = Effect.fn("buildHjemOutput")(function* (
@@ -12,9 +43,7 @@ export const buildHjemOutput = Effect.fn("buildHjemOutput")(function* (
     const fs = yield* FileSystem.FileSystem;
     platform = (yield* fs.exists("/etc/NIXOS")) ? "nixos" : "linux";
   }
-  const architecture = process.arch;
   const runtime = {
-    system: `${architecture === "arm64" ? "aarch64" : architecture === "x64" ? "x86_64" : architecture}-${process.platform}`,
     environment: {
       ...Object.fromEntries(
         [
@@ -32,33 +61,15 @@ export const buildHjemOutput = Effect.fn("buildHjemOutput")(function* (
       HJEM_PLATFORM: platform || "",
     },
   };
-  const argument = JSON.stringify(JSON.stringify(runtime)).replaceAll("${", "\\${");
-  const options = {
-    cwd: repository,
-    env: environment,
-    stdin: "inherit",
-    stderr: "inherit",
-  } as const;
-  const derivation = (yield* commandOutput(
-    [
-      "nix",
-      "eval",
-      "--impure",
-      "--raw",
-      `${repository}#lib.hjemHome`,
-      "--apply",
-      `build: (build ${argument}).drvPath`,
-    ],
-    options,
-  )).trim();
-  return (yield* commandOutput(
-    [
-      "nix",
-      "build",
-      `${derivation}^*`,
-      ...(outLink ? ["--out-link", outLink] : ["--no-link"]),
-      "--print-out-paths",
-    ],
-    options,
-  )).trim();
+  return yield* buildHomeOutput(
+    "hjemHome",
+    runtime,
+    {
+      cwd: repository,
+      env: environment,
+      stdin: "inherit",
+      stderr: "inherit",
+    },
+    outLink,
+  );
 });

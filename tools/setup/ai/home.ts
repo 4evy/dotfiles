@@ -12,10 +12,10 @@ import {
 } from "@dotfiles/home/schema";
 import { Effect, FileSystem, Predicate, Schema } from "effect";
 
+const home = homedir();
 const privateDirectoryMode = 0o700;
 const privateFileMode = 0o600;
 const publicFileMode = 0o644;
-const jsonIndentSpaces = 2;
 const manifestFilename = "manifest.json";
 
 const ConfigurationSchema = Schema.Record(Schema.String, Schema.Unknown);
@@ -28,26 +28,9 @@ const ExportManifestSchema = Schema.Struct({
   ),
 });
 
-const formats = {
-  toml: {
-    parse: Bun.TOML.parse,
-    stringify: (value: Record<string, unknown>) => Bun.TOML.stringify(value),
-  },
-  yaml: {
-    parse: Bun.YAML.parse,
-    stringify: (value: Record<string, unknown>) => Bun.YAML.stringify(value),
-  },
-  json: {
-    parse: JSON.parse,
-    stringify: (value: Record<string, unknown>) =>
-      `${JSON.stringify(value, null, jsonIndentSpaces)}\n`,
-  },
-};
+type Configuration = Record<string, unknown>;
 
-function merge(
-  left: Record<string, unknown>,
-  right: Record<string, unknown>,
-): Record<string, unknown> {
+function merge(left: Configuration, right: Configuration): Configuration {
   for (const [key, value] of Object.entries(right)) {
     const previous = left[key];
     left[key] =
@@ -58,140 +41,79 @@ function merge(
   return left;
 }
 
-type ConfigRule = {
-  format: keyof typeof formats;
-  preserveCurrent?: boolean;
-  onlyIfCurrentExists?: boolean;
-  // Shallow replacements in the export, before merging with current state
-  managedOverrides?: Record<string, unknown>;
-  // Deep-merged last, after both current state and the managed export
-  overrides?:
-    | Record<string, unknown>
-    | ((managed: Record<string, unknown>) => Record<string, unknown>);
-};
-
-// Native-shaped preferences live in home/data, while merge policy stays here
-const configRules: Record<string, ConfigRule> = {
-  ".codex/config.toml": {
-    format: "toml",
-    preserveCurrent: true,
-    onlyIfCurrentExists: true,
-  },
-  ".omp/agent/config.yml": {
-    format: "yaml",
-    preserveCurrent: true,
-    // Replace exported model, appearance, and notification defaults
-    managedOverrides: ompConfig,
-  },
-  ".omp/agent/keybindings.yml": {
-    format: "yaml",
-    preserveCurrent: true,
-    overrides: keybindings,
-  },
-  ".config/opencode/opencode.json": {
-    format: "json",
-    // Keep migration-owned preferences independent of the pinned AI export
-    overrides: (managed) => ({
-      ...opencodeConfig,
-      watcher: {
-        ...opencodeConfig.watcher,
-        ignore: [
-          ...new Set(
-            Iterator.concat(
-              (managed.watcher as { ignore?: string[] } | undefined)?.ignore ?? [],
-              opencodeConfig.watcher.ignore,
-            ),
-          ),
-        ],
-      },
-    }),
-  },
-  ".config/opencode/opencode-quota/quota-toast.json": {
-    format: "json",
-    overrides: quotaToast,
-  },
-};
-
 const readConfiguration = Effect.fn("readAiConfiguration")(function* (
   path: string,
-  format: keyof typeof formats,
-  emptyIfNull = false,
+  parse: (text: string) => unknown,
+  current = false,
 ) {
   const fs = yield* FileSystem.FileSystem;
   const text = yield* fs.readFileString(path);
   const value = yield* Effect.try({
-    try: () => formats[format].parse(text) as unknown,
+    try: () => parse(text),
     catch: (error) => new Error(`Invalid AI configuration ${path}: ${error}`),
   });
   return yield* Schema.decodeUnknownEffect(ConfigurationSchema)(
-    emptyIfNull && value == null ? {} : value,
+    current && value == null ? {} : value,
   );
 });
 
+// Only rewrite exports with a local policy; copy all other files byte for byte
 const renderConfiguration = Effect.fn("renderAiConfiguration")(function* (
-  rule: ConfigRule,
-  currentPath: string,
-  currentExists: boolean,
-  exported: string,
   path: string,
-) {
-  const current =
-    rule.preserveCurrent && currentExists
-      ? yield* readConfiguration(currentPath, rule.format, true)
-      : {};
-  const managed = yield* readConfiguration(join(exported, path), rule.format);
-  const config = rule.preserveCurrent
-    ? merge(
-        current,
-        rule.managedOverrides ? { ...managed, ...rule.managedOverrides } : managed,
-      )
-    : managed;
-  const overrides =
-    typeof rule.overrides === "function" ? rule.overrides(managed) : rule.overrides;
-  return yield* Effect.try({
-    try: () =>
-      formats[rule.format].stringify(overrides ? merge(config, overrides) : config),
-    catch: (error) => new Error(`Could not render AI configuration ${path}: ${error}`),
-  });
-});
-
-const prepareExportedFile = Effect.fn("prepareExportedAiFile")(function* (
-  file: (typeof ExportManifestSchema.Type)["files"][number],
-  exported: string,
-  destination: string,
-  home: string,
+  source: string,
 ) {
   const fs = yield* FileSystem.FileSystem;
-  if (!safeRelativePath(file.path))
-    return yield* Effect.fail(
-      new Error("The AI config export contains an invalid destination"),
-    );
-  const target = join(destination, file.path);
-  yield* fs.makeDirectory(dirname(target), {
-    recursive: true,
-    mode: privateDirectoryMode,
-  });
-  const rule = Object.hasOwn(configRules, file.path)
-    ? configRules[file.path]
-    : undefined;
-  const currentPath = join(home, file.path);
-  const currentExists =
-    rule && (rule.onlyIfCurrentExists || rule.preserveCurrent)
-      ? yield* fs.exists(currentPath)
-      : false;
-  if (rule && (!rule.onlyIfCurrentExists || currentExists)) {
-    const contents = yield* renderConfiguration(
-      rule,
-      currentPath,
-      currentExists,
-      exported,
-      file.path,
-    );
-    yield* fs.writeFileString(target, contents, { mode: privateFileMode });
-  } else yield* fs.copyFile(join(exported, file.path), target);
-  yield* fs.chmod(target, file.private ? privateFileMode : publicFileMode);
-  return { path: file.path, private: Boolean(file.private) };
+  const current = join(home, path);
+  const render = (stringify: () => string) =>
+    Effect.try({
+      try: stringify,
+      catch: (error) =>
+        new Error(`Could not render AI configuration ${path}: ${error}`),
+    });
+
+  switch (path) {
+    case ".codex/config.toml": {
+      if (!(yield* fs.exists(current))) return;
+      const config = yield* readConfiguration(current, Bun.TOML.parse, true);
+      const managed = yield* readConfiguration(source, Bun.TOML.parse);
+      return yield* render(() => Bun.TOML.stringify(merge(config, managed)));
+    }
+    case ".omp/agent/config.yml":
+    case ".omp/agent/keybindings.yml": {
+      const config = (yield* fs.exists(current))
+        ? yield* readConfiguration(current, Bun.YAML.parse, true)
+        : {};
+      const managed = yield* readConfiguration(source, Bun.YAML.parse);
+      // Replace exported defaults, but layer keybindings over the merged state
+      if (path === ".omp/agent/config.yml") Object.assign(managed, ompConfig);
+      merge(config, managed);
+      if (path === ".omp/agent/keybindings.yml") merge(config, keybindings);
+      return yield* render(() => Bun.YAML.stringify(config));
+    }
+    case ".config/opencode/opencode.json":
+    case ".config/opencode/opencode-quota/quota-toast.json": {
+      const managed = yield* readConfiguration(source, JSON.parse);
+      const overrides =
+        path === ".config/opencode/opencode.json"
+          ? openCodeOverrides(managed)
+          : quotaToast;
+      return yield* render(
+        () => `${JSON.stringify(merge(managed, overrides), null, 2)}\n`,
+      );
+    }
+  }
 });
+
+function openCodeOverrides(managed: Configuration) {
+  const watcher = managed.watcher as { ignore?: string[] } | undefined;
+  const ignore = new Set(
+    Iterator.concat(watcher?.ignore ?? [], opencodeConfig.watcher.ignore),
+  );
+  return {
+    ...opencodeConfig,
+    watcher: { ...opencodeConfig.watcher, ignore: [...ignore] },
+  };
+}
 
 export const prepareAiHome = Effect.fn("prepareAiHome")(function* (
   runtime: string,
@@ -201,26 +123,31 @@ export const prepareAiHome = Effect.fn("prepareAiHome")(function* (
   farstep: string,
 ) {
   const fs = yield* FileSystem.FileSystem;
-  const home = homedir();
   const manifest = yield* readJsonFile(
     join(exported, manifestFilename),
     ExportManifestSchema,
   );
   const files: PreparedAiManifest["files"] = [];
-  const write = Effect.fn("writePreparedAiFile")(function* (
-    path: string,
-    contents: string,
-  ) {
+  const destinationPath = Effect.fn(function* (path: string) {
+    if (!safeRelativePath(path))
+      return yield* Effect.fail(
+        new Error("The AI config export contains an invalid destination"),
+      );
     const target = join(destination, path);
     yield* fs.makeDirectory(dirname(target), {
       recursive: true,
       mode: privateDirectoryMode,
     });
-    yield* fs.writeFileString(target, contents, { mode: privateFileMode });
-    files.push({ path, private: true });
+    return target;
   });
   for (const file of manifest.files) {
-    files.push(yield* prepareExportedFile(file, exported, destination, home));
+    const target = yield* destinationPath(file.path);
+    const source = join(exported, file.path);
+    const contents = yield* renderConfiguration(file.path, source);
+    if (contents === undefined) yield* fs.copyFile(source, target);
+    else yield* fs.writeFileString(target, contents, { mode: privateFileMode });
+    yield* fs.chmod(target, file.private ? privateFileMode : publicFileMode);
+    files.push({ path: file.path, private: Boolean(file.private) });
   }
   const source = join(runtime, "lib/ai-tools");
   const links = {
@@ -239,19 +166,18 @@ export const prepareAiHome = Effect.fn("prepareAiHome")(function* (
     ".omp/agent/extensions/thinking": "apps/omp/extensions/thinking",
   };
   for (const [path, relative] of Object.entries(links)) {
-    const target = join(destination, path);
-    yield* fs.makeDirectory(dirname(target), {
-      recursive: true,
-      mode: privateDirectoryMode,
-    });
+    const target = yield* destinationPath(path);
     yield* fs.symlink(isAbsolute(relative) ? relative : join(source, relative), target);
     files.push({ path, private: false, type: "symlink" });
   }
   if (process.platform === "linux") {
-    yield* write(
-      ".config/environment.d/60-codex-cli.conf",
+    const path = ".config/environment.d/60-codex-cli.conf";
+    yield* fs.writeFileString(
+      yield* destinationPath(path),
       `CODEX_CLI_PATH=${JSON.stringify(nativeCli)}\n`,
+      { mode: privateFileMode },
     );
+    files.push({ path, private: true });
   }
   const prepared = yield* Schema.decodeUnknownEffect(PreparedAiManifestSchema)({
     version: 1,

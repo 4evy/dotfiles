@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { userInfo } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { run } from "@dotfiles/core/commands";
-import { runMain } from "@dotfiles/core/runtime";
+import { cliArgs, runMain } from "@dotfiles/core/runtime";
 import installer from "@dotfiles/repo/data/homebrew/installer";
 import tools from "@dotfiles/repo/data/homebrew/tools";
 import { object, or, seq } from "@optique/core/constructs";
@@ -48,10 +48,7 @@ function stepOptions(all: string[]) {
   });
 }
 
-const selected = runParser(stepOptions(steps), "just apply", Bun.argv.slice(2), {
-  help: { option: { names: ["-h", "--help"] }, onShow: process.exit },
-  onError: process.exit,
-});
+const selected = runParser(stepOptions(steps), ...cliArgs("just apply"));
 
 function bundleCommand() {
   const bundle = [process.execPath, join(root, "tools/setup/homebrew.ts"), "bundle"];

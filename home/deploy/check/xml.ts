@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { runMain } from "@dotfiles/core/runtime";
+import { cliArgs, runMain } from "@dotfiles/core/runtime";
 import { runParser } from "@optique/core/facade";
 import { multiple } from "@optique/core/modifiers";
 import { argument } from "@optique/core/primitives";
@@ -23,21 +23,16 @@ if (import.meta.main)
       const fs = yield* FileSystem.FileSystem;
       const paths = runParser(
         multiple(argument(string({ metavar: "FILE" }))),
-        "home/deploy/check/xml.ts",
-        process.argv.slice(2),
-        {
-          help: { option: { names: ["-h", "--help"] }, onShow: process.exit },
-          onError: process.exit,
-        },
+        ...cliArgs("home/deploy/check/xml.ts"),
       );
       for (const path of paths) {
-        yield* Effect.gen(function* () {
-          const contents = yield* fs.readFileString(path);
-          yield* Effect.try({
-            try: () => validateXML(contents),
-            catch: (error) => new Error(String(error)),
-          });
-        }).pipe(
+        yield* fs.readFileString(path).pipe(
+          Effect.flatMap((contents) =>
+            Effect.try({
+              try: () => validateXML(contents),
+              catch: (error) => new Error(String(error)),
+            }),
+          ),
           Effect.catch((error) =>
             Effect.sync(() => {
               console.error(`${path}: ${error.message}`);
