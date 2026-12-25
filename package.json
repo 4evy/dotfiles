@@ -52,7 +52,7 @@
     "drizzle-orm": "0.45.4",
     "effect": "4.2.1",
     "fast-xml-validator": "1.4.4",
-    "magic-string": "1.5.1",
+    "magic-string": "1.5.2",
     "toml-eslint-parser": "1.0.3",
     "yaml": "2.9.1"
   },

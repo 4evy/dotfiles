@@ -696,9 +696,9 @@
     url = "https://registry.npmjs.org/lucide-react/-/lucide-react-1.96.0.tgz";
     hash = "sha512-ctA7nWIg+xWPGZZDZbvoQuwelmaE0jFLu4NDujKRCLvIH49gV7K/IC0ed+B45YeKo3Gxkd7cEnbups/9k07hhw==";
   };
-  "magic-string@1.5.1" = fetchurl {
-    url = "https://registry.npmjs.org/magic-string/-/magic-string-1.5.1.tgz";
-    hash = "sha512-moag5MKy0yEu7j9XCuhob2sKCCnflNEAS3hIDi1Pra8zmU+V+A2rLXYzIvibdYWyAXW6ZPhYBMcgGsweR+uEWA==";
+  "magic-string@1.5.2" = fetchurl {
+    url = "https://registry.npmjs.org/magic-string/-/magic-string-1.5.2.tgz";
+    hash = "sha512-2qRBu+k3e4ZLm5+37y3SCuyZTKnb0wu+yl31AHzCOS18Ys4KU4KRhcVb07LEGwiU7biGuHR1Bc6bWlovOUByaA==";
   };
   "mitt@3.0.1" = fetchurl {
     url = "https://registry.npmjs.org/mitt/-/mitt-3.0.1.tgz";
