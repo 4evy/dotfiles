@@ -304,9 +304,9 @@
     url = "https://registry.npmjs.org/@nodable/entities/-/entities-3.1.0.tgz";
     hash = "sha512-LsS/DjHr+uDM647Gru/cA8+J3a3HfhttwCKLyuoyN7yXTFCxKBtSgMQBvrW9yNPa2/zDRUNuGPaH5QUFoa4arQ==";
   };
-  "@nodable/flexible-xml-parser@1.11.4" = fetchurl {
-    url = "https://registry.npmjs.org/@nodable/flexible-xml-parser/-/flexible-xml-parser-1.11.4.tgz";
-    hash = "sha512-KzMTEsfLL9OQL7E7TWVM+8dXpwuhteW8jCrmaT+mQaE4NlZhs6AHzfkpY4kTT0qVSeV/lDPKRJW63QwiYjG+kA==";
+  "@nodable/flexible-xml-parser@1.11.5" = fetchurl {
+    url = "https://registry.npmjs.org/@nodable/flexible-xml-parser/-/flexible-xml-parser-1.11.5.tgz";
+    hash = "sha512-H/iEMQVBVdGA+ugLdzUozlqplE/rZ/Vd6SweEelNOe5ArUBkeCfNenx8phtrd54hUTAzZg+rqL5WCt/ILrseig==";
   };
   "@oh-my-pi/omp-stats@19.8.4" = fetchurl {
     url = "https://registry.npmjs.org/@oh-my-pi/omp-stats/-/omp-stats-19.8.4.tgz";
@@ -684,9 +684,9 @@
     url = "https://registry.npmjs.org/get-east-asian-width/-/get-east-asian-width-1.7.0.tgz";
     hash = "sha512-XjH1AECxf0giL2V1aU8vKyRR2ppRUb5c0EvT7zuJTokQ74bNo52zOtghqdWIqrhUD79fo3x0WfKZdOqxF6LG1Q==";
   };
-  "is-unsafe@2.0.3" = fetchurl {
-    url = "https://registry.npmjs.org/is-unsafe/-/is-unsafe-2.0.3.tgz";
-    hash = "sha512-ZBllczCCO267vgdFb6Tq3pv+LhHaCiGMdr+ZsuL+OopruAg7S+3ZDs1vD0RPC0uSrkjzbraxaGjtX1YBxjPeFQ==";
+  "is-unsafe@2.0.4" = fetchurl {
+    url = "https://registry.npmjs.org/is-unsafe/-/is-unsafe-2.0.4.tgz";
+    hash = "sha512-H9vAIRrT2wGRwuNu3aj9L7RbsMfNT5tFa0UdnXs+hEedXa6Ai8WiXlqdeRsp6KMrH111S+NwyBlYEwDpSgXhlQ==";
   };
   "kwin-api@6.8.1" = fetchurl {
     url = "https://registry.npmjs.org/kwin-api/-/kwin-api-6.8.1.tgz";
