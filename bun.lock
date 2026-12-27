@@ -242,7 +242,7 @@
 
     "@nodable/entities": ["@nodable/entities@3.1.0", "", {}, "sha512-LsS/DjHr+uDM647Gru/cA8+J3a3HfhttwCKLyuoyN7yXTFCxKBtSgMQBvrW9yNPa2/zDRUNuGPaH5QUFoa4arQ=="],
 
-    "@nodable/flexible-xml-parser": ["@nodable/flexible-xml-parser@1.11.5", "", { "dependencies": { "@nodable/base-output-builder": "^2.0.1", "@nodable/compact-builder": "^2.0.1", "path-expression-matcher": "^1.6.2", "xml-naming": "^0.3.1" } }, "sha512-H/iEMQVBVdGA+ugLdzUozlqplE/rZ/Vd6SweEelNOe5ArUBkeCfNenx8phtrd54hUTAzZg+rqL5WCt/ILrseig=="],
+    "@nodable/flexible-xml-parser": ["@nodable/flexible-xml-parser@1.11.6", "", { "dependencies": { "@nodable/base-output-builder": "^2.0.1", "@nodable/compact-builder": "^2.0.1", "path-expression-matcher": "^1.6.2", "xml-naming": "^0.3.1" } }, "sha512-vvMDFtyS/m8cywEcVyvmlVQME5A/YNahKCzuYN/dtAqzPT/wsGyBVhs86YrePqX68xLcHL/snHVK1ul9W6iGgg=="],
 
     "@oh-my-pi/omp-stats": ["@oh-my-pi/omp-stats@19.8.4", "", { "dependencies": { "@oh-my-pi/pi-ai": "19.8.4", "@oh-my-pi/pi-catalog": "19.8.4", "@oh-my-pi/pi-utils": "19.8.4", "lucide-react": "^1.79.0", "react": "19.3.1", "react-dom": "19.3.1" }, "bin": { "omp-stats": "src/index.ts" } }, "sha512-h/M/Y4KU2i66VQUwg0+gtDbKMVV6VuBrsBvOZVKIpdsJr60Y3F2lFJa168s2wTj4bLHj2rBkJAB5iWy5XkmBng=="],
 

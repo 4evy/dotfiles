@@ -304,9 +304,9 @@
     url = "https://registry.npmjs.org/@nodable/entities/-/entities-3.1.0.tgz";
     hash = "sha512-LsS/DjHr+uDM647Gru/cA8+J3a3HfhttwCKLyuoyN7yXTFCxKBtSgMQBvrW9yNPa2/zDRUNuGPaH5QUFoa4arQ==";
   };
-  "@nodable/flexible-xml-parser@1.11.5" = fetchurl {
-    url = "https://registry.npmjs.org/@nodable/flexible-xml-parser/-/flexible-xml-parser-1.11.5.tgz";
-    hash = "sha512-H/iEMQVBVdGA+ugLdzUozlqplE/rZ/Vd6SweEelNOe5ArUBkeCfNenx8phtrd54hUTAzZg+rqL5WCt/ILrseig==";
+  "@nodable/flexible-xml-parser@1.11.6" = fetchurl {
+    url = "https://registry.npmjs.org/@nodable/flexible-xml-parser/-/flexible-xml-parser-1.11.6.tgz";
+    hash = "sha512-vvMDFtyS/m8cywEcVyvmlVQME5A/YNahKCzuYN/dtAqzPT/wsGyBVhs86YrePqX68xLcHL/snHVK1ul9W6iGgg==";
   };
   "@oh-my-pi/omp-stats@19.8.4" = fetchurl {
     url = "https://registry.npmjs.org/@oh-my-pi/omp-stats/-/omp-stats-19.8.4.tgz";
