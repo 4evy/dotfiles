@@ -92,7 +92,9 @@ modules:
 
   # Reconcile user Flatpaks at boot. Flatpak itself selects and maintains the
   # host's matching graphics-driver extensions with each runtime.
-  - type: default-flatpaks@v2
+  # The canonical type matches both BlueBuild's v2 and custom-source schemas.
+  # Use a custom version label; the digest-pinned source selects the real v2.
+  - type: default-flatpaks@v2-pinned
     source: ghcr.io/blue-build/modules/default-flatpaks:v2@sha256:8a567e7b9ab6baa1e1f690adf799feb08b24e3a51dd0c458d23eb2cfa18a1d17
     configurations:
       - scope: user
