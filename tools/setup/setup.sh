@@ -1,85 +1,87 @@
-#!/bin/sh
-# shellcheck shell=sh
-set -eu
+#!/usr/bin/env bash
+# shellcheck shell=bash
+set -euo pipefail
+
+die() {
+	printf 'apply: %s\n' "$*" >&2
+	exit 1
+}
+
+if [[ $OSTYPE == darwin* ]]; then
+	available=(homebrew uv nix host userland dotfiles)
+elif [[ -e /etc/NIXOS ]]; then
+	available=(host dotfiles)
+else
+	available=(homebrew nix userland host dotfiles)
+fi
+
+help() {
+	cat <<-EOF
+		Usage: just apply [--plan] [--upgrade] [--from STEP | --only STEP [STEP ...] ...]
+
+		--plan      Preview the steps without applying them
+		--upgrade   Update Homebrew and upgrade packages
+		--from      Start at STEP and run all following steps
+		--only      Run the named steps in activation order; repeat to add steps
+		-h, --help  Show this help
+
+		Steps on this platform: ${available[*]}
+	EOF
+}
+
+mode=run
+upgrade=0
+from=
+only=
+select_step() {
+	local option=$1 name=$2 step
+	for step in "${available[@]}"; do
+		[[ $step != "$name" ]] || break
+	done
+	[[ $step == "$name" ]] || die "Unknown step: $name (choose from ${available[*]})"
+	if [[ $option == --from ]]; then
+		[[ -z $only ]] || die '--from and --only are mutually exclusive'
+		[[ -z $from ]] || die '--from may be given only once'
+		from=$name
+	else
+		[[ -z $from ]] || die '--from and --only are mutually exclusive'
+		only+=" $name "
+	fi
+}
+
+while (($#)); do
+	case $1 in
+		--plan) mode=plan ;;
+		--upgrade) upgrade=1 ;;
+		-h | --help)
+			help
+			exit 0
+			;;
+		--from | --only)
+			(($# >= 2)) || die "$1 requires a step"
+			select_step "$1" "$2"
+			shift
+			;;
+		--from=* | --only=*) select_step "${1%%=*}" "${1#*=}" ;;
+		-*) die "Unknown option: $1" ;;
+		*)
+			[[ -n $only ]] || die "Unexpected argument: $1"
+			select_step --only "$1"
+			;;
+	esac
+	shift
+done
+
+steps=()
+for name in "${available[@]}"; do
+	if [[ -n $from ]]; then
+		[[ $name == "$from" ]] || continue
+		from=
+	fi
+	if [[ -z $only || $only == *" $name "* ]]; then
+		steps+=("$name")
+	fi
+done
 
 script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-repo_dir=$(CDPATH='' cd -- "$script_dir/../.." && pwd)
-
-# TypeScript setup uses the real Effect runtime, even on a fresh checkout
-# Probe imports and pinned versions without running any setup program
-run_setup() {
-	bun=$1
-	shift
-	if ! "$bun" --no-install --cwd "$repo_dir" - <<-'JS' >/dev/null 2>&1
-		import manifest from "./package.json";
-		import "effect";
-		import "@effect/platform-bun";
-		for (const name of Object.keys(manifest.dependencies))
-			require.resolve(name.startsWith("@dotfiles/") ? `${name}/package.json` : name);
-		for (const name of ["effect", "@effect/platform-bun"]) {
-			if (require(`${name}/package.json`).version !== manifest.dependencies[name])
-				process.exit(1);
-		}
-	JS
-	then
-		"$bun" install --cwd "$repo_dir" --frozen-lockfile
-	fi
-	"$bun" "$script_dir/setup.ts" "$@"
-}
-if bun=$(command -v bun 2>/dev/null); then
-	run_setup "$bun" "$@"
-	exit "$?"
-fi
-
-case "$(uname -sm)" in
-	'Darwin arm64') platform=aarch64-darwin ;;
-	'Linux x86_64') platform=x86_64-linux ;;
-	*)
-		echo 'Setup requires Apple Silicon macOS or x86_64 Linux' >&2
-		exit 1
-		;;
-esac
-
-version=
-while read -r tool pin; do
-	if [ "$tool" = bun ]; then
-		version=$pin
-		break
-	fi
-done <"$repo_dir/.tool-versions"
-
-archive=
-tab=$(printf '\t')
-while IFS="$tab" read -r system name checksum; do
-	if [ "$system" = "$platform" ]; then
-		archive=$name
-		expected=$checksum
-		break
-	fi
-done <"$repo_dir/data/nix/bun-assets.tsv"
-if [ -z "$version" ] || [ -z "$archive" ]; then
-	echo 'Missing Bun bootstrap pin' >&2
-	exit 1
-fi
-
-temporary=$(mktemp -d)
-trap 'rm -rf "$temporary"' 0
-trap 'exit 130' INT
-trap 'exit 143' TERM
-readonly download_retries=3
-readonly download_retry_delay_seconds=1
-curl -fsSL --retry "$download_retries" --retry-delay "$download_retry_delay_seconds" \
-	"https://github.com/oven-sh/bun/releases/download/bun-v$version/$archive.zip" \
-	-o "$temporary/bun.zip"
-if ! {
-	if command -v sha256sum >/dev/null 2>&1; then
-		printf '%s  %s\n' "$expected" "$temporary/bun.zip" | sha256sum -c -
-	else
-		printf '%s  %s\n' "$expected" "$temporary/bun.zip" | shasum -a 256 -c -
-	fi
-} >/dev/null; then
-	echo 'Bun bootstrap checksum mismatch' >&2
-	exit 1
-fi
-unzip -q "$temporary/bun.zip" -d "$temporary"
-run_setup "$temporary/$archive/bun" "$@"
+exec "$BASH" "$script_dir/workstation.sh" "$mode" "$upgrade" "${steps[@]}"

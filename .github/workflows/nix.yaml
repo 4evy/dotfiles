@@ -42,10 +42,8 @@ jobs:
         with:
           cache-scope: flake-checks
 
-      - name: Check Generated Bun Dependencies
-        run: >-
-          nix shell .#deadnix .#nixfmt
-          --command just bun nix check
+      - name: Build Activation and Tiling Packages
+        run: nix build --no-link .#dotfiles-applications .#dotfiles-homebrew .#hyper-window-tiling-kde
 
       - name: Check Flake and Repository
         run: just nix ci check

@@ -122,10 +122,8 @@ const updateBunLocks = Effect.fn(function* (changed: Set<string>) {
     yield* refreshStagedLock(runtime, inputs, "bun.lock", (cwd) =>
       execute(bunLock, cwd),
     );
-  if (changed.has("bun.lock") || rootManifests.some((path) => changed.has(path))) {
+  if (changed.has("bun.lock") || rootManifests.some((path) => changed.has(path)))
     yield* execute(bunLock);
-    yield* execute(["bash", "tools/bun/generate-nix.sh"]);
-  }
   if (inputs.some((name) => changed.has(join(renovate, name))))
     yield* execute(bunLock, join(root, renovate));
 });

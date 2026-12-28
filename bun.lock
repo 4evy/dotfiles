@@ -55,14 +55,6 @@
         "effect": "4.2.1",
       },
     },
-    "nix/lib/bun/repo-tools": {
-      "name": "@dotfiles/repo-tools",
-      "dependencies": {
-        "@dotfiles/core": "workspace:*",
-        "@optique/core": "1.4.0",
-        "effect": "4.2.1",
-      },
-    },
     "tools/tiling": {
       "name": "@dotfiles/tiling",
       "version": "1.0.0",
@@ -123,8 +115,6 @@
     "@dotfiles/core": ["@dotfiles/core@workspace:lib/typescript"],
 
     "@dotfiles/home": ["@dotfiles/home@workspace:home"],
-
-    "@dotfiles/repo-tools": ["@dotfiles/repo-tools@workspace:nix/lib/bun/repo-tools"],
 
     "@dotfiles/runtime": ["@dotfiles/runtime@workspace:home/files/.local/lib"],
 

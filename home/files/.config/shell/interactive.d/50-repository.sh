@@ -54,7 +54,7 @@ brewcheck() {
 }
 
 brewup() {
-	_dotfiles_brew_bundle install --jobs auto --force-cleanup "$@"
+	_dotfiles_brew_bundle install --force-cleanup "$@"
 }
 
 # C1 / repository maintenance

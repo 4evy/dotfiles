@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
 set -euo pipefail
+
+if (($#)); then
+	printf 'Usage: %s\n' "$0" >&2
+	exit 2
+fi
 [[ $OSTYPE == linux* ]] || exit 0
 
 desktop=$(dirname -- "$0")/../workstation/assets/linux/desktop.gjs
@@ -22,9 +27,15 @@ if [[ ${XDG_CURRENT_DESKTOP-} == *KDE* ]]; then
 	if command -v kwriteconfig6 >/dev/null; then
 		kwriteconfig6 --file kwinrc --group Plugins --key hyper-window-tilingEnabled --type bool true
 	fi
-	qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.start >/dev/null 2>&1 || :
+	for qdbus in qdbus6 qdbus-qt6 qdbus; do
+		if command -v "$qdbus" >/dev/null; then
+			"$qdbus" org.kde.KWin /Scripting org.kde.kwin.Scripting.start >/dev/null 2>&1 || :
+			break
+		fi
+	done
 fi
 
+[[ -d $HOME/.var/app ]] || exit 0
 shopt -s nullglob dotglob
 fragments=("${XDG_CONFIG_HOME:-$HOME/.config}/fontconfig/conf.d/"*.conf)
 ((${#fragments[@]})) || exit 0

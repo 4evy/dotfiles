@@ -6,16 +6,11 @@
   "exports": {
     "./data/*": "./data/*.json"
   },
-  "bin": {
-    "dotfiles-applications": "tools/setup/applications.ts",
-    "dotfiles-homebrew": "tools/setup/homebrew.ts"
-  },
   "workspaces": {
     "packages": [
       "home",
       "home/files/.local/lib",
       "lib/typescript",
-      "nix/lib/bun/repo-tools",
       "tools/tiling"
     ],
     "catalog": {

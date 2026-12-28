@@ -6,8 +6,8 @@
   ...
 }:
 let
-  inherit (pkgs) dotfiles-typescript-tools formats stdenv;
-  homebrewHelper = lib.meta.getExe' dotfiles-typescript-tools "dotfiles-homebrew";
+  inherit (pkgs) formats stdenv;
+  homebrewHelper = lib.meta.getExe pkgs.dotfiles-homebrew;
   codesignHelper = lib.meta.getExe pkgs.dotfiles-codesign;
   plutil = lib.meta.getExe' pkgs.re-plistbuddy "plutil";
   lsregister = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister";

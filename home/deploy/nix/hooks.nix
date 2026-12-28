@@ -133,7 +133,7 @@ let
     "rustdesk.sh" = {
       runtimeInputs = [ pkgs.coreutils ];
       text = ''
-        bun "$HJEM_WORKING_TREE/tools/setup/applications.ts" rustdesk
+        ${lib.meta.getExe pkgs.dotfiles-applications} rustdesk
         if [ "$(uname -s)" = Darwin ]; then
           domain="gui/$(id -u)"
           if ! /bin/launchctl print "$domain/com.carriez.RustDesk" >/dev/null 2>&1; then

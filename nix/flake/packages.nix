@@ -31,8 +31,9 @@
         inherit (pkgs)
           bun
           bun2nix
+          dotfiles-applications
+          dotfiles-homebrew
           dotfiles-workstation
-          dotfiles-typescript-tools
           discord-phoenix-sunbird
           equicord-settings
           sunbird-plugins

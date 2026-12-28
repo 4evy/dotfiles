@@ -6,11 +6,11 @@
 let
   inherit (lib.attrsets) attrValues;
   inherit (pkgs)
-    dotfiles-typescript-tools
+    dotfiles-applications
     nerd-fonts
     rustdesk-flutter
     ;
-  applicationsHelper = lib.meta.getExe' dotfiles-typescript-tools "dotfiles-applications";
+  applicationsHelper = lib.meta.getExe dotfiles-applications;
   # Import the rootfs once so shared policy files remain in one store tree
   rootfs = lib.sources.cleanSourceWith {
     src = ../../spectrum/files/system;

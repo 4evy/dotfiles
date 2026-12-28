@@ -15,16 +15,8 @@
     "home/files/.omp/agent/extensions/**/*.ts",
     "home/files/.local/lib/{helium,just,mitos,solaar}/*.ts"
   ],
-  "workspaces": {
-    "settings": {
-      // This workspace supplies dependencies for the root bin entrypoints
-      "nix/lib/bun/repo-tools": {
-        "ignoreDependencies": ["@dotfiles/core"]
-      }
-    }
-  },
   // Shell entrypoints use these outside the TypeScript import graph
-  // tools/setup/setup.sh imports platform-bun and tsrs.sh launches tsrs
+  // tools/setup/workstation.sh imports platform-bun and tsrs.sh launches tsrs
   "ignoreDependencies": ["@effect/platform-bun", "tsrs"],
   "ignoreBinaries": ["just"],
   "ignorePatterns": [

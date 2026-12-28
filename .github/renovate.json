@@ -272,7 +272,6 @@
     "fileFilters": [
       ".tack/pins.lock.json",
       ".tack/pins.toml",
-      "bun.nix",
       "**/bun.lock",
       "**/package.json",
       ".github/renovate/patches/**",

@@ -1,57 +1,64 @@
 {
   lib,
+  stdenvNoCC,
+  bun,
   bun2nix,
-  hostPlatform,
-  workspace,
+  dotfilesPackageUpdaters,
 }:
 let
   root = ../../..;
-  rootManifest = ../../../package.json;
-  workspaces = (lib.trivial.importJSON rootManifest).workspaces.packages;
-  workspaceManifests = lib.fileset.unions (
-    lib.lists.map (workspace: root + "/${workspace}/package.json") workspaces
-  );
+  workspaces = (lib.trivial.importJSON ../../../package.json).workspaces.packages;
+  manifests = lib.lists.map (path: root + "/${path}/package.json") workspaces;
 in
-{
-  bunDeps = bun2nix.fetchBunDeps {
-    bunNix =
-      { callPackage, fetchurl }:
-      let
-        packages = callPackage ../../../bun.nix { inherit fetchurl; };
-        keys = import ./locked-packages.nix { inherit lib hostPlatform workspace; };
-      in
-      lib.attrsets.getAttrs keys packages;
-  };
-
-  bunInstallFlags = [
-    "--frozen-lockfile"
-    "--offline"
-    "--production"
-    "--filter=${workspace}"
-    "--linker=hoisted"
-    "--backend=copyfile"
+lib.customisation.extendMkDerivation {
+  constructDrv = stdenvNoCC.mkDerivation;
+  excludeDrvArgNames = [
+    "workspace"
+    "files"
   ];
-
-  /**
-    Assemble a Bun build's source from its own inputs and the workspace manifests
-
-    # Type
-    `mkSource :: [FileSet | Path] -> SourceLike`
-
-    # Examples
-    `mkSource [ ./src ]` includes `./src`, the workspace manifests, and `bun.lock`
-  */
-  mkSource =
-    files:
-    lib.fileset.toSource {
-      inherit root;
-      fileset = lib.fileset.unions (
-        [
-          workspaceManifests
-          rootManifest
-          ../../../bun.lock
-        ]
-        ++ files
-      );
+  extendDrvArgs =
+    _:
+    {
+      workspace,
+      files,
+      nativeBuildInputs ? [ ],
+      passthru ? { },
+      ...
+    }:
+    {
+      src = lib.fileset.toSource {
+        inherit root;
+        fileset = lib.fileset.unions (
+          [
+            ../../../package.json
+            ../../../bun.lock
+          ]
+          ++ manifests
+          ++ files
+        );
+      };
+      bunDeps = bun2nix.fetchBunDeps {
+        bunNix = import ./locked-packages.nix {
+          inherit lib workspace;
+          inherit (stdenvNoCC) hostPlatform;
+        };
+      };
+      bunInstallFlags = [
+        "--frozen-lockfile"
+        "--offline"
+        "--production"
+        "--filter=${workspace}"
+        "--linker=hoisted"
+        "--backend=copyfile"
+      ];
+      strictDeps = true;
+      nativeBuildInputs = [
+        bun
+        bun2nix.hook
+      ]
+      ++ nativeBuildInputs;
+      passthru = passthru // {
+        updateScript = dotfilesPackageUpdaters.localWorkspace;
+      };
     };
 }

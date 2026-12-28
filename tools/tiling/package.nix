@@ -1,143 +1,80 @@
 {
-  stdenvNoCC,
   lib,
-  bun,
-  bun2nix,
   glib,
-  dotfilesPackageUpdaters,
+  mkDotfilesBunPackage,
 }:
 let
-  inherit (bun2nix) hook;
-  packageRoot = ./.;
-  packageMetadata = lib.trivial.importJSON (packageRoot + /package.json);
-  gnomeMetadata = lib.trivial.importJSON (packageRoot + /gnome/metadata.json);
-  kdeMetadata = lib.trivial.importJSON (packageRoot + /kde/metadata.json);
-  inherit (packageMetadata) version;
-  extensionUuid = gnomeMetadata.uuid;
-  pluginId = kdeMetadata.KPlugin.Id;
-
-  workspace = import ../../nix/lib/bun/workspace.nix {
-    inherit lib bun2nix;
-    inherit (stdenvNoCC) hostPlatform;
-    workspace = packageMetadata.name;
-  };
-  src = workspace.mkSource [
-    ./bindings.json
-    ./gnome/metadata.json
-    ./kde/metadata.json
-    ./presets.json
-    ./scripts
-    ./src
-    ./tsconfig.json
-  ];
+  package = lib.trivial.importJSON ./package.json;
+  extensionUuid = (lib.trivial.importJSON ./gnome/metadata.json).uuid;
+  pluginId = (lib.trivial.importJSON ./kde/metadata.json).KPlugin.Id;
 
   /**
-    Generate a build phase for a named tiling workspace script
+    Bundle a tiling extension for `desktop` with its metadata and install path
 
     # Type
-    `buildPhaseFor :: String -> String`
+    `extension :: String -> AttrSet -> Derivation`
 
     # Examples
-    `buildPhaseFor "build:kde"` returns a phase that runs
-    `bun run --cwd tools/tiling build:kde` between the build hooks
+    `extension "gnome" { pname = "tiling"; directory = "gnome"; passthru = { }; description = "Tiling"; }`
+    returns the GNOME build installed under `$out/share/gnome`
   */
-  buildPhaseFor = script: ''
-    runHook preBuild
-
-    bun run --cwd tools/tiling ${script}
-
-    runHook postBuild
-  '';
-
-  /**
-    Build a GNOME or KDE extension from the shared tiling workspace
-
-    # Type
-    `mkTilingExtension :: AttrSet -> Derivation`
-
-    # Examples
-    `(mkTilingExtension { pname = "my-tiling-extension"; }).version` returns
-    the version from the tiling workspace's `package.json`
-  */
-  mkTilingExtension = lib.customisation.extendMkDerivation {
-    # Both desktop extensions bundle JavaScript without a native compiler
-    constructDrv = stdenvNoCC.mkDerivation;
-    extendDrvArgs = _: args: {
-      inherit version src;
-      inherit (workspace) bunDeps bunInstallFlags;
-      strictDeps = true;
-
-      nativeBuildInputs =
-        lib.attrsets.attrValues {
-          inherit bun hook;
-        }
-        ++ (args.nativeBuildInputs or [ ]);
-      doCheck = false;
-      doInstallCheck = false;
-      passthru = (args.passthru or { }) // {
-        updateScript = dotfilesPackageUpdaters.localWorkspace;
-      };
-
+  extension =
+    desktop:
+    {
+      pname,
+      directory,
+      passthru,
+      description,
+    }:
+    mkDotfilesBunPackage {
+      inherit pname passthru;
+      inherit (package) version;
+      workspace = package.name;
+      files = [
+        ./bindings.json
+        ./gnome/metadata.json
+        ./kde/metadata.json
+        ./presets.json
+        ./scripts
+        ./src
+        ./tsconfig.json
+      ];
+      nativeBuildInputs = lib.lists.optional (desktop == "gnome") glib;
+      buildPhase = ''
+        runHook preBuild
+        bun run --cwd tools/tiling build:${desktop}
+        runHook postBuild
+      '';
+      installPhase = ''
+        runHook preInstall
+        cd tools/tiling
+        dest="$out/share/${directory}"
+        mkdir -p "$dest"
+        cp -R dist/${desktop}/. "$dest/"
+        install -m644 ${desktop}/metadata.json "$dest/"
+        ${lib.strings.optionalString (desktop == "gnome") ''glib-compile-schemas "$dest/schemas"''}
+        runHook postInstall
+      '';
       meta = {
+        inherit description;
         homepage = "https://github.com/4evy/dotfiles";
         license = lib.licenses.mit;
         maintainers = [ lib.maintainers._4evy ];
         platforms = lib.systems.doubles.linux;
-      }
-      // (args.meta or { });
+      };
     };
-  };
-
 in
 {
-  gnome = mkTilingExtension {
+  gnome = extension "gnome" {
     pname = "gnome-shell-extension-hyper-window-tiling";
-    nativeBuildInputs = lib.attrsets.attrValues { inherit glib; };
-
-    buildPhase = buildPhaseFor "build:gnome";
-
-    installPhase = ''
-      runHook preInstall
-      cd tools/tiling
-
-      extension_dir="$out/share/gnome-shell/extensions/${extensionUuid}"
-      install -d "$extension_dir" "$extension_dir/schemas"
-      install -m0644 gnome/metadata.json "$extension_dir/metadata.json"
-      install -m0644 dist/gnome/extension.js "$extension_dir/extension.js"
-      install -m0644 dist/gnome/schemas/*.xml "$extension_dir/schemas"
-      glib-compile-schemas "$extension_dir/schemas"
-
-      runHook postInstall
-    '';
-
+    directory = "gnome-shell/extensions/${extensionUuid}";
     passthru = { inherit extensionUuid; };
-
-    meta = {
-      description = "Hyper-key window tiling extension for GNOME Shell";
-    };
+    description = "Hyper-key window tiling extension for GNOME Shell";
   };
-
-  kde = mkTilingExtension {
+  kde = extension "kde" {
     pname = "kwin-script-hyper-window-tiling";
-
-    buildPhase = buildPhaseFor "build:kde";
-
-    installPhase = ''
-      runHook preInstall
-      cd tools/tiling
-
-      script_dir="$out/share/kwin/scripts/${pluginId}"
-      install -d "$script_dir/contents/code"
-      install -m0644 kde/metadata.json "$script_dir/metadata.json"
-      install -m0644 dist/kde/contents/code/main.js "$script_dir/contents/code/main.js"
-
-      runHook postInstall
-    '';
-
-    passthru.pluginId = pluginId;
-
-    meta = {
-      description = "Hyper-key window tiling script for KDE Plasma";
-    };
+    directory = "kwin/scripts/${pluginId}";
+    passthru = { inherit pluginId; };
+    description = "Hyper-key window tiling script for KDE Plasma";
   };
 }

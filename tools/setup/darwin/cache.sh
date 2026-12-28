@@ -2,6 +2,10 @@
 # shellcheck shell=bash
 set -euo pipefail
 
+if (($#)); then
+	printf 'Usage: %s\n' "$0" >&2
+	exit 2
+fi
 # Select realized outputs, never a package from a newer checkout
 nix=/run/current-system/sw/bin/nix
 cache=/var/db/dotfiles-darwin-cache

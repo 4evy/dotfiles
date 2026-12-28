@@ -96,6 +96,5 @@ package-lock.json linguist-generated
 pnpm-lock.yaml linguist-generated
 pnpm-lock.yml linguist-generated
 systems/hosts/**/hardware-configuration.nix linguist-generated
-tools/*/bun.nix linguist-generated
 home/theme/palette/palette.json linguist-generated
 secrets/*.yaml linguist-generated

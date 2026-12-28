@@ -2,6 +2,10 @@
 # shellcheck shell=bash
 set -euo pipefail
 
+if [[ $# != 1 || ($1 != pack && $1 != restore) ]]; then
+	printf 'Usage: %s pack|restore\n' "$0" >&2
+	exit 2
+fi
 # The derivation outputs include the package set, source pins and patch options
 tools=$(nix eval --raw .#lib.darwinBinaries --apply '
   tools: builtins.concatStringsSep "\n" (builtins.attrValues
@@ -29,7 +33,7 @@ download() {
 		--deny-self-hosted-runners
 }
 
-case ${1-} in
+case $1 in
 	pack)
 		printf 'name=%s\n' "$name" >>"$GITHUB_OUTPUT"
 		# Refresh retention without recompiling or claiming a new build
@@ -50,9 +54,5 @@ case ${1-} in
 		download
 		gzip -dc "$work/$name.gz" | sudo /run/current-system/sw/bin/nix-store --import >/dev/null
 		nix path-info "${paths[@]}"
-		;;
-	*)
-		echo "Usage: $0 pack|restore" >&2
-		exit 2
 		;;
 esac

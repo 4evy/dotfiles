@@ -6,7 +6,7 @@ import 'just/check/lint.just'
 
 set default-list
 
-# Check Bun workspaces and maintain their Nix dependency cache
+# Install and check Bun workspaces
 mod bun 'just/bun/bun.just'
 # Run repository validation and formatting checks
 mod check 'just/check/check.just'

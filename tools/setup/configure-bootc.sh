@@ -2,12 +2,16 @@
 # shellcheck shell=bash
 set -euo pipefail
 
+if [[ $# != 1 || $1 != /* ]]; then
+	printf 'Usage: %s ABSOLUTE_PROFILE_PATH\n' "$0" >&2
+	exit 2
+fi
 profile=$1
-farstep=$(nix build "$PWD#farstep-with-sky" --no-link --print-out-paths)
 nix_env=$(command -v nix-env) || {
 	echo 'Nix is missing nix-env' >&2
 	exit 1
 }
+farstep=$(nix build "$PWD#farstep-with-sky" --no-link --print-out-paths)
 sudo "$nix_env" --profile "$profile" --set "$farstep"
 sudo ln --symbolic --force --no-dereference "$profile/bin/farstep-desktop" /usr/local/bin/farstep-desktop
 

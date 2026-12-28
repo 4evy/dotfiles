@@ -12,9 +12,24 @@ let
   inherit (dotfilesPackageUpdaters) withInputs;
   inherit (hyper-window-tiling) gnome kde;
   aiPackages = inputs.ai.packages.${system};
+  setupPackages = callPackage ../../tools/setup/package.nix { };
 in
 {
   dotfilesPackageUpdaters = callPackage ../lib/update { };
+  /**
+    Build a workspace with its production dependency cache and source files
+
+    `workspace` selects a package by name, `files` adds its sources to the
+    workspace manifests. Other attributes pass through to `mkDerivation`
+
+    # Type
+    `mkDotfilesBunPackage :: AttrSet -> Derivation`
+
+    # Examples
+    `(mkDotfilesBunPackage { name = "tools"; workspace = "@dotfiles/tiling"; files = [ ]; }).name`
+    returns `"tools"`
+  */
+  mkDotfilesBunPackage = callPackage ../lib/bun/workspace.nix { };
   dotfiles-workstation = callPackage ../../tools/workstation/package.nix { };
   dotfiles-codesign = final.writeShellApplication {
     name = "dotfiles-codesign";
@@ -24,8 +39,7 @@ in
     text = builtins.readFile ../../systems/modules/darwin/codesign.sh;
   };
   dotfiles-permissions = callPackage ../../systems/modules/darwin/package.nix { };
-  # Use the managed Bun runtime rather than bypassing its upstream override
-  dotfiles-typescript-tools = callPackage ../../package.nix { };
+  inherit (setupPackages) dotfiles-applications dotfiles-homebrew;
   hyper-window-tiling = callPackage ../../tools/tiling/package.nix { };
   rex = callPackage ../../packages/rex/package.nix { };
   super-engineering = callPackage ../../packages/super-engineering/package.nix { };

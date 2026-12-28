@@ -3,12 +3,8 @@
 set +x
 set -euo pipefail
 
-# setup.ts passes ordered step names and a platform-specific bundle command
-mode=$1
-read -r -a steps <<<"$2"
-shift 2
-prefix=$DOTFILES_BREW_PREFIX
-brew=$prefix/bin/brew
+mode=${1-}
+export DOTFILES_HOMEBREW_UPGRADE=${2-}
 
 die() {
 	printf 'apply: %s\n' "$*" >&2
@@ -17,12 +13,37 @@ die() {
 log() { printf '\n==> %s\n' "$*"; }
 
 [[ $mode == plan || $mode == run ]] || die 'Use just apply to select a plan'
+shift 2
 ((EUID != 0)) || die 'Do not run as root; privileged tasks use sudo'
 case $OSTYPE in
-	darwin*) [[ $(uname -m) == arm64 ]] || die 'Use a native Apple Silicon terminal, not Rosetta' ;;
-	linux*) [[ -e /etc/NIXOS || -e /usr/bin/bootc ]] || die 'Linux activation supports only BlueBuild and NixOS' ;;
+	darwin*)
+		[[ $(uname -m) == arm64 ]] || die 'Use a native Apple Silicon terminal, not Rosetta'
+		prefix=/opt/homebrew
+		;;
+	linux*)
+		[[ -e /etc/NIXOS || -e /usr/bin/bootc ]] || die 'Linux activation supports only BlueBuild and NixOS'
+		prefix=/home/linuxbrew/.linuxbrew
+		;;
 	*) die "Unsupported platform: $OSTYPE" ;;
 esac
+brew=$prefix/bin/brew
+script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+cd -- "$script_dir/../.."
+
+brew_tools() {
+	/usr/bin/osascript -l JavaScript - "$PWD/data/homebrew/tools.json" "$prefix" <<-'JS'
+		ObjC.import("Foundation");
+		function run([file, prefix]) {
+			const source = $.NSString.stringWithContentsOfFileEncodingError(
+				file, $.NSUTF8StringEncoding, null,
+			);
+			return JSON.parse(ObjC.unwrap(source))
+				.filter((tool) => tool.bootstrap)
+				.map(({ formula, path }) => `${prefix}/opt/${formula}/${path}`)
+				.join(":");
+		}
+	JS
+}
 
 export UV_TOOL_BIN_DIR="$HOME/.local/bin"
 if [[ $OSTYPE == linux* && -e /etc/NIXOS ]]; then
@@ -35,23 +56,29 @@ else
 		paths=${XDG_STATE_HOME:-$HOME/.local/state}/hjem/standalone/current-profile/bin:$paths
 	else
 		host_action='Switch Darwin and reconcile macOS permissions'
-		if [[ -n $DOTFILES_BREW_TOOLS ]]; then
-			paths=$paths:$DOTFILES_BREW_TOOLS
+		if [[ $mode == run ]]; then
+			gnu_paths=$(brew_tools)
+			if [[ -n $gnu_paths ]]; then paths=$paths:$gnu_paths; fi
 		fi
 	fi
 	paths=$paths:$prefix/bin:$prefix/sbin:/nix/var/nix/profiles/default/bin:$HOME/.nix-profile/bin
 fi
-export PATH="$DOTFILES_BUN_DIR:$paths:${PATH-/usr/bin:/bin}"
+if [[ $mode == run ]] && bun=$(command -v bun); then
+	paths=${bun%/*}:$paths
+fi
+export PATH="$paths:${PATH-/usr/bin:/bin}"
 
 sudo_ready=false
 sudo_dir=
 keepalive=
+bun_dir=
 cleanup() {
 	if [[ -n $keepalive ]]; then
 		kill "$keepalive" 2>/dev/null || :
 		wait "$keepalive" 2>/dev/null || :
 	fi
 	if [[ -n $sudo_dir ]]; then rm -rf "$sudo_dir"; fi
+	if [[ -n $bun_dir ]]; then rm -rf "$bun_dir"; fi
 }
 trap cleanup EXIT
 trap 'exit 130' INT
@@ -81,7 +108,7 @@ read_password() {
 ensure_sudo() {
 	if $sudo_ready; then return; fi
 	command -v sudo >/dev/null || die 'Privileged tasks require sudo'
-	if [[ -z ${SUDO_ASKPASS-} ]] || ! sudo -n -k -v >/dev/null 2>&1; then
+	if ! sudo -n -k -v >/dev/null 2>&1; then
 		read_password
 		sudo_dir=$(mktemp -d)
 		SUDO_ASKPASS=$sudo_dir/askpass
@@ -116,14 +143,25 @@ ensure_sudo() {
 }
 
 install_homebrew() (
-	checksum=${HOMEBREW_INSTALLER_CHECKSUM#sha256:}
+	pin=$PWD/data/homebrew/installer.json
+	checksum=${HOMEBREW_INSTALLER_CHECKSUM-$(/usr/bin/plutil -extract sha256 raw -expect string "$pin")}
+	checksum=${checksum#sha256:}
 	[[ $checksum =~ ^[[:xdigit:]]{64}$ ]] || die 'Homebrew installer requires a valid SHA-256 checksum'
+	if [[ ${HOMEBREW_INSTALLER_URL+x} ]]; then
+		url=$HOMEBREW_INSTALLER_URL
+	else
+		revision=$(/usr/bin/plutil -extract revision raw -expect string "$pin")
+		url=https://raw.githubusercontent.com/Homebrew/install/$revision/install.sh
+	fi
 	temporary=$(mktemp -d)
 	trap 'rm -rf "$temporary"' EXIT
 	installer=$temporary/homebrew-install.sh
 	log 'Downloading the Homebrew installer'
-	curl -fsSL --retry 3 --retry-all-errors --retry-delay 1 -o "$installer" -- "$HOMEBREW_INSTALLER_URL"
-	printf '%s  %s\n' "$checksum" "$installer" | shasum -a 256 -c - >/dev/null || die 'Homebrew installer checksum mismatch'
+	curl -fsSL --retry 3 --retry-all-errors --retry-delay 1 -o "$installer" -- "$url"
+	(
+		cd -- "$temporary" &&
+			printf '%s  homebrew-install.sh\n' "$checksum" | shasum -a 256 -c -
+	) >/dev/null || die 'Homebrew installer checksum mismatch'
 	log "Installing Homebrew into $prefix"
 	NONINTERACTIVE=1 bash "$installer"
 )
@@ -170,17 +208,82 @@ configure_host() {
 	elif [[ -e /etc/NIXOS ]]; then
 		sudo nixos-rebuild switch --flake "$PWD#nixos"
 	else
-		tools/setup/configure-bootc.sh "$DOTFILES_FARSTEP_PROFILE"
+		tools/setup/configure-bootc.sh /nix/var/nix/profiles/dotfiles-farstep
 	fi
 }
 
 install_userland() {
 	if ! $darwin_activated; then
 		ensure_sudo
-		"$@" </dev/null
+		local bundle=("$BASH" "$script_dir/homebrew.sh" bundle --prefix "$prefix")
+		if [[ $DOTFILES_HOMEBREW_UPGRADE == 1 ]]; then bundle+=(--upgrade); fi
+		if [[ $OSTYPE == darwin* ]]; then
+			# Only launchctl and sudo run as root; the checkout stays unprivileged
+			sudo --preserve-env=DOTFILES_SUDO_PASSWORD,SUDO_ASKPASS \
+				/bin/launchctl asuser "$(id -u)" \
+				/usr/bin/sudo --preserve-env=PATH,SUDO_ASKPASS,DOTFILES_SUDO_PASSWORD \
+				-H -u "$(id -un)" -- "${bundle[@]}" </dev/null
+		else
+			"${bundle[@]}" </dev/null
+		fi
 	fi
 	"$prefix/bin/rustup" toolchain install stable --profile default \
 		--component rustfmt --component clippy --component rust-analyzer --component rust-src
+}
+
+bootstrap_bun() {
+	local platform system name checksum asset_url archive='' expected='' url=''
+	case "$(uname -sm)" in
+		'Darwin arm64') platform=aarch64-darwin ;;
+		'Linux x86_64') platform=x86_64-linux ;;
+		*) die 'Bun bootstrap requires Apple Silicon macOS or x86_64 Linux' ;;
+	esac
+
+	while IFS=$'\t' read -r system name checksum asset_url; do
+		if [[ $system == "$platform" ]]; then
+			archive=$name
+			expected=$checksum
+			url=$asset_url
+			break
+		fi
+	done <data/nix/bun-assets.tsv
+	[[ -n $archive && -n $expected && -n $url ]] || die 'Missing Bun bootstrap pin'
+
+	bun_dir=$(mktemp -d)
+	curl -fsSL --retry 3 --retry-delay 1 -H 'Accept: application/octet-stream' \
+		"$url" -o "$bun_dir/bun.zip"
+	if ! (
+		cd -- "$bun_dir" || exit
+		if command -v sha256sum >/dev/null 2>&1; then
+			printf '%s  bun.zip\n' "$expected" | sha256sum -c -
+		else
+			printf '%s  bun.zip\n' "$expected" | shasum -a 256 -c -
+		fi
+	) >/dev/null; then
+		die 'Bun bootstrap checksum mismatch'
+	fi
+	unzip -q "$bun_dir/bun.zip" -d "$bun_dir"
+	export PATH="$bun_dir/$archive:$PATH"
+}
+
+apply_dotfiles() {
+	if ! command -v bun >/dev/null; then bootstrap_bun; fi
+	# Hjem and its hooks still use the workspace's pinned runtime dependencies
+	if ! bun --no-install - <<-'JS' >/dev/null 2>&1
+		import manifest from "./package.json";
+		import "effect";
+		import "@effect/platform-bun";
+		for (const name of Object.keys(manifest.dependencies))
+			require.resolve(name.startsWith("@dotfiles/") ? `${name}/package.json` : name);
+		for (const name of ["effect", "@effect/platform-bun"]) {
+			if (require(`${name}/package.json`).version !== manifest.dependencies[name])
+				process.exit(1);
+		}
+	JS
+	then
+		bun install --frozen-lockfile
+	fi
+	just hjem _files
 }
 
 step() {
@@ -194,7 +297,7 @@ step() {
 	fi
 }
 
-for name in "${steps[@]}"; do
+for name; do
 	case $name in
 		homebrew) step 'Prepare Homebrew' homebrew ;;
 		uv)
@@ -204,8 +307,8 @@ for name in "${steps[@]}"; do
 			;;
 		nix) step 'Prepare Nix' install_nix ;;
 		host) step "$host_action" configure_host ;;
-		userland) step 'Install Homebrew tools and Rust' install_userland "$@" ;;
-		dotfiles) step 'Apply Hjem dotfiles' just hjem _files ;;
+		userland) step 'Install Homebrew tools and Rust' install_userland ;;
+		dotfiles) step 'Apply Hjem dotfiles' apply_dotfiles ;;
 		*) die "Unknown step: $name" ;;
 	esac
 done
