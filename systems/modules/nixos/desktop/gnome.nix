@@ -39,8 +39,9 @@ in
       environment.systemPackages = attrValues {
         inherit copyousExtension;
         inherit toshyWindowContextExtension;
+        # Sphinx needs Python 3.13; Python 3.14 changes the worker start method
+        apostrophe = pkgs.apostrophe.override { python312Packages = pkgs.python313Packages; };
         inherit (pkgs)
-          apostrophe # Markdown Editor
           decibels # Audio Player
           gnome-obfuscate # Censor Private Info
           loupe # Image Viewer
