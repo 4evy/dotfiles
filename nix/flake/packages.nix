@@ -132,11 +132,11 @@
                 ;
             }
             ++ lib.lists.optional isLinux pkgs.nh
-            ++ lib.lists.optionals isDarwin (
-              lib.attrsets.attrValues {
-                inherit (inputs.raycast.packages.${system}) raycast raycast-manager;
-              }
-            );
+            # Reuse unstable-small instead of importing it again in Raycast
+            ++ lib.lists.optionals isDarwin [
+              (pkgs.unstable.callPackage (inputs.raycast + "/nix/package.nix") { })
+              (pkgs.unstable.callPackage (inputs.raycast + "/nix/manager.nix") { })
+            ];
         };
       }
       // lib.attrsets.optionalAttrs isDarwin {

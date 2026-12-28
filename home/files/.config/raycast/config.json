@@ -23,7 +23,7 @@
     {
       "id": "c:r:applications::*::application::=::/Applications/Rex.app",
       "extension_id": "e:r:applications",
-      "alias": "terminal"
+      "alias": "ghostty"
     },
     {
       "id": "c:r:applications::*::application::=::/Applications/Helium.app",
