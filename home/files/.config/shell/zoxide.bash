@@ -42,6 +42,15 @@ if [[ -n "$_zoxide_bin" ]]; then
 		z() {
 			__zoxide_z "$@"
 		}
+
+		# Keep native cd options; ordinary directory names still query zoxide
+		function cd {
+			if [[ ${1:-} == -* ]]; then
+				builtin cd "$@" || return
+			else
+				__zoxide_z "$@"
+			fi
+		}
 	fi
 
 	if declare -F __zoxide_zi >/dev/null 2>&1; then

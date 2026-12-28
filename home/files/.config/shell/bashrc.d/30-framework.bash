@@ -38,8 +38,11 @@ plugins=(git)
 # Search generated completions first, then Homebrew's compatibility directory
 # through bash-completion's native lazy loader.
 _dotfiles_bash_completion_base="${XDG_DATA_HOME:-$HOME/.local/share}/bash-completion"
-# shellcheck disable=SC2034
-BASH_COMPLETION_USER_DIR="${BASH_COMPLETION_USER_DIR:-$_dotfiles_bash_completion_base}:$_dotfiles_bash_completion_base/homebrew"
+BASH_COMPLETION_USER_DIR="${BASH_COMPLETION_USER_DIR:-$_dotfiles_bash_completion_base}"
+case ":$BASH_COMPLETION_USER_DIR:" in
+	*":$_dotfiles_bash_completion_base/homebrew:"*) ;;
+	*) BASH_COMPLETION_USER_DIR+=":$_dotfiles_bash_completion_base/homebrew" ;;
+esac
 # Disable the eager compatibility scan; packages are loaded on demand above.
 # shellcheck disable=SC2034
 BASH_COMPLETION_COMPAT_DIR="/dev/null"

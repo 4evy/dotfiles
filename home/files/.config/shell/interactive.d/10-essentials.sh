@@ -66,20 +66,17 @@ unalias pfetch neofetch 2>/dev/null || true
 pfetch() {
 	local -r fallback_columns=120 logo_min_columns=100
 	local terminal_width="${COLUMNS:-$fallback_columns}"
-	local -a fetch_options=()
 
 	if ! command -v fastfetch >/dev/null 2>&1; then
 		command pfetch "$@"
 		return
 	fi
 
-	if [[ ! -t 1 ]]; then
-		fetch_options+=(--logo none)
-	elif [[ "$terminal_width" =~ ^[0-9]+$ ]] && ((terminal_width < logo_min_columns)); then
-		fetch_options+=(--logo none)
+	if [[ ! -t 1 ]] || { [[ "$terminal_width" =~ ^[0-9]+$ ]] && ((10#$terminal_width < logo_min_columns)); }; then
+		set -- --logo none "$@"
 	fi
 
-	command fastfetch "${fetch_options[@]}" "$@"
+	command fastfetch "$@"
 }
 
 neofetch() { pfetch "$@"; }

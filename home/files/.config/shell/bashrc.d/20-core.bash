@@ -22,22 +22,25 @@
 # Keep interactive pipelines, history, completion, and globbing predictable.
 set -o pipefail
 shopt -s \
-	array_expand_once \
-	autocd \
 	cdspell \
 	checkwinsize \
 	cmdhist \
-	dirspell \
 	extglob \
-	globasciiranges \
-	globskipdots \
-	globstar \
 	histappend \
 	histreedit \
 	histverify \
 	lithist \
-	no_empty_cmd_completion \
-	progcomp_alias
+	no_empty_cmd_completion
+
+# Bash enables the supported options even when older releases reject others
+shopt -s \
+	array_expand_once \
+	autocd \
+	dirspell \
+	globasciiranges \
+	globskipdots \
+	globstar \
+	progcomp_alias 2>/dev/null || true
 
 # 03 / startup helpers
 # Resolve real binaries before generated init scripts replace command names.

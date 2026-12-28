@@ -33,7 +33,7 @@ _dotfiles_zsh_local_dir="$HOME/.config/shell/zshrc.local.d"
 for _dotfiles_zsh_module in \
   "$_dotfiles_zsh_module_dir"/*.zsh(N) \
   "$_dotfiles_zsh_local_dir"/*.zsh(N); do
-  [[ -r "$_dotfiles_zsh_module" ]] || continue
+  [[ -f "$_dotfiles_zsh_module" && -r "$_dotfiles_zsh_module" ]] || continue
   source "$_dotfiles_zsh_module"
 done
 

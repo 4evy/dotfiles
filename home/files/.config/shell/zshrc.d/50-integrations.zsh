@@ -111,7 +111,7 @@ if [[ -t 0 && -t 1 && -n "$_atuin_bin" ]]; then
     emulate -L zsh
 
     local result_file __atuin_status
-    result_file="$(mktemp)" || return 1
+    result_file="$(mktemp "${TMPDIR:-/tmp}/atuin-result.XXXXXX")" || return 1
     # shellcheck disable=SC2153
     {
       ATUIN_SHELL=zsh \

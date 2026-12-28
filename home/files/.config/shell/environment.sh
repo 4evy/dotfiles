@@ -146,7 +146,7 @@ if [[ ! -e /etc/NIXOS ]]; then
 	fi
 	if [[ -n "${HOMEBREW_PREFIX:-}" ]]; then
 		# Hjem pre-renders the shared Homebrew inventory, never parse at startup
-		if [[ "$_dotfiles_os" == Darwin ]]; then
+		if [[ "$_dotfiles_os" == Darwin && -r "$HOME/.config/shell/homebrew-path.sh" ]]; then
 			# shellcheck source=/dev/null
 			source "$HOME/.config/shell/homebrew-path.sh"
 		fi
@@ -178,13 +178,11 @@ while [[ "$_dotfiles_path_remainder" == *:* ]]; do
 	_dotfiles_path_append_once "$_dotfiles_path_entry"
 done
 
-if [[ "$_dotfiles_os" == Darwin ]]; then
-	# Expose Homebrew binutils commands that macOS lacks without replacing Apple's
-	# linker and other native toolchain commands that appeared earlier in PATH.
-	if [[ -n "${HOMEBREW_PREFIX:-}" ]]; then
-		# shellcheck source=/dev/null
-		source "$HOME/.config/shell/homebrew-path-tail.sh"
-	fi
+# Expose missing binutils commands without replacing Apple's native toolchain
+if [[ "$_dotfiles_os" == Darwin && -n "${HOMEBREW_PREFIX:-}" &&
+	-r "$HOME/.config/shell/homebrew-path-tail.sh" ]]; then
+	# shellcheck source=/dev/null
+	source "$HOME/.config/shell/homebrew-path-tail.sh"
 fi
 
 PATH=$_dotfiles_new_path
@@ -256,10 +254,16 @@ export UV_PYTHON="${UV_PYTHON:-3.15}"
 export UV_PYTHON_PREFERENCE="${UV_PYTHON_PREFERENCE:-only-managed}"
 export RUMDL_CACHE_DIR="${RUMDL_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/rumdl}"
 export GLAMOUR_STYLE="${GLAMOUR_STYLE:-$HOME/.config/glamour/styles/catppuccin-custom-dark.json}"
-export FZF_DEFAULT_OPTS_FILE="${FZF_DEFAULT_OPTS_FILE:-$HOME/.config/fzf/catppuccin-custom-dark.opts}"
+if [[ -n "${FZF_DEFAULT_OPTS_FILE:-}" || -r "$HOME/.config/fzf/catppuccin-custom-dark.opts" ]]; then
+	export FZF_DEFAULT_OPTS_FILE="${FZF_DEFAULT_OPTS_FILE:-$HOME/.config/fzf/catppuccin-custom-dark.opts}"
+fi
 
 # Redirect project-local TypeScript CLI launchers through the managed compiler
 _dotfiles_compiler_preload="$HOME/.local/lib/typescript/compiler.mts"
+# Bun does not unquote preload paths in BUN_OPTIONS; use the Hjem store path
+if [[ -f $_dotfiles_compiler_preload && $_dotfiles_compiler_preload == *[[:space:]]* ]]; then
+	_dotfiles_compiler_preload=$(realpath -- "$_dotfiles_compiler_preload")
+fi
 if [[ -f "$_dotfiles_compiler_preload" ]]; then
 	case "${NODE_OPTIONS:-}" in
 		*"$_dotfiles_compiler_preload"*) ;;

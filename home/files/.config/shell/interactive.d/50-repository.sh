@@ -73,7 +73,7 @@ check() {
 
 if [[ $OSTYPE == darwin* ]]; then
 	micfix() {
-		sudo killall coreaudiod "$@"
+		sudo killall "$@" coreaudiod
 	}
 else
 	micfix() {

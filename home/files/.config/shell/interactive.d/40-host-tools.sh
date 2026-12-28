@@ -20,13 +20,12 @@
 # Reset focus reporting around Codex and optional debuggers
 
 cx() {
-	local cmd_status
+	local cmd_status=0
 
 	_dotfiles_disable_terminal_focus_reporting
 	command env -u NO_COLOR COLORTERM=truecolor codex \
 		--dangerously-bypass-approvals-and-sandbox \
-		-c 'tui.theme="catppuccin-custom-dark"' "$@"
-	cmd_status=$?
+		-c 'tui.theme="catppuccin-custom-dark"' "$@" || cmd_status=$?
 	_dotfiles_disable_terminal_focus_reporting
 
 	return "$cmd_status"

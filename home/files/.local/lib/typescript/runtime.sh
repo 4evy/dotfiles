@@ -3,6 +3,10 @@
 # node, bun, and bunx share these defaults, including in GUI-launched processes
 # In particular, bunx --bun runs compilers without invoking the node wrapper
 preload="@HOME@/.local/lib/typescript/compiler.mts"
+# Bun does not unquote preload paths in BUN_OPTIONS; use the Hjem store path
+case "$preload" in
+	*[[:space:]]*) preload=$(realpath -- "$preload") || exit ;;
+esac
 case "${NODE_OPTIONS:-}" in
 	*"$preload"*) ;;
 	*) export NODE_OPTIONS="--import=$preload${NODE_OPTIONS:+ $NODE_OPTIONS}" ;;

@@ -26,8 +26,8 @@
 #                                                     ⠸⣧⣤⣤⣤⣤⣤⣬⣤⣤⣤⣤⡼⠁
 
 # zoxide / Zsh integration
-# Record directory changes asynchronously, provide z/zi completion, and alias
-# `cd` only after the shell framework has loaded.
+# Record directory changes asynchronously and install z/zi/cd completion
+# after the shell framework has loaded
 
 _zoxide_bin="$(_dotfiles_command_path zoxide 2>/dev/null || true)"
 if [[ -n "$_zoxide_bin" ]]; then
@@ -60,6 +60,10 @@ if [[ -n "$_zoxide_bin" ]]; then
     setopt localoptions no_aliases
 
     [[ ${#words[@]} -eq $CURRENT ]] || return 0
+    if [[ ${words[1]} == cd && ${words[2]:-} == -* ]]; then
+      _cd
+      return
+    fi
 
     local pwd
     pwd="$(__zoxide_pwd 2>/dev/null || builtin pwd -L 2>/dev/null || print -r -- "$PWD")"
@@ -85,9 +89,16 @@ if [[ -n "$_zoxide_bin" ]]; then
   }
 
   if (( $+functions[compdef] )); then
-    compdef _dotfiles_zoxide_complete z zi
+    compdef _dotfiles_zoxide_complete cd z zi
   fi
 
-  alias cd="z"
+  unalias cd 2>/dev/null || true
+  function cd {
+    if [[ ${1:-} == -* || ( $# -eq 1 && ${1:-} =~ '^\+[0-9]+$' ) ]]; then
+      builtin cd "$@"
+    else
+      __zoxide_z "$@"
+    fi
+  }
 fi
 unset _zoxide_bin

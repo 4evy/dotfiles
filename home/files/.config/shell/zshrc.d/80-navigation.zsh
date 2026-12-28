@@ -21,7 +21,7 @@
 #                                                 ⠉⠉⠓⠒⠒⠒⠒⠋⠉⠁
 
 # C2 / zoxide
-# Load it after the framework so its `cd` alias wins.
+# Load it after the framework so its `cd` wrapper wins
 
 if [[ -r "$HOME/.config/shell/zoxide.zsh" ]]; then
   # shellcheck source=/dev/null

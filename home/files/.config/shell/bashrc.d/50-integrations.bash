@@ -42,10 +42,13 @@ if [[ -t 0 && -t 1 && -n "$_atuin_bin" ]]; then
 	fi
 	__atuin_search_cmd() (
 		local -a search_args=("$@")
-		local result_file status
+		local result_file cleanup status
 
-		result_file="$(mktemp)" || exit 1
-		trap 'rm -f -- "$result_file"' EXIT
+		result_file="$(mktemp "${TMPDIR:-/tmp}/atuin-result.XXXXXX")" || exit 1
+		# Bash 3.2 discards function locals before running the EXIT trap
+		printf -v cleanup 'rm -f -- %q' "$result_file"
+		# shellcheck disable=SC2064
+		trap "$cleanup" EXIT
 		ATUIN_SHELL=bash \
 			ATUIN_LOG=error \
 			ATUIN_QUERY=$READLINE_LINE \
