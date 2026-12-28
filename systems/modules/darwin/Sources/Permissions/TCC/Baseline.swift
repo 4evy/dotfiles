@@ -3,6 +3,7 @@ import Foundation
 import MachO
 import PrivateFiles
 import SQLite
+import System
 import TCCProtocol
 
 private let tccdBinaryPath = "/System/Library/PrivateFrameworks/TCC.framework/Support/tccd"
@@ -17,7 +18,8 @@ private let unsupportedEntryPoints: Set<UInt32> = [
   UInt32(LC_ROUTINES), UInt32(LC_ROUTINES_64), UInt32(LC_UNIXTHREAD), UInt32(LC_THREAD),
 ]
 
-private let textIdFineGrainedSchema = 1
+private let workerName = "dotfiles-tcc-worker"
+private let workerTimeout: Duration = .seconds(15)
 
 private func requireLayout(_ ok: Bool) throws {
   if !ok {
@@ -214,7 +216,7 @@ private func makeInitializerBundle() throws -> (image: [UInt8], ddl: String) {
 
 private func runWorker(root: String, argv: [String]) async throws {
   let result = try await runCommand(
-    argv, check: false, timeout: .seconds(15), workerDirectory: root)
+    argv, check: false, timeout: workerTimeout, workerDirectory: root)
   if !result.status.isSuccess {
     let detail = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
     throw PermissionsError("TCC baseline worker failed (\(result.status)): \(detail)")
@@ -225,13 +227,13 @@ private func resolveWorkerExecutable() -> String {
   if let explicit = ProcessInfo.processInfo.environment["DOTFILES_TCC_WORKER"], !explicit.isEmpty {
     return explicit
   }
-  let sibling = executableDirectory.appending(path: "dotfiles-tcc-worker").path
+  let sibling = executableDirectory.appending(path: workerName).path
   if FileManager.default.fileExists(atPath: sibling) {
     return sibling
   }
   return
     executableDirectory
-    .appendingPathComponent("../libexec/dotfiles-tcc-worker")
+    .appending(path: "../libexec/\(workerName)")
     .standardizedFileURL.path
 }
 
@@ -280,14 +282,11 @@ private func resolveCompositionParents(_ direct: [String: String]) throws -> [St
   for service in direct.keys {
     var chain: [String] = []
     var seen: Set<String> = [service]
-    var current = direct[service]
-    while let parent = current {
-      if seen.contains(parent) {
+    for parent in sequence(first: service, next: { direct[$0] }).dropFirst() {
+      guard seen.insert(parent).inserted else {
         throw PermissionsError("Cyclic TCC service composition detected at \(service)")
       }
-      seen.insert(parent)
       chain.append(parent)
-      current = direct[parent]
     }
     resolved[service] = chain
   }
@@ -347,13 +346,13 @@ func createBaseline(forWrite: Bool) async throws -> Baseline {
   let root = try createScratchDirectory()
   defer { try? FileManager.default.removeItem(atPath: root) }
 
-  let outputDir = (root as NSString).appendingPathComponent("out")
-  try FileManager.default.createDirectory(atPath: outputDir, withIntermediateDirectories: false)
-  _ = chmod(outputDir, scratchDirectoryMode)
+  let outputDir = FilePath(root).appending("out")
+  try FileManager.default.createDirectory(atPath: outputDir.string, withIntermediateDirectories: false)
+  _ = chmod(outputDir.string, scratchDirectoryMode)
 
-  let dbPath = (outputDir as NSString).appendingPathComponent("TCC.db")
-  let metadataPath = (outputDir as NSString).appendingPathComponent("metadata.json")
-  let bundlePath = (root as NSString).appendingPathComponent("tccd.bundle")
+  let dbPath = outputDir.appending("TCC.db").string
+  let metadataPath = outputDir.appending("metadata.json").string
+  let bundlePath = FilePath(root).appending("tccd.bundle").string
   try writePrivateFile(bundlePath, bytes: image)
 
   try await runWorker(
@@ -373,7 +372,7 @@ func createBaseline(forWrite: Bool) async throws -> Baseline {
     (version 1)
     (deny default)
     (allow file-read* (subpath "/System/Library") (subpath "/usr/lib") (subpath "\(root)"))
-    (allow file-write* (subpath "\(outputDir)"))
+    (allow file-write* (subpath "\(outputDir.string)"))
     (allow sysctl-read)
     """
   let worker = resolveWorkerExecutable()
@@ -417,7 +416,7 @@ private func checkExtraCatalogObject(
   baseline: Baseline
 ) throws {
   if object.type == .trigger
-    && (object.tableName.lowercased() == "access"
+    && (object.tableName.lowercased() == accessTableName
       || baseline.fineGrainedTables[object.tableName] != nil)
   {
     throw PermissionsError("\(filename): unexpected TCC trigger \(object.name)")
@@ -445,13 +444,10 @@ func compareSchema(_ db: Connection, baseline: Baseline) throws {
       "\(db.description): TCC schema \(actual.version) is newer than the installed tccd baseline \(baseline.version)"
     )
   }
-  var live: [String: ObjectDefinition] = [:]
-  for object in actual.catalog {
-    live[object.name] = object
-  }
+  var live = Dictionary(actual.catalog.lazy.map { ($0.name, $0) }, uniquingKeysWith: { _, last in last })
   for expected in baseline.catalog {
     guard
-      let object = live[expected.name],
+      let object = live.removeValue(forKey: expected.name),
       object.type == expected.type,
       object.tableName == expected.tableName,
       normalizeSQL(object.sql) == normalizeSQL(expected.sql)
@@ -460,7 +456,6 @@ func compareSchema(_ db: Connection, baseline: Baseline) throws {
         "\(db.description): \(expected.type) \(expected.name) differs from the fresh TCC schema"
       )
     }
-    live.removeValue(forKey: expected.name)
   }
   // This is a bootstrap comparison, not a full model of daemon startup DDL
   // Verify lazy fine-grained tables and reject triggers on managed tables

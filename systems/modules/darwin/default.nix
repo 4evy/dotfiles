@@ -16,7 +16,7 @@ in
     ../shared/nixcord.nix
     ./upstream.nix
     ./defaults.nix
-    ./arctis
+    ./input.nix
     ./keyboard
     ./applications.nix
     ./permissions

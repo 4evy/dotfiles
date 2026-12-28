@@ -1,22 +1,34 @@
+import Algorithms
 import Foundation
 import OrderedCollections
 import Security
+import SystemPackage
 
 import enum JSONPath.JSONValue
 
 struct Client {
-  var identifier: String
-  var type: Int
-  var requirement: Data?
-  var expression: String?
-  var bundleIdentifier: String?
+  // TCC's on-disk identity encoding
+  enum Kind: Int {
+    case bundleIdentifier = 0
+    case absolutePath = 1
+  }
+
+  struct SigningRequirement {
+    let data: Data
+    let expression: String
+  }
+
+  let identifier: String
+  let type: Kind
+  let bundleIdentifier: String?
+  var requirement: SigningRequirement?
   var grantPermissions: Bool
 }
 
 struct Clients {
   let applications: [Client]
+  let systemExecutables: [String: Client]
   let fullDiskAccess: [Client]
-  let arctis: Client?
   let keyboard: Client?
 }
 
@@ -34,6 +46,15 @@ private struct CaskInventory: Decodable {
 
   struct Artifact: Decodable {
     let app: [JSONValue]?
+
+    func application(in directory: FilePath) -> String? {
+      guard let app, let source = app.first?.stringValue,
+        let target = app.dropFirst().first?["target"]?.stringValue
+          ?? FilePath(source).lastComponent?.string,
+        target.hasSuffix(".app")
+      else { return nil }
+      return target.hasPrefix("/") ? target : directory.appending(target).string
+    }
   }
 
   let casks: [Cask]
@@ -45,29 +66,6 @@ private struct ResourceReceipt: Decodable {
   }
 
   let artifact: Artifact
-}
-
-private enum InputAgent: String {
-  case arctis = "arctis-volume-keys"
-  case keyboard = "dotfiles-keyboard"
-
-  func matches(_ path: String) -> Bool {
-    switch self {
-    case .arctis:
-      // The installed LaunchAgent may still refer to the standalone package
-      path.wholeMatch(
-        of:
-          #/\/nix\/store\/[0-9a-z]{32}-(?:arctis-volume-keys|dotfiles-darwin)\/bin\/arctis-volume-keys/#
-      ) != nil
-    case .keyboard:
-      path.wholeMatch(of: #/\/nix\/store\/[0-9a-z]{32}-dotfiles-darwin\/bin\/dotfiles-keyboard/#)
-        != nil
-    }
-  }
-}
-
-private func joinPath(_ base: String, _ component: String) -> String {
-  (base as NSString).appendingPathComponent(component)
 }
 
 private func readProgramArguments(_ plist: String) throws -> [String] {
@@ -122,8 +120,8 @@ private func identity(
     }
     writeStderr("Trusting unsigned executable by path: \(executable)")
     return Client(
-      identifier: executable, type: TCCClientTypes.absolutePath, requirement: nil,
-      expression: nil, bundleIdentifier: bundleIdentifier, grantPermissions: grantPermissions)
+      identifier: executable, type: .absolutePath, bundleIdentifier: bundleIdentifier,
+      requirement: nil, grantPermissions: grantPermissions)
   }
   try checkSecurity(status)
   guard let requirement else { throw PermissionsError("No designated requirement: \(path)") }
@@ -140,46 +138,30 @@ private func identity(
   }
   return Client(
     identifier: identifier,
-    type: bundleIdentifier == nil ? TCCClientTypes.absolutePath : TCCClientTypes.bundleIdentifier,
-    requirement: try requirementData(requirement),
-    expression: expression as String,
+    type: bundleIdentifier == nil ? .absolutePath : .bundleIdentifier,
     bundleIdentifier: bundleIdentifier,
+    requirement: .init(data: try requirementData(requirement), expression: expression as String),
     grantPermissions: grantPermissions
   )
 }
 
-private func inputClient(_ agent: InputAgent, home: String, environment: String) throws -> Client? {
-  let path: String
-  if let configured = ProcessInfo.processInfo.environment[environment] {
-    path = configured
-  } else {
-    let plist = joinPath(home, "Library/LaunchAgents/dev.4evy.\(agent.rawValue).plist")
-    if !FileManager.default.fileExists(atPath: plist) { return nil }
-    guard let executable = try readProgramArguments(plist).first(where: agent.matches) else {
-      throw PermissionsError("No \(agent.rawValue) path in \(plist)")
-    }
-    path = executable
-  }
-  guard agent.matches(path), try realPath(path) == path else {
-    throw PermissionsError("Expected the \(agent.rawValue) Nix store path")
-  }
+private func keyboardClient() throws -> Client? {
+  let path = "/Library/Application Support/dev.4evy.input/dotfiles-keyboard"
+  guard FileManager.default.fileExists(atPath: path) else { return nil }
+  let attributes = try Stat(FilePath(path), followTargetSymlink: false)
+  guard try realPath(path) == path, attributes.userID == UserID(0), attributes.linkCount == 1
+  else { throw PermissionsError("Expected a root-owned, single-link keyboard agent") }
   let client = try identity(path, bundle: false)
-  guard client.requirement != nil else {
-    throw PermissionsError("\(agent.rawValue) must be signed")
-  }
+  guard client.requirement != nil else { throw PermissionsError("Keyboard agent must be signed") }
   return client
 }
 
 private func homebrewCasks(
   expand: (String) -> String,
-  user: String,
+  account: LocalAccount,
   policy: PermissionsPolicy
 ) async throws -> (installed: CaskInventory, declared: Set<String>) {
-  let brew = [
-    "/usr/bin/sudo",
-    "-H",
-    "-u",
-    user,
+  let brew = account.sudo + [
     "/usr/bin/env",
     "HOMEBREW_NO_AUTO_UPDATE=1",
     policy.applications.homebrew.executable,
@@ -191,9 +173,7 @@ private func homebrewCasks(
       throw PermissionsError("Missing app manifest: \(manifest)")
     }
     let casks = try await runCommand(brew + ["bundle", "list", "--cask", "--file", manifest]).stdout
-    for token in casks.split(whereSeparator: { $0.isWhitespace }) {
-      declared.insert(String(token))
-    }
+    declared.formUnion(casks.split(whereSeparator: \.isWhitespace).lazy.map { String($0) })
   }
   let rawInventory = try await runCommand(brew + ["info", "--json=v2", "--cask", "--installed"])
     .output
@@ -201,36 +181,19 @@ private func homebrewCasks(
   return (installed, declared)
 }
 
-private func applicationArtifact(
-  _ app: [JSONValue],
-  appDirectory: String
-) -> String? {
-  guard let source = app.first?.stringValue else { return nil }
-  let target =
-    app.dropFirst().first?["target"]?.stringValue ?? (source as NSString).lastPathComponent
-  if !target.hasSuffix(".app") { return nil }
-  return target.hasPrefix("/") ? target : joinPath(appDirectory, target)
-}
-
 private func addHomebrewApplications(
   _ apps: inout [String: Bool],
   expand: (String) -> String,
-  user: String,
+  account: LocalAccount,
   policy: PermissionsPolicy
 ) async throws {
-  let (installed, declared) = try await homebrewCasks(expand: expand, user: user, policy: policy)
-  for cask in installed.casks {
-    if !declared.contains(cask.token) && !declared.contains(cask.fullToken) {
-      continue
-    }
-    for artifact in cask.artifacts {
-      if let target = applicationArtifact(
-        artifact.app ?? [],
-        appDirectory: policy.applications.homebrew.appDirectory
-      ) {
-        apps[target] = true
-      }
-    }
+  let (installed, declared) = try await homebrewCasks(expand: expand, account: account, policy: policy)
+  let directory = FilePath(policy.applications.homebrew.appDirectory)
+  let artifacts = installed.casks.lazy
+    .filter { declared.contains($0.token) || declared.contains($0.fullToken) }
+    .flatMap(\.artifacts)
+  for target in artifacts.compactMap({ $0.application(in: directory) }) {
+    apps[target] = true
   }
 }
 
@@ -265,32 +228,28 @@ private func farstepResources(
 
   var resources = OrderedSet(policy.sky.resources.map(expand))
   for root in packages {
-    capturePackages.append(root)
-    let sky = joinPath(root, policy.farstep.sky)
-    let receipt = joinPath(sky, policy.farstep.receipt)
-    if !FileManager.default.fileExists(atPath: receipt) { continue }
-    let data = try Data(contentsOf: URL(fileURLWithPath: receipt))
+    let sky = FilePath(root).appending(policy.farstep.sky)
+    let receipt = sky.appending(policy.farstep.receipt).string
+    guard FileManager.default.fileExists(atPath: receipt) else { continue }
+    let data = try Data(contentsOf: URL(filePath: receipt))
     let metadata = try JSONDecoder().decode(ResourceReceipt.self, from: data)
-    resources.append(joinPath(sky, metadata.artifact.resources))
+    resources.append(sky.appending(metadata.artifact.resources).string)
   }
 
-  for root in capturePackages {
-    apps[joinPath(root, policy.farstep.app)] = true
+  for root in chain(capturePackages, packages) {
+    apps[FilePath(root).appending(policy.farstep.app).string] = true
   }
   return resources
 }
 
-private func mergeIdentity(_ existing: inout Client, _ client: Client) throws {
+private func mergeIdentities(_ previous: Client, _ client: Client) throws -> Client {
+  var existing = previous
   existing.grantPermissions = existing.grantPermissions || client.grantPermissions
-  if let clientExpression = client.expression,
-    let existingExpression = existing.expression,
-    let clientRequirement = client.requirement,
-    existing.requirement != clientRequirement
-  {
-    let merged = "(\(existingExpression)) or (\(clientExpression))"
-    existing.expression = merged
-    existing.requirement = try compileRequirement(merged)
+  if let first = previous.requirement, let second = client.requirement, first.data != second.data {
+    let merged = "(\(first.expression)) or (\(second.expression))"
+    existing.requirement = .init(data: try compileRequirement(merged), expression: merged)
   }
+  return existing
 }
 
 private func bundleClients(_ apps: [String: Bool]) throws -> [Client] {
@@ -308,12 +267,8 @@ private func bundleClients(_ apps: [String: Bool]) throws -> [Client] {
         "Skipping app with unusable signing identity: \(path): \(error.localizedDescription)")
       continue
     }
-    if var existing = identifiers[client.identifier] {
-      try mergeIdentity(&existing, client)
-      identifiers[client.identifier] = existing
-    } else {
-      identifiers[client.identifier] = client
-    }
+    try identifiers.merge(
+      CollectionOfOne((client.identifier, client)), uniquingKeysWith: mergeIdentities)
   }
   return Array(identifiers.values)
 }
@@ -333,17 +288,32 @@ private func diskAccessClients(
   return try paths.map { try identity($0, bundle: false) }
 }
 
-func discoverClients(
-  home: String,
-  uid: String,
-  user: String,
-  policy: PermissionsPolicy
-) async throws -> Clients {
+private func systemExecutableClients(policy: PermissionsPolicy) throws -> [String: Client] {
+  var clients: [String: Client] = [:]
+  for name in policy.services.systemExecutables.values.joined() where clients[name] == nil {
+    // The policy names signed siblings of this package, not arbitrary binaries
+    guard name.wholeMatch(of: /[a-zA-Z0-9_-]+/) != nil else {
+      throw PermissionsError("Invalid system executable name: \(name)")
+    }
+    let path = executableDirectory.appending(path: name).path
+    guard try realPath(path) == path else {
+      throw PermissionsError("Expected the packaged \(name) executable")
+    }
+    let client = try identity(path, bundle: false)
+    guard client.requirement != nil else {
+      throw PermissionsError("\(name) must be signed")
+    }
+    clients[name] = client
+  }
+  return clients
+}
+
+func discoverClients(account: LocalAccount, policy: PermissionsPolicy) async throws -> Clients {
   let repo = defaultRepoDirectory()
   let expand: (String) -> String = { path in
     path
-      .replacingOccurrences(of: "{home}", with: home)
-      .replacingOccurrences(of: "{uid}", with: uid)
+      .replacingOccurrences(of: "{home}", with: account.home)
+      .replacingOccurrences(of: "{uid}", with: account.uid)
       .replacingOccurrences(of: "{repo}", with: repo)
   }
   var apps: [String: Bool] = [:]
@@ -353,17 +323,15 @@ func discoverClients(
   for path in policy.applications.bundles {
     apps[expand(path)] = true
   }
-  try await addHomebrewApplications(&apps, expand: expand, user: user, policy: policy)
+  try await addHomebrewApplications(&apps, expand: expand, account: account, policy: policy)
   let resources = try farstepResources(&apps, expand: expand, policy: policy)
-  for root in resources {
-    for name in policy.sky.apps {
-      apps[joinPath(root, name)] = true
-    }
+  for (root, name) in product(resources.lazy.map { FilePath($0) }, policy.sky.apps) {
+    apps[root.appending(name).string] = true
   }
   return Clients(
     applications: try bundleClients(apps),
+    systemExecutables: try systemExecutableClients(policy: policy),
     fullDiskAccess: try diskAccessClients(expand: expand, policy: policy),
-    arctis: try inputClient(.arctis, home: home, environment: "DOTFILES_ARCTIS_VOLUME_KEYS"),
-    keyboard: try inputClient(.keyboard, home: home, environment: "DOTFILES_KEYBOARD")
+    keyboard: try keyboardClient()
   )
 }

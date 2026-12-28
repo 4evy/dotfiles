@@ -1,9 +1,25 @@
+import Foundation
+
+package let notificationHelperName = "dotfiles-notifications"
+
+package enum NotificationAction: String, CaseIterable, Sendable {
+  case inspect
+  case synchronize
+  case apply
+  case verify
+}
+
 package struct NotificationRequest: Codable, Sendable {
   package let suite: String
   package let container: String
   package let identifiers: [String]
   package let grants: [NotificationGrant]
   package var baseline: String?
+
+  package var preferencesURL: URL {
+    URL(filePath: container, directoryHint: .isDirectory)
+      .appending(path: "Library/Preferences/\(suite).plist")
+  }
 
   package init(
     suite: String,

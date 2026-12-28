@@ -1,6 +1,7 @@
 import ArgumentParser
 import Foundation
 import HID
+import IOKit.hid
 
 private func report(_ message: String) {
   print("logitech-platform: \(message)")
@@ -37,72 +38,118 @@ private struct KeyboardError: Error, CustomStringConvertible {
   init(_ message: String) { description = message }
 }
 
+private enum Command {
+  case findMultiplatform
+  case info(UInt8)
+  case descriptor(UInt8, index: UInt8)
+  case setCurrentHost(UInt8, platform: UInt8)
+
+  var fields: (feature: UInt8, function: UInt8, first: UInt8, second: UInt8) {
+    switch self {
+    case .findMultiplatform: (0, 0, 0x45, 0x31)  // Root.GetFeature(0x4531)
+    case .info(let feature): (feature, 0, 0, 0)
+    case .descriptor(let feature, let index): (feature, 1, index, 0)
+    case .setCurrentHost(let feature, let platform): (feature, 3, 0xff, platform)
+    }
+  }
+}
+
+private struct PlatformInfo {
+  let writable: Bool
+  let descriptorCount: UInt8
+  let current: UInt8
+
+  init(_ payload: Span<UInt8>) {
+    writable = payload[0] & 0x02 != 0
+    descriptorCount = payload[2]
+    current = payload[6]
+  }
+}
+
+private struct PlatformDescriptor: CustomStringConvertible {
+  let id: UInt8
+  let flags: UInt16
+
+  init(_ payload: Span<UInt8>) {
+    id = payload[0]
+    flags = UInt16(bigEndian: payload.bytes.load(fromByteOffset: 2, as: UInt16.self))
+  }
+
+  func supports(_ os: HostOS) -> Bool { flags & os.mask != 0 }
+
+  var description: String {
+    let names = HostOS.allCases.lazy.filter(supports).map(\.rawValue).joined(separator: "/")
+    return "\(id):" + (names.isEmpty ? String(format: "0x%x", flags) : names)
+  }
+}
+
 private struct Keyboard {
   let device: HIDDevice
 
   // Only accept HID++ long replies matching the feature, function and software ID
-  func request(_ feature: UInt8, _ function: UInt8, _ a: UInt8 = 0, _ b: UInt8 = 0) throws
-    -> ArraySlice<UInt8>
+  private func request<T>(_ operation: Command, decode: @escaping (Span<UInt8>) throws -> T) throws
+    -> T
   {
-    let command = (function << 4) | 0x0b
+    let fields = operation.fields
+    let feature = fields.feature
+    let softwareID: UInt8 = 0x0b
+    let command = (fields.function << 4) | softwareID
     let size = 20
     let reportID: UInt8 = 0x11
-    let response: ArraySlice<UInt8>? = try device.request(until: .now() + .seconds(4)) {
+    let deviceID: UInt8 = 0xff
+    let errorFeature: UInt8 = 0xff
+    let response: T? = try device.request(until: .now() + .seconds(4)) {
       try device.write(size: size) { frame in
         frame[0] = reportID
-        frame[1] = 0xff
+        frame[1] = deviceID
         frame[2] = feature
         frame[3] = command
-        frame[4] = a
-        frame[5] = b
+        frame[4] = fields.first
+        frame[5] = fields.second
       }
     } matching: { reply in
-      guard reply.count == size, reply[0] == reportID, reply[1] == 0xff || reply[1] == 0
+      guard reply.count == size, reply[0] == reportID, reply[1] == deviceID || reply[1] == 0
       else { return nil }
-      if reply[2] == 0xff && reply[3] == feature && reply[4] == command {
+      if reply[2] == errorFeature && reply[3] == feature && reply[4] == command {
         throw KeyboardError(
           String(
             format: "HID++ feature request 0x%02x%02x failed with error 0x%02x", feature, command,
             reply[5]))
       }
       guard reply[2] == feature, reply[3] == command else { return nil }
-      return reply.withUnsafeBufferPointer { Array($0)[4...] }
+      return try decode(reply.extracting(4...))
     }
-    if let response { return response }
-    throw KeyboardError(
-      String(format: "timed out waiting for HID++ request 0x%02x%02x", feature, command))
+    guard let response else {
+      throw KeyboardError(
+        String(format: "timed out waiting for HID++ request 0x%02x%02x", feature, command))
+    }
+    return response
   }
 
   func configure(platform: UInt8?, os: HostOS?) throws {
-    let index = try request(0, 0, 0x45, 0x31).first!  // Root.GetFeature(MULTIPLATFORM)
-    guard index != 0 else { return report("MULTIPLATFORM feature is not available") }
-    let info = try request(index, 0)
-    guard info[4] & 0x02 != 0 else { return report("keyboard reports MULTIPLATFORM as read-only") }
-    let current = info[10]
-    var desired = platform
-    var descriptors: [String] = []
-    for i in 0..<info[6] {
-      let descriptor = try request(index, 1, i)
-      let flags = UInt16(descriptor[6]) << 8 | UInt16(descriptor[7])
-      let systems = HostOS.allCases.filter { flags & $0.mask != 0 }
-      if desired == nil, let os, systems.contains(os) { desired = descriptor[4] }
-      let names =
-        systems.isEmpty
-        ? String(format: "0x%x", flags) : systems.map(\.rawValue).joined(separator: "/")
-      descriptors.append("\(descriptor[4]):\(names)")
+    let feature = try request(.findMultiplatform) { $0[0] }
+    guard feature != 0 else { return report("MULTIPLATFORM feature is not available") }
+    let info = try request(.info(feature), decode: PlatformInfo.init)
+    guard info.writable else { return report("keyboard reports MULTIPLATFORM as read-only") }
+    let descriptors = try (0..<info.descriptorCount).map { index in
+      try request(.descriptor(feature, index: index), decode: PlatformDescriptor.init)
     }
+    let desired = platform ?? os.flatMap { os in descriptors.first { $0.supports(os) }?.id }
     guard let desired else {
       guard let os else { throw ValidationError("Either --platform or --os is required.") }
       throw KeyboardError("keyboard does not advertise an OS platform for \(os.rawValue)")
     }
-    report(
-      "current=\(current) desired=\(desired) descriptors=[\(descriptors.joined(separator: ", "))]")
-    guard current != desired else { return report("already configured") }
-    _ = try request(index, 3, 0xff, desired)  // Current host only
-    let updated = try request(index, 0)
-    guard updated[10] == desired else {
-      throw KeyboardError(
-        "MULTIPLATFORM write did not stick: " + updated.map { String(format: "%02x", $0) }.joined())
+    let summary = descriptors.lazy.map(\.description).joined(separator: ", ")
+    report("current=\(info.current) desired=\(desired) descriptors=[\(summary)]")
+    guard info.current != desired else { return report("already configured") }
+    try request(.setCurrentHost(feature, platform: desired)) { _ in () }
+    try request(.info(feature)) { payload in
+      guard PlatformInfo(payload).current == desired else {
+        let bytes = payload.withUnsafeBufferPointer { buffer in
+          buffer.lazy.map { String(format: "%02x", $0) }.joined()
+        }
+        throw KeyboardError("MULTIPLATFORM write did not stick: " + bytes)
+      }
     }
     report("updated current host platform")
   }
@@ -127,7 +174,7 @@ private struct Logitech: ParsableCommand {
   func run() throws {
     let devices = HIDInterface.matching(vendor: vendor, product: product, name: productName)
     // Prefer HID++, vendor, generic desktop and consumer interfaces, in order
-    let pages = [0xff43, 0xff0c, 0x0001, 0x000c]
+    let pages = [0xff43, 0xff0c, Int(kHIDPage_GenericDesktop), Int(kHIDPage_Consumer)]
     func rank(_ interface: HIDInterface) -> Int {
       pages.firstIndex(of: interface.usagePage) ?? pages.count
     }

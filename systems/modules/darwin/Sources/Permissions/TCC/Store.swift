@@ -21,15 +21,27 @@ struct StoredDecision {
   let exact: Access?
   let overlap: Bool
   let managed: Bool
+
+  var local: Access? { exact?.policyId == nil ? exact : nil }
+  var isBlocked: Bool { exact != nil || overlap || managed }
+
+  func matches(_ grant: Grant, policy: PermissionsPolicy) -> Bool {
+    !overlap && !managed && exact?.matches(grant, policy: policy) == true
+  }
 }
 
 struct FineGrainedDecision {
   let authValue: Int
   let authReason: Int
+
+  func matches(_ grant: Grant, policy: PermissionsPolicy) -> Bool {
+    authValue == grant.authValue && authReason == policy.authorization.reason
+  }
 }
 
-let accessTable = Table("access", database: "main")
-private let overrides = Table("managed_overrides", database: "main")
+let accessTable = Table(accessTableName, database: "main")
+private let overridesTableName = "managed_overrides"
+private let overrides = Table(overridesTableName, database: "main")
 private let service = SQLite.Expression<String>("service")
 private let client = SQLite.Expression<String>("client")
 private let clientType = SQLite.Expression<Int>("client_type")
@@ -63,7 +75,7 @@ func prepareLookup(
     authValue, authReason, authVersion, csreq, policyID, identifierType, identifier, codeIdentity,
     flags, modified)
   let decisions = policyOnly ? rows.filter(policyID != nil) : rows
-  let hasOverrides = try !db.schema.objectDefinitions(name: "managed_overrides", type: .table)
+  let hasOverrides = try !db.schema.objectDefinitions(name: overridesTableName, type: .table)
     .isEmpty
 
   func hasManagedOverride(_ key: GrantKey) throws -> Bool {
@@ -92,7 +104,7 @@ func prepareLookup(
         exact = try Access(
           authValue: row.get(authValue), authReason: row.get(authReason),
           authVersion: row.get(authVersion), csreq: row.get(csreq), policyId: row.get(policyID),
-          indirectObjectIdentifierType: row.get(identifierType), indirectObjectIdentifier: target,
+          indirectObjectIdentifierType: row.get(identifierType),
           indirectObjectCodeIdentity: row.get(codeIdentity), flags: row.get(flags),
           lastModified: row.get(modified))
       }
@@ -114,7 +126,7 @@ func prepareFineGrainedLookup(
     .filter(identifier == tccNoTarget)
   return { grant, value in
     let query = rows.filter(service == grant.service && category == value)
-      .filter(client == grant.client.identifier && clientType == grant.client.type)
+      .filter(client == grant.client.identifier && clientType == grant.client.type.rawValue)
     guard let row = try db.pluck(query) else { return nil }
     return try FineGrainedDecision(authValue: row.get(authValue), authReason: row.get(authReason))
   }
@@ -198,7 +210,7 @@ private func validateTableColumns(
   let columns = try db.prepareRowIterator(
     "SELECT name, \"notnull\", dflt_value FROM pragma_table_xinfo(?, 'main') WHERE hidden = 0",
     bindings: tableName)
-  var required = Set(expected.map { $0.expression.template })
+  var required = Set(expected.lazy.map { $0.expression.template })
   while let column = try columns.failableNext() {
     let name = try column.get(SQLite.Expression<String>("name"))
     let quoted = SQLite.Expression<Void>(name.lowercased()).template
@@ -209,14 +221,14 @@ private func validateTableColumns(
       throw PermissionsError("\(db): \(tableName).\(name) requires a value with no usable default")
     }
   }
-  if let missing = required.sorted().first {
+  if let missing = required.min() {
     throw PermissionsError("\(db): \(tableName).\(missing) is not a writable column")
   }
 }
 
 func validateWrites(_ db: Connection) throws {
   try validateTableColumns(
-    db, tableName: "access",
+    db, tableName: accessTableName,
     expected: [
       service, client, clientType, authValue, authReason, authVersion, csreq, policyID,
       identifierType, identifier, codeIdentity, flags, modified,
@@ -238,8 +250,8 @@ func insertAccess(
     accessTable.insert(
       service <- key.service, client <- key.client, clientType <- key.clientType,
       authValue <- grant.authValue, authReason <- policy.authorization.reason,
-      authVersion <- grant.authVersion, csreq <- grant.client.requirement, policyID <- nil,
-      identifierType <- targetType(grant), identifier <- key.target,
+      authVersion <- grant.authVersion, csreq <- grant.client.requirement?.data, policyID <- nil,
+      identifierType <- grant.targetType, identifier <- key.target,
       codeIdentity <- grant.target?.requirement, flags <- policy.authorization.flags,
       modified <- lastModified))
 }
@@ -251,7 +263,7 @@ func insertFineGrained(
     table.insert(
       service <- grant.service, category <- value,
       categoryType <- TCCIndirectObjectTypes.dataContainerOwnerIdentifier,
-      client <- grant.client.identifier, clientType <- grant.client.type,
+      client <- grant.client.identifier, clientType <- grant.client.type.rawValue,
       authValue <- grant.authValue, authReason <- policy.authorization.reason,
       identifier <- tccNoTarget))
 }

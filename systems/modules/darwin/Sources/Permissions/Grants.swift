@@ -1,18 +1,45 @@
 import Foundation
 import OrderedCollections
 
-struct GrantTarget {
+struct GrantTarget: Equatable {
   let identifier: String
-  let type: Int?
+  let type: Client.Kind
   let requirement: Data?
+
+  init(_ client: Client) {
+    identifier = client.identifier
+    type = client.type
+    requirement = client.requirement?.data
+  }
 }
 
-struct Grant {
+struct Grant: CustomStringConvertible {
   let service: String
   let client: Client
-  let target: GrantTarget?
+  var target: GrantTarget?
   let authValue: Int
   let authVersion: Int
+
+  var key: GrantKey {
+    GrantKey(
+      service: service, client: client.identifier, clientType: client.type.rawValue,
+      target: target?.identifier ?? tccNoTarget)
+  }
+
+  var targetType: Int { target?.type.rawValue ?? tccNoTargetType }
+
+  var description: String {
+    let name = service.trimmingPrefix(tccServicePrefix)
+    let identifier = key.target
+    let suffix = identifier == tccNoTarget ? "" : " → \(jsonString(identifier))"
+    return "\(name): \(jsonString(client.identifier))\(suffix)"
+  }
+
+  // The native primary key excludes signing requirements and target type
+  func agrees(with other: Grant) -> Bool {
+    authValue == other.authValue && authVersion == other.authVersion
+      && client.requirement?.data == other.client.requirement?.data && target == other.target
+  }
 }
 
 struct GrantPlan {
@@ -28,10 +55,17 @@ struct Access {
   let csreq: Data?
   let policyId: Int?
   let indirectObjectIdentifierType: Int?
-  let indirectObjectIdentifier: String
   let indirectObjectCodeIdentity: Data?
   let flags: Int?
   let lastModified: Int64
+
+  func matches(_ grant: Grant, policy: PermissionsPolicy) -> Bool {
+    authValue == grant.authValue && authVersion == grant.authVersion
+      && flags == policy.authorization.flags
+      && indirectObjectIdentifierType == grant.targetType
+      && csreq == grant.client.requirement?.data
+      && indirectObjectCodeIdentity == grant.target?.requirement
+  }
 }
 
 struct GrantKey: Hashable {
@@ -41,117 +75,46 @@ struct GrantKey: Hashable {
   let target: String
 }
 
-private func grantFor(
-  service: String,
-  client: Client,
-  target: GrantTarget? = nil,
-  policy: PermissionsPolicy
-) -> Grant {
-  let authValue: Int
-  let authVersion: Int
-  if let override = policy.authorization.serviceOverrides[service] {
-    authValue = override.value
-    authVersion = override.version
-  } else {
-    authValue = policy.authorization.value
-    authVersion = policy.authorization.version
-  }
-  return Grant(
-    service: "\(tccServicePrefix)\(service)",
-    client: client,
-    target: target,
-    authValue: authValue,
-    authVersion: authVersion
-  )
-}
-
-func grantKey(_ grant: Grant) -> GrantKey {
-  GrantKey(
-    service: grant.service,
-    client: grant.client.identifier,
-    clientType: grant.client.type,
-    target: grant.target?.identifier ?? tccNoTarget
-  )
-}
-
-func describeGrant(_ grant: Grant) -> String {
-  let key = grantKey(grant)
-  let shortService =
-    key.service.hasPrefix(tccServicePrefix)
-    ? String(key.service.dropFirst(tccServicePrefix.count))
-    : key.service
-  let suffix = key.target == tccNoTarget ? "" : " → \(jsonString(key.target))"
-  return "\(shortService): \(jsonString(key.client))\(suffix)"
-}
-
-func targetType(_ grant: Grant) -> Int? {
-  grant.target != nil ? grant.target!.type : tccNoTargetType
-}
-
-private final class PendingPlan {
+private struct PendingPlan {
   let path: String
+  let authorization: PermissionsPolicy.Authorization
   var grants: OrderedDictionary<GrantKey, Grant> = [:]
 
-  init(path: String) {
-    self.path = path
-  }
-}
-
-private func collectGrant(_ plan: PendingPlan, _ grant: Grant) throws {
-  let key = grantKey(grant)
-  if grant.target != nil && (key.target == tccNoTarget || key.target == tccAnyTarget) {
-    throw PermissionsError("Reserved TCC target: \(describeGrant(grant))")
-  }
-  // The native primary key excludes both signing requirements and target type
-  if let previous = plan.grants[key] {
-    if previous.authValue != grant.authValue
-      || previous.authVersion != grant.authVersion
-      || targetType(previous) != targetType(grant)
-      || previous.client.requirement != grant.client.requirement
-      || previous.target?.requirement != grant.target?.requirement
-    {
-      throw PermissionsError("Conflicting TCC plan for \(describeGrant(grant)) in \(plan.path)")
+  mutating func add(_ service: String, for client: Client, target: GrantTarget? = nil) throws {
+    let override = authorization.serviceOverrides[service]
+    let grant = Grant(
+      service: tccServicePrefix + service, client: client, target: target,
+      authValue: override?.value ?? authorization.value,
+      authVersion: override?.version ?? authorization.version)
+    let key = grant.key
+    if target != nil && (key.target == tccNoTarget || key.target == tccAnyTarget) {
+      throw PermissionsError("Reserved TCC target: \(grant)")
     }
-    return
+    guard let previous = grants[key] else {
+      grants[key] = grant
+      return
+    }
+    guard previous.agrees(with: grant) else {
+      throw PermissionsError("Conflicting TCC plan for \(grant) in \(path)")
+    }
   }
-  plan.grants[key] = grant
-}
 
-private func collectServices(
-  _ plan: PendingPlan,
-  subjects: [String: Client],
-  services: [String: [String]],
-  policy: PermissionsPolicy
-) throws {
-  for (service, identifiers) in services.sorted(by: { $0.key < $1.key }) {
-    for identifier in identifiers {
-      if let subject = subjects[identifier] {
-        try collectGrant(plan, grantFor(service: service, client: subject, policy: policy))
+  mutating func add(_ services: [String: [String]], subjects: [String: Client]) throws {
+    for (service, identifiers) in services.sorted(by: { $0.key < $1.key }) {
+      for subject in identifiers.lazy.compactMap({ subjects[$0] }) {
+        try add(service, for: subject)
       }
     }
   }
-}
 
-private func collectTargetedGrants(
-  _ plan: PendingPlan,
-  subjects: [String: Client],
-  targets: [String: Client],
-  policy: PermissionsPolicy
-) throws {
-  for (service, pairs) in policy.services.applicationTargets.sorted(by: { $0.key < $1.key }) {
+  mutating func addTargets(
+    _ pairs: [String: [String]], service: String, subjects: [String: Client],
+    targets: [String: Client]
+  ) throws {
     for (identifier, receivers) in pairs.sorted(by: { $0.key < $1.key }) {
       guard let subject = subjects[identifier] else { continue }
-      for receiver in receivers {
-        guard let target = targets[receiver] else { continue }
-        let grantTarget = GrantTarget(
-          identifier: target.identifier,
-          type: target.type,
-          requirement: target.requirement
-        )
-        try collectGrant(
-          plan,
-          grantFor(service: service, client: subject, target: grantTarget, policy: policy)
-        )
+      for target in receivers.lazy.compactMap({ targets[$0] }) {
+        try add(service, for: subject, target: GrantTarget(target))
       }
     }
   }
@@ -162,54 +125,34 @@ func plansFor(
   userPath: String,
   policy: PermissionsPolicy
 ) throws -> [GrantPlan] {
-  let system = PendingPlan(path: policy.databases.system)
-  let user = PendingPlan(path: userPath)
-  for case let client? in [clients.arctis, clients.keyboard] {
-    try collectGrant(system, grantFor(service: "ListenEvent", client: client, policy: policy))
-    try collectGrant(system, grantFor(service: "PostEvent", client: client, policy: policy))
-  }
+  var system = PendingPlan(path: policy.databases.system, authorization: policy.authorization)
+  var user = PendingPlan(path: userPath, authorization: policy.authorization)
   if let keyboard = clients.keyboard {
-    try collectGrant(system, grantFor(service: "Accessibility", client: keyboard, policy: policy))
+    for service in TCCService.keyboard {
+      try system.add(service, for: keyboard)
+    }
   }
   for client in clients.fullDiskAccess {
-    try collectGrant(
-      system,
-      grantFor(service: "SystemPolicyAllFiles", client: client, policy: policy)
-    )
+    try system.add(TCCService.fullDiskAccess, for: client)
   }
 
   // Discovery establishes identity, not permission. Never match an unsigned
   // executable by its bundle's self-reported identifier
   var targets: [String: Client] = [:]
   var subjects: [String: Client] = [:]
-  for app in clients.applications {
-    if app.type != TCCClientTypes.bundleIdentifier { continue }
+  for app in clients.applications where app.type == .bundleIdentifier {
     targets[app.identifier] = app
-    if app.grantPermissions {
-      subjects[app.identifier] = app
-    }
+    if app.grantPermissions { subjects[app.identifier] = app }
   }
-  try collectServices(system, subjects: subjects, services: policy.services.system, policy: policy)
-  try collectServices(user, subjects: subjects, services: policy.services.user, policy: policy)
-  for identifier in policy.screenCapture.keys.sorted() {
-    if let subject = subjects[identifier] {
-      try collectGrant(
-        system,
-        grantFor(service: "ScreenCapture", client: subject, policy: policy)
-      )
-    }
+  let services = policy.services
+  try system.add(services.system, subjects: subjects)
+  try system.add(services.systemExecutables, subjects: clients.systemExecutables)
+  try user.add(services.user, subjects: subjects)
+  for subject in policy.screenCapture.keys.sorted().lazy.compactMap({ subjects[$0] }) {
+    try system.add(TCCService.screenCapture, for: subject)
   }
-  try collectTargetedGrants(user, subjects: subjects, targets: targets, policy: policy)
-  return [system, user].map { pending in
-    GrantPlan(path: pending.path, grants: Array(pending.grants.values))
+  for (service, pairs) in services.applicationTargets.sorted(by: { $0.key < $1.key }) {
+    try user.addTargets(pairs, service: service, subjects: subjects, targets: targets)
   }
-}
-
-func matches(_ row: Access, _ grant: Grant, policy: PermissionsPolicy) -> Bool {
-  row.authValue == grant.authValue
-    && row.authVersion == grant.authVersion
-    && row.flags == policy.authorization.flags
-    && row.indirectObjectIdentifierType == targetType(grant)
-    && row.csreq == grant.client.requirement
-    && row.indirectObjectCodeIdentity == grant.target?.requirement
+  return [system, user].map { GrantPlan(path: $0.path, grants: Array($0.grants.values)) }
 }

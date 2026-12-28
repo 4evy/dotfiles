@@ -17,26 +17,28 @@ enum Layout {
     }
   }
 
+  private static let fractions: [CGFloat] = [1 / 2, 2 / 3, 1 / 3]
+  private static let insetFraction: CGFloat = 0.05
+
   func frame(step: Int, in area: CGRect, current: CGRect) -> CGRect {
+    func slice(from edge: CGRectEdge, along length: CGFloat) -> CGRect {
+      let fraction = Self.fractions[step % Self.fractions.count]
+      return area.divided(atDistance: length * fraction, from: edge).slice
+    }
     switch self {
+    case .top: return slice(from: .minYEdge, along: area.height)
+    case .left: return slice(from: .minXEdge, along: area.width)
+    case .bottom: return slice(from: .maxYEdge, along: area.height)
+    case .right: return slice(from: .maxXEdge, along: area.width)
     case .maximize: return area
     case .almost:
       if step.isMultiple(of: 2) {
-        return area.insetBy(dx: area.width * 0.05, dy: area.height * 0.05)
+        return area.insetBy(dx: area.width * Self.insetFraction, dy: area.height * Self.insetFraction)
       }
       let width = min(area.width, current.width)
       let height = min(area.height, current.height)
       return CGRect(
         x: area.midX - width / 2, y: area.midY - height / 2, width: width, height: height)
-    case .top, .left, .bottom, .right:
-      let fraction: CGFloat = [0.5, 2 / 3, 1 / 3][step % 3]
-      let horizontal = self == .left || self == .right
-      let width = horizontal ? area.width * fraction : area.width
-      let height = horizontal ? area.height : area.height * fraction
-      return CGRect(
-        x: self == .right ? area.maxX - width : area.minX,
-        y: self == .bottom ? area.maxY - height : area.minY,
-        width: width, height: height)
     }
   }
 }
@@ -54,9 +56,10 @@ struct Display {
     }
     return screens.map { screen in
       // In the user's session visibleFrame honors menu bar and Dock auto-hide
+      let frame = screen.frame
       var area = screen.visibleFrame
-      area.size.height = min(area.maxY, screen.frame.maxY - screen.safeAreaInsets.top) - area.minY
-      return Display(frame: flip(screen.frame), workArea: flip(area))
+      area.size.height = min(area.maxY, frame.maxY - screen.safeAreaInsets.top) - area.minY
+      return Display(frame: flip(frame), workArea: flip(area))
     }
   }
 

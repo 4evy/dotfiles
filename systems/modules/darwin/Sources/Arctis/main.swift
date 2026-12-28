@@ -1,114 +1,212 @@
-import AppKit
+import AudioToolbox
 import CoreAudio
+import Foundation
 import HID
-import IOKit.hidsystem
 
-private func headsetIsOutput() -> Bool {
-  guard let uid = try? AudioHardwareSystem.shared.defaultOutputDevice?.uid else { return false }
-  return uid.hasPrefix("AppleUSBAudioEngine:SteelSeries:Arctis Nova Pro Wireless:")
-}
+private let proxyUID = "dev.4evy.ArctisOutput"
+private let headsetPrefix = "AppleUSBAudioEngine:SteelSeries:Arctis Nova Pro Wireless:"
+private let maxAttenuation: UInt8 = 56
 
-// Re-enumerate on each press and require exactly one matching interface
-private func openHeadset() -> HIDDevice? {
-  let interfaces = HIDInterface.matching(vendor: 0x1038, product: 0x225d)
-  var matches = interfaces.lazy.filter { $0.usagePage == 0xffc0 }.makeIterator()
-  guard let interface = matches.next(), matches.next() == nil else { return nil }
-  return try? HIDDevice(interface)
+private enum HeadsetError: Error {
+  case missingOrAmbiguousInterface
+  case invalidVolumeReply
 }
 
 private struct Headset {
-  let device: HIDDevice
-  private static let reportID: UInt8 = 6
+  private enum Command: UInt8 {
+    case getAttenuation = 0x20
+    case setAttenuation = 0x21
+    case getBrightness = 0x80
+    case setBrightness = 0x85
+  }
 
-  private func send(_ command: UInt8, brightness: UInt8 = 0, attenuation: UInt8 = 0) throws {
-    try device.write(size: 64) { packet in
+  private let device: HIDDevice
+  private static let reportID: UInt8 = 6
+  private static let reportSize = 64
+  private static let controlPage = 0xffc0
+  private static let brightnessLevels: ClosedRange<UInt8> = 1...10
+
+  init() throws {
+    let interfaces = HIDInterface.matching(vendor: 0x1038, product: 0x225d)
+    var matches = interfaces.lazy.filter { $0.usagePage == Self.controlPage }.makeIterator()
+    guard let interface = matches.next(), matches.next() == nil
+    else { throw HeadsetError.missingOrAmbiguousInterface }
+    device = try HIDDevice(interface)
+  }
+
+  private func send(_ command: Command, brightness: UInt8 = 0, attenuation: UInt8 = 0) throws {
+    try device.write(size: Self.reportSize) { packet in
       packet[0] = Self.reportID
-      packet[1] = command
+      packet[1] = command.rawValue
       packet[2] = brightness
       packet[3] = attenuation
     }
   }
 
-  private func read(_ command: UInt8) throws -> UInt8? {
+  private func read(_ command: Command) throws -> UInt8? {
     // Draining stale input and waiting for the matching reply share a deadline
     let deadline = DispatchTime.now() + .milliseconds(150)
     return try device.request(until: deadline) {
       if .now() < deadline { try send(command) }
     } matching: { reply in
-      guard reply.count >= 4, reply[0] == Self.reportID, reply[1] == command else { return nil }
+      guard reply.count >= 4, reply[0] == Self.reportID, reply[1] == command.rawValue else {
+        return nil
+      }
       return reply[3]
     }
   }
 
-  func adjust(by delta: Int) throws {
-    // The station reports attenuation, so zero is loudest
-    let maxAttenuation: UInt8 = 56
-    guard let current = try read(0x20), current <= maxAttenuation else { return }
-    let next = min(maxAttenuation, UInt8(clamping: Int(current) + delta))
-    let actual: UInt8
-    if current == next {
-      actual = current
-    } else {
-      try send(0x21, attenuation: next)
-      guard let reported = try read(0x20), reported <= maxAttenuation else { return }
-      actual = reported
-    }
-    let level = Double(maxAttenuation - actual) / Double(maxAttenuation)
-    DispatchQueue.main.async { VolumeBanner.shared?.show(level) }
-    guard current != next else { return }
+  func attenuation() throws -> UInt8 {
+    guard let value = try read(.getAttenuation), value <= maxAttenuation
+    else { throw HeadsetError.invalidVolumeReply }
+    return value
+  }
+
+  func setAttenuation(_ value: UInt8) throws {
+    try send(.setAttenuation, attenuation: value)
+    guard try attenuation() == value else { throw HeadsetError.invalidVolumeReply }
     // Wake the OLED without changing the configured brightness or timer
-    if let level = try read(0x80), (1...10).contains(level) {
-      try send(0x85, brightness: level)
+    guard let level = try read(.getBrightness), Self.brightnessLevels.contains(level) else { return }
+    try send(.setBrightness, brightness: level)
+  }
+}
+
+private func check(_ status: OSStatus) throws {
+  guard status == noErr else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
+}
+
+private struct OutputProperty<Value: BitwiseCopyable & AdditiveArithmetic> {
+  let address: AudioObjectPropertyAddress
+
+  init(_ selector: AudioObjectPropertySelector) {
+    address = AudioObjectPropertyAddress(
+      mSelector: selector, mScope: kAudioObjectPropertyScopeOutput,
+      mElement: kAudioObjectPropertyElementMain)
+  }
+
+  func read(from device: AudioHardwareDevice) throws -> Value {
+    var address = address
+    var size = UInt32(MemoryLayout<Value>.size)
+    var value = Value.zero
+    try check(AudioObjectGetPropertyData(device.id, &address, 0, nil, &size, &value))
+    return value
+  }
+
+  func write(_ value: Value, to device: AudioHardwareDevice) throws {
+    var address = address
+    var value = value
+    let size = UInt32(MemoryLayout<Value>.size)
+    try check(AudioObjectSetPropertyData(device.id, &address, 0, nil, size, &value))
+  }
+}
+
+private let volume = OutputProperty<Float32>(kAudioHardwareServiceDeviceProperty_VirtualMainVolume)
+private let mute = OutputProperty<UInt32>(kAudioDevicePropertyMute)
+
+private func scalar(_ attenuation: UInt8) -> Float32 {
+  Float32(maxAttenuation - attenuation) / Float32(maxAttenuation)
+}
+
+@MainActor
+private struct Connection {
+  let proxy: AudioHardwareDevice
+  let headset: Headset
+  var lastAttenuation: UInt8
+
+  mutating func synchronize(poll: Bool) throws {
+    let level = try volume.read(from: proxy)
+    let requested = UInt8((Float32(maxAttenuation) * (1 - level)).rounded())
+    if requested != lastAttenuation {
+      try headset.setAttenuation(requested)
+      lastAttenuation = requested
+      return
     }
+    guard poll else { return }
+    let actual = try headset.attenuation()
+    guard actual != lastAttenuation else { return }
+    try volume.write(scalar(actual), to: proxy)
+    lastAttenuation = actual
   }
 }
 
-private func volumeDelta(for key: NSEvent) -> Int? {
-  guard key.type == .systemDefined, key.subtype.rawValue == NX_SUBTYPE_AUX_CONTROL_BUTTONS
-  else { return nil }
-  switch key.data1 >> 16 {
-  case Int(NX_KEYTYPE_SOUND_UP): return -2
-  case Int(NX_KEYTYPE_SOUND_DOWN): return 2
-  default: return nil
+@MainActor
+private final class VolumeSync {
+  private let system = AudioHardwareSystem.shared
+  private var connection: Connection?
+  private var volumeAddress = volume.address
+  private lazy var changed: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+    MainActor.assumeIsolated { self?.synchronize() }
   }
-}
 
-// Keep HID waits off the event tap and serialize read-modify-write operations
-private let volume = DispatchQueue(label: "dev.4evy.arctis-volume-keys")
-private func handle(
-  _ proxy: CGEventTapProxy, _ type: CGEventType, _ event: CGEvent,
-  _ context: UnsafeMutableRawPointer?
-) -> Unmanaged<CGEvent>? {
-  if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-    MainActor.assumeIsolated { CGEvent.tapEnable(tap: tap, enable: true) }
-  } else if let key = NSEvent(cgEvent: event), let delta = volumeDelta(for: key),
-    headsetIsOutput()
-  {
-    if key.data1 >> 8 & 0xff == NX_KEYDOWN {
-      volume.async {
-        guard let device = openHeadset() else { return }
-        try? Headset(device: device).adjust(by: delta)
+  func start() throws {
+    for selector in [
+      kAudioHardwarePropertyDefaultOutputDevice, kAudioHardwarePropertyDevices,
+      kAudioHardwarePropertyServiceRestarted,
+    ] {
+      var address = AudioObjectPropertyAddress(
+        mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal,
+        mElement: kAudioObjectPropertyElementMain)
+      try check(AudioObjectAddPropertyListenerBlock(system.id, &address, .main, changed))
+    }
+    // The station doesn't publish wheel changes through Core Audio
+    let timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [self] _ in
+      MainActor.assumeIsolated { synchronize(poll: true) }
+    }
+    timer.tolerance = 0.1
+    synchronize()
+  }
+
+  private func disconnect() {
+    guard let connection else { return }
+    AudioObjectRemovePropertyListenerBlock(connection.proxy.id, &volumeAddress, .main, changed)
+    self.connection = nil
+  }
+
+  private func connect(_ output: AudioHardwareDevice) throws {
+    let uid = try output.uid
+    guard uid == proxyUID || uid.hasPrefix(headsetPrefix) else { return }
+    let devices = try system.devices
+    guard let bridge = devices.first(where: { (try? $0.uid) == proxyUID }),
+      try !bridge.isHidden,
+      let physical = devices.first(where: {
+        (try? $0.uid.hasPrefix(headsetPrefix)) == true && (try? $0.canBeDefaultOutputDevice) == true
+      })
+    else { return }
+
+    // Seed from hardware, never from a saved or freshly created HAL level
+    let station = try Headset()
+    let current = try station.attenuation()
+    guard try system.defaultOutputDevice?.id == output.id else { return }
+    try volume.write(scalar(current), to: bridge)
+    let muted = try mute.read(from: physical)
+    if muted != 0 {
+      try mute.write(muted, to: bridge)
+      try mute.write(0, to: physical)
+    }
+    try check(AudioObjectAddPropertyListenerBlock(bridge.id, &volumeAddress, .main, changed))
+    connection = Connection(proxy: bridge, headset: station, lastAttenuation: current)
+    if output.id != bridge.id { try system.setDefaultOutputDevice(bridge) }
+  }
+
+  func synchronize(poll: Bool = false) {
+    do {
+      guard let output = try system.defaultOutputDevice else {
+        disconnect()
+        return
       }
+      guard connection?.proxy.id == output.id else {
+        disconnect()
+        try connect(output)
+        return
+      }
+      try connection?.synchronize(poll: poll)
+    } catch {
+      NSLog("Arctis volume sync: \(error)")
+      disconnect()
     }
-    // Don't let Control Center also show its disabled USB volume slider
-    return nil
   }
-  return Unmanaged.passUnretained(event)
 }
 
-private let tap: CFMachPort = {
-  guard
-    let tap = CGEvent.tapCreate(
-      tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
-      eventsOfInterest: NSEvent.EventTypeMask.systemDefined.rawValue,
-      callback: handle, userInfo: nil)
-  else { fatalError("Could not create volume key event tap") }
-  return tap
-}()
-guard let source = CFMachPortCreateRunLoopSource(nil, tap, 0) else {
-  fatalError("Could not schedule volume key event tap")
-}
-let app = NSApplication.shared
-app.setActivationPolicy(.prohibited)
-CFRunLoopAddSource(CFRunLoopGetCurrent(), source, .commonModes)
-app.run()
+private let sync = VolumeSync()
+try sync.start()
+RunLoop.main.run()

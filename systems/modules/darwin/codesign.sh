@@ -52,16 +52,18 @@ fi
 [[ -n $bundle && $# == 0 ]] || fail 'Expected one bundle'
 [[ -d $bundle ]] || fail "application bundle does not exist: $bundle"
 [[ -n $identity && $identity != *$'\n'* && $identity != *$'\r'* ]] || fail 'Invalid signing identity'
+[[ -z $entitlements || -f $entitlements ]] || fail "entitlements do not exist: $entitlements"
 
 codesign=/usr/bin/codesign
 security=/usr/bin/security
 authority_matches() {
-	"$codesign" -dvv "$bundle" 2>&1 | grep -Fx "Authority=$identity" >/dev/null
+	"$codesign" -dvv -- "$bundle" 2>&1 | grep -Fx "Authority=$identity" >/dev/null
 }
-verify() { "$codesign" --verify --deep --strict "$bundle"; }
+verify() { "$codesign" --verify --deep --strict -- "$bundle"; }
 has_identity() {
 	local line pattern='^[[:space:]]*[0-9]+\) [0-9A-F]{40} "(.*)"$' identities
-	identities=$("$security" find-identity -v -p codesigning "$keychain") || return 1
+	identities=$("$security" find-identity -v -p codesigning "$keychain") ||
+		fail "could not query signing identities in $keychain"
 	while IFS= read -r line; do
 		if [[ $line =~ $pattern && ${BASH_REMATCH[1]} == "$identity" ]]; then return 0; fi
 	done <<<"$identities"
@@ -90,7 +92,7 @@ keyUsage = critical, digitalSignature
 extendedKeyUsage = codeSigning
 basicConstraints = critical, CA:false
 EOF
-	openssl req -newkey rsa:3072 -nodes -keyout "$dir/key" -x509 -sha256 \
+	openssl req -newkey rsa:3072 -noenc -keyout "$dir/key" -x509 -sha256 \
 		-days 3650 -out "$dir/cert" -config "$dir/config"
 	"$security" import "$dir/key" -k "$keychain" -T "$codesign" >/dev/null
 	"$security" add-trusted-cert "${trust[@]}" -r trustRoot -p codeSign -k "$keychain" "$dir/cert"
@@ -108,6 +110,6 @@ if [[ -n $entitlements ]]; then
 	metadata=(--preserve-metadata=identifier --entitlements "$entitlements")
 fi
 "$codesign" "${depth[@]}" --force --keychain "$keychain" --options runtime \
-	"${metadata[@]}" --sign "$identity" --timestamp=none "$bundle"
+	"${metadata[@]}" --sign "$identity" --timestamp=none -- "$bundle"
 verify
 authority_matches || fail "bundle did not retain code-signing identity $identity: $bundle"

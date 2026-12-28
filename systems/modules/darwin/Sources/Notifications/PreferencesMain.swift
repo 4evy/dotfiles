@@ -1,17 +1,13 @@
 import ArgumentParser
 import Foundation
+import NotificationProtocol
 
-enum NotificationAction: String, CaseIterable, ExpressibleByArgument {
-  case inspect
-  case synchronize
-  case apply
-  case verify
-}
+extension NotificationAction: ExpressibleByArgument {}
 
 @main
 struct NotificationsPreferencesMain: ParsableCommand {
   static let configuration = CommandConfiguration(
-    commandName: "dotfiles-notifications",
+    commandName: notificationHelperName,
     abstract: "Inspect or reconcile macOS notification preferences.",
     discussion: """
       Read JSON from standard input:

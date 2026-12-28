@@ -1,14 +1,17 @@
 import AppKit
 
+private let frameTolerance: CGFloat = 1
+
 extension CGSize {
   fileprivate func matches(_ other: CGSize) -> Bool {
-    abs(width - other.width) <= 1 && abs(height - other.height) <= 1
+    abs(width - other.width) <= frameTolerance && abs(height - other.height) <= frameTolerance
   }
 }
 
 extension CGRect {
   fileprivate func matches(_ other: CGRect) -> Bool {
-    abs(minX - other.minX) <= 1 && abs(minY - other.minY) <= 1 && size.matches(other.size)
+    abs(minX - other.minX) <= frameTolerance && abs(minY - other.minY) <= frameTolerance
+      && size.matches(other.size)
   }
 }
 
@@ -22,13 +25,14 @@ extension AXUIElement {
   }
 
   fileprivate static func focusedWindow(pid: pid_t) -> AXUIElement? {
+    let timeout: Float = 1
     let app = AXUIElementCreateApplication(pid)
-    AXUIElementSetMessagingTimeout(app, 1)
+    AXUIElementSetMessagingTimeout(app, timeout)
     guard let value = app.attribute(kAXFocusedWindowAttribute),
       CFGetTypeID(value) == AXUIElementGetTypeID()
     else { return nil }
     let window = value as! AXUIElement
-    AXUIElementSetMessagingTimeout(window, 1)
+    AXUIElementSetMessagingTimeout(window, timeout)
     return window
   }
 
@@ -42,24 +46,24 @@ extension AXUIElement {
     return result
   }
 
-  fileprivate func apply(_ target: CGRect, from current: CGRect) -> CGRect? {
+  fileprivate func apply(_ target: CGRect, from current: CGRect) -> Bool {
     var target = target
     let resize = !current.size.matches(target.size)
     guard let position = AXValueCreate(.cgPoint, &target.origin),
       let size = AXValueCreate(.cgSize, &target.size)
-    else { return nil }
+    else { return false }
     func setSize() -> Bool {
       !resize || AXUIElementSetAttributeValue(self, kAXSizeAttribute as CFString, size) == .success
     }
     // Apps can constrain size based on position and vice versa
-    for attempt in 0...1 {
-      guard setSize(),
-        AXUIElementSetAttributeValue(self, kAXPositionAttribute as CFString, position) == .success,
-        setSize(), let actual = frame
-      else { return nil }
-      if attempt == 1 || actual.matches(target) { return actual }
+    func setFrame() -> Bool {
+      setSize()
+        && AXUIElementSetAttributeValue(self, kAXPositionAttribute as CFString, position) == .success
+        && setSize()
     }
-    return nil
+    guard setFrame() else { return false }
+    if let actual = frame, !actual.matches(target) { return setFrame() }
+    return true
   }
 }
 
@@ -71,30 +75,31 @@ private struct Request {
 }
 
 private struct Cycle {
+  private static let maxRequestAge: Duration = .seconds(2)
+  private static let repeatInterval: Duration = .milliseconds(900)
+
   let window: AXUIElement
   let layout: Layout
   let time: ContinuousClock.Instant
-  let frame: CGRect
   let step: Int
 
   static func apply(_ request: Request, after previous: Cycle?) -> Cycle? {
-    guard request.time.duration(to: .now) < .seconds(2),
+    guard request.time.duration(to: .now) < maxRequestAge,
       let window = AXUIElement.focusedWindow(pid: request.pid), let current = window.frame,
       let display = request.displays.max(by: { $0.score(for: current) < $1.score(for: current) })
     else { return nil }
+    // The app can still be animating the last resize, so don't use its frame to track the cycle
     let step =
       if let previous, previous.layout == request.layout, CFEqual(previous.window, window),
-        previous.time.duration(to: request.time) <= .milliseconds(900),
-        previous.frame.matches(current)
+        previous.time.duration(to: request.time) <= repeatInterval
       {
         previous.step + 1
       } else {
         0
       }
     let target = request.layout.frame(step: step, in: display.workArea, current: current)
-    guard let actual = window.apply(target, from: current) else { return nil }
-    return Cycle(
-      window: window, layout: request.layout, time: request.time, frame: actual, step: step)
+    guard window.apply(target, from: current) else { return nil }
+    return Cycle(window: window, layout: request.layout, time: request.time, step: step)
   }
 }
 

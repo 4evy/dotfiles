@@ -1,7 +1,12 @@
 import Foundation
 import NotificationProtocol
 
-private let appsKey = "apps"
+private enum PlistKey {
+  static let apps = "apps"
+  static let bundleID = "bundle-id"
+  static let flags = "flags"
+  static let auth = "auth"
+}
 
 // These CoreFoundation exports select a container domain, not the app search list
 private struct ContainerPreferences {
@@ -14,11 +19,19 @@ private struct ContainerPreferences {
     ) -> Void
   typealias Synchronize = @convention(c) (CFString, CFString, CFString, CFString) -> UInt8
 
-  let copyValue: CopyValue
-  let setValue: SetValue
-  let synchronize: Synchronize
+  private let copyValue: CopyValue
+  private let setValue: SetValue
+  private let synchronize: Synchronize
+  private let suite: CFString
+  private let container: CFString
 
-  init() throws {
+  init(_ request: NotificationRequest) throws {
+    // The domain methods take the container root, not a plist path
+    guard request.container.hasPrefix("/") else {
+      throw NotificationsError("Preference container must be an absolute path")
+    }
+    suite = request.suite as CFString
+    container = request.container as CFString
     guard let bundle = CFBundleGetBundleWithIdentifier("com.apple.CoreFoundation" as CFString)
     else {
       throw NotificationsError("CoreFoundation unavailable")
@@ -33,32 +46,74 @@ private struct ContainerPreferences {
     setValue = try symbol("_CFPreferencesSetValueWithContainer", as: SetValue.self)
     synchronize = try symbol("_CFPreferencesSynchronizeWithContainer", as: Synchronize.self)
   }
+
+  func synchronizeDomain() throws {
+    // Only CurrentHost selects by-host storage
+    let status = synchronize(suite, kCFPreferencesCurrentUser, kCFPreferencesAnyHost, container)
+    switch status {
+    case 1: return
+    case 0: throw NotificationsError("Cannot synchronize preferences for \(suite)")
+    default:
+      throw NotificationsError(
+        "Unexpected preferences synchronization status \(status) for \(suite)")
+    }
+  }
+
+  func readApps() throws -> [NotificationApp] {
+    guard
+      let copied = copyValue(
+        PlistKey.apps as CFString, suite, kCFPreferencesCurrentUser, kCFPreferencesAnyHost, container)
+    else {
+      // NULL can't distinguish a missing key from an unreadable domain
+      throw NotificationsError(
+        "No \(PlistKey.apps) value returned for \(suite) (missing or unreadable)")
+    }
+    return try parseApps(copied.takeRetainedValue(), source: "Current")
+  }
+
+  func writeApps(_ updated: [NSDictionary]) throws {
+    // _CFPrefsValidateValueForKey checks the binary property-list format
+    let apps = updated as NSArray
+    guard PropertyListSerialization.propertyList(apps, isValidFor: .binary) else {
+      throw NotificationsError("Invalid property-list value for \(suite):\(PlistKey.apps)")
+    }
+    setValue(
+      PlistKey.apps as CFString, apps, suite, kCFPreferencesCurrentUser, kCFPreferencesAnyHost,
+      container)
+    // Neither call proves cfprefsd wrote the plist. The parent checks a fresh
+    // client and the file before starting usernoted
+    try synchronizeDomain()
+  }
 }
 
-private func readBitPattern(_ value: Any?, label: String) throws -> UInt64 {
-  // NSNumber also bridges booleans and integral-looking floating-point values
-  guard let number = value as? NSNumber, CFGetTypeID(number) == CFNumberGetTypeID() else {
-    throw NotificationsError("Invalid \(label) type")
+private extension NotificationMask {
+  init(plistValue value: Any?, label: String) throws {
+    // NSNumber also bridges booleans and integral-looking floating-point values
+    guard let number = value as? NSNumber, CFGetTypeID(number) == CFNumberGetTypeID() else {
+      throw NotificationsError("Invalid \(label) type")
+    }
+    guard !CFNumberIsFloatType(number), let signed = Int64(exactly: number) else {
+      throw NotificationsError("\(label) must be a signed 64-bit integer bit pattern")
+    }
+    self.init(rawValue: UInt64(bitPattern: signed))
   }
-  guard !CFNumberIsFloatType(number), let signed = Int64(exactly: number) else {
-    throw NotificationsError("\(label) must be a signed 64-bit integer bit pattern")
-  }
-  return UInt64(bitPattern: signed)
+
+  var plistValue: NSNumber { NSNumber(value: Int64(bitPattern: rawValue)) }
 }
 
 private struct NotificationApp {
   // Keep the original plist, including keys and values the policy doesn't know
   let value: NSDictionary
   let identifier: String
-  let flags: UInt64
-  let auth: UInt64
+  let flags: NotificationMask
+  let auth: NotificationMask
 
-  func replacingFlags(with flags: UInt64) throws -> NSDictionary {
+  func replacingFlags(with flags: NotificationMask) throws -> NSDictionary {
     if flags == self.flags { return value }
     guard let updated = value.mutableCopy() as? NSMutableDictionary else {
       throw NotificationsError("Cannot copy app dictionary")
     }
-    updated["flags"] = NSNumber(value: Int64(bitPattern: flags))
+    updated[PlistKey.flags] = flags.plistValue
     return updated
   }
 }
@@ -66,23 +121,26 @@ private struct NotificationApp {
 private func parseApps(_ value: Any?, source: String) throws -> [NotificationApp] {
   guard let value else { return [] }
   guard let apps = value as? NSArray else {
-    throw NotificationsError("Invalid \(source) apps type")
+    throw NotificationsError("Invalid \(source) \(PlistKey.apps) type")
   }
   var identifiers = Set<String>()
   return try apps.enumerated().map { index, item in
-    let label = "\(source) apps[\(index)]"
+    let label = "\(source) \(PlistKey.apps)[\(index)]"
     guard let entry = item as? NSDictionary else {
       throw NotificationsError("Invalid \(label) type")
     }
-    guard let identifier = entry["bundle-id"] as? String else {
-      throw NotificationsError("Invalid \(label) bundle-id type")
+    guard let identifier = entry[PlistKey.bundleID] as? String else {
+      throw NotificationsError("Invalid \(label) \(PlistKey.bundleID) type")
     }
-    try validateCString(identifier, label: "\(label) bundle-id")
+    try validateCString(identifier, label: "\(label) \(PlistKey.bundleID)")
     guard identifiers.insert(identifier).inserted else {
-      throw NotificationsError("\(label) has a duplicate bundle-id")
+      throw NotificationsError("\(label) has a duplicate \(PlistKey.bundleID)")
     }
-    let flags = try readBitPattern(entry["flags"], label: "\(label) flags")
-    let auth = try entry["auth"].map { try readBitPattern($0, label: "\(label) auth") } ?? 0
+    let flags = try NotificationMask(
+      plistValue: entry[PlistKey.flags], label: "\(label) \(PlistKey.flags)")
+    let auth = try entry[PlistKey.auth].map {
+      try NotificationMask(plistValue: $0, label: "\(label) \(PlistKey.auth)")
+    } ?? []
     return NotificationApp(value: entry, identifier: identifier, flags: flags, auth: auth)
   }
 }
@@ -103,45 +161,37 @@ private func readApps(at url: URL, source: String) throws -> [NotificationApp] {
   guard let preferences = root as? NSDictionary else {
     throw NotificationsError("Invalid \(source) preferences type")
   }
-  return try parseApps(preferences[appsKey], source: source)
+  return try parseApps(preferences[PlistKey.apps], source: source)
 }
 
 private func printJSON(_ value: some Encodable) throws {
   var data = try JSONEncoder().encode(value)
-  data.append(0x0A)
+  data.append(UInt8(ascii: "\n"))
   try FileHandle.standardOutput.write(contentsOf: data)
 }
 
 func runVerify(_ input: NotificationInput) throws {
-  guard let baseline = input.baseline else {
+  guard let baseline = input.request.baseline else {
     throw NotificationsError("verify requires a baseline path")
   }
-  let currentURL = URL(filePath: input.container, directoryHint: .isDirectory)
-    .appending(path: "Library/Preferences/\(input.suite).plist")
   let before = try readApps(at: URL(filePath: baseline), source: "Baseline")
-  let after = try readApps(at: currentURL, source: "Current")
+  let after = try readApps(at: input.request.preferencesURL, source: "Current")
 
-  let selected = Set(input.identifiers)
+  let selected = Set(input.request.identifiers)
   var outOfScopeChanges = abs(before.count - after.count)
   var managedChanges = 0
   for (original, current) in zip(before, after) {
-    if original.identifier != current.identifier {
+    guard original.identifier == current.identifier else {
       outOfScopeChanges += 1
       continue
     }
-    if !selected.contains(original.identifier) {
-      if !CFEqual(original.value, current.value) {
-        outOfScopeChanges += 1
-      }
-      continue
+    var expected = original.value
+    if selected.contains(original.identifier) {
+      if original.flags != current.flags { managedChanges += 1 }
+      let flags = input.wantedFlags(flags: original.flags, auth: original.auth)
+      expected = try original.replacingFlags(with: flags)
     }
-    if original.flags != current.flags {
-      managedChanges += 1
-    }
-    let expected = input.wantedFlags(flags: original.flags, auth: original.auth)
-    if !CFEqual(try original.replacingFlags(with: expected), current.value) {
-      outOfScopeChanges += 1
-    }
+    if !CFEqual(expected, current.value) { outOfScopeChanges += 1 }
   }
   try printJSON(
     NotificationVerification(outOfScopeChanges: outOfScopeChanges, managedChanges: managedChanges)
@@ -154,80 +204,37 @@ func runVerify(_ input: NotificationInput) throws {
 }
 
 func runReconcile(action: NotificationAction, input: NotificationInput) throws {
-  // The domain methods select by-host storage only for CurrentHost and take
-  // the container root, not a plist path
-  guard input.container.hasPrefix("/") else {
-    throw NotificationsError("Preference container must be an absolute path")
-  }
-  let preferences = try ContainerPreferences()
-  let key = appsKey as CFString
-  let suite = input.suite as CFString
-  let container = input.container as CFString
-
-  func synchronize() throws {
-    let status = preferences.synchronize(
-      suite, kCFPreferencesCurrentUser, kCFPreferencesAnyHost, container)
-    if status == 1 { return }
-    if status == 0 {
-      throw NotificationsError("Cannot synchronize preferences for \(input.suite)")
-    }
-    throw NotificationsError(
-      "Unexpected preferences synchronization status \(status) for \(input.suite)")
-  }
-
+  let preferences = try ContainerPreferences(input.request)
   // Caller stops usernoted and awaits its old PID before synchronize or apply
-  if action == .synchronize {
-    try synchronize()
-  }
-  guard
-    let copied = preferences.copyValue(
-      key, suite, kCFPreferencesCurrentUser, kCFPreferencesAnyHost, container)
-  else {
-    // NULL can't distinguish a missing key from an unreadable domain
-    throw NotificationsError(
-      "No \(appsKey) value returned for \(input.suite) (missing or unreadable)"
-    )
-  }
+  if action == .synchronize { try preferences.synchronizeDomain() }
 
-  let current = try parseApps(copied.takeRetainedValue(), source: "Current")
-  var unregistered = Set(input.identifiers)
+  let current = try preferences.readApps()
+  let identifiers = input.request.identifiers
+  var unregistered = Set(identifiers)
   var changes: [NotificationReport.Change] = []
   var updated: [NSDictionary]?
   for (index, app) in current.enumerated() {
-    if unregistered.remove(app.identifier) == nil { continue }
+    guard unregistered.remove(app.identifier) != nil else { continue }
     let flags = input.wantedFlags(flags: app.flags, auth: app.auth)
-    if flags == app.flags { continue }
+    guard flags != app.flags else { continue }
     changes.append(
-      NotificationReport.Change(
+      .init(
         identifier: app.identifier,
-        beforeFlags: String(app.flags),
-        afterFlags: String(flags)
+        beforeFlags: String(app.flags.rawValue),
+        afterFlags: String(flags.rawValue)
       )
     )
-    if action == .apply {
-      if updated == nil { updated = current.map(\.value) }
-      updated?[index] = try app.replacingFlags(with: flags)
-    }
+    guard action == .apply else { continue }
+    if updated == nil { updated = current.map(\.value) }
+    updated?[index] = try app.replacingFlags(with: flags)
   }
 
-  if let updated {
-    // _CFPrefsValidateValueForKey checks the binary property-list format
-    let apps = updated as NSArray
-    guard PropertyListSerialization.propertyList(apps, isValidFor: .binary) else {
-      throw NotificationsError("Invalid property-list value for \(input.suite):\(appsKey)")
-    }
-    preferences.setValue(
-      key, apps, suite, kCFPreferencesCurrentUser, kCFPreferencesAnyHost, container)
-    // Neither call proves cfprefsd wrote the plist. The parent checks a fresh
-    // client and the file before starting usernoted
-    try synchronize()
-  }
-
+  if let updated { try preferences.writeApps(updated) }
   try printJSON(
     NotificationReport(
       pending: changes.count,
-      registered: input.identifiers.count - unregistered.count,
-      unregistered: input.identifiers.filter(unregistered.contains),
+      registered: identifiers.count - unregistered.count,
+      unregistered: identifiers.filter(unregistered.contains),
       changes: changes
     )
   )

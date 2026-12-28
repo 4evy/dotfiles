@@ -19,6 +19,7 @@ struct PermissionsError: Error, LocalizedError, CustomStringConvertible {
 struct PermissionsPolicy: Decodable {
   struct Services: Decodable {
     let system: [String: [String]]
+    let systemExecutables: [String: [String]]
     let user: [String: [String]]
     let applicationTargets: [String: [String: [String]]]
   }
@@ -139,7 +140,7 @@ func realPath(_ path: String) throws -> String {
 }
 
 func jsonString(_ value: String) -> String {
-  JSONValue.string(value).jsonString(prettyPrinted: false)
+  JSONValue.string(value).jsonString
 }
 
 func isoBackupTimestamp() -> String {

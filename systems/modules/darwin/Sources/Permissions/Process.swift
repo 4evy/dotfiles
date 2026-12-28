@@ -31,15 +31,10 @@ func runCommand(
       return CommandResult(
         status: result.terminationStatus, output: Data(), stderr: result.standardError)
     }
-    let result =
-      if let input {
-        try await Subprocess.run(
-          config, input: .data(input), output: .data(limit: .max), error: .string(limit: .max))
-      } else {
-        try await Subprocess.run(
-          config, input: .currentStandardInput, output: .data(limit: .max),
-          error: .string(limit: .max))
-      }
+    let standardInput: any InputProtocol =
+      if let input { DataInput.data(input) } else { FileDescriptorInput.currentStandardInput }
+    let result = try await Subprocess.run(
+      config, input: standardInput, output: .data(limit: .max), error: .string(limit: .max))
     return CommandResult(
       status: result.terminationStatus, output: result.standardOutput,
       stderr: result.standardError)

@@ -38,13 +38,10 @@ private let loadFlags: Int32 = RTLD_NOW | RTLD_LOCAL
 private func enterSandbox(profile: String) throws {
   var errorBuf: UnsafeMutablePointer<CChar>? = nil
   let status = initializeSandbox(profile: profile, flags: inlineSandboxProfile, error: &errorBuf)
-  if status != 0 {
-    if let errorBuf {
-      let detail = String(cString: errorBuf)
-      freeSandboxError(errorBuf)
-      throw WorkerError("Could not sandbox the TCC schema worker: \(detail)")
-    }
-    throw WorkerError("Could not sandbox the TCC schema worker")
+  guard status == 0 else {
+    let detail = errorBuf.map { ": " + String(cString: $0) } ?? ""
+    if let errorBuf { freeSandboxError(errorBuf) }
+    throw WorkerError("Could not sandbox the TCC schema worker\(detail)")
   }
 
   try verifySandbox()
@@ -190,6 +187,43 @@ private func checkMethod(
   }
 }
 
+private func readString(_ value: (any WorkerString)?, label: String) throws -> String {
+  try withExtendedLifetime(value) {
+    guard let raw = value?.utf8String else {
+      throw WorkerError("Could not read TCC string: \(label)")
+    }
+    return String(cString: raw)
+  }
+}
+
+private func collectMetadata(serviceClass: AnyClass, db: any WorkerDatabase) throws -> WorkerMetadata {
+  guard let list = serviceClass.allServices?()?.allObjects else {
+    throw WorkerError("Could not enumerate native TCC services")
+  }
+  var metadata = WorkerMetadata()
+  for index in 0..<list.count {
+    guard let entry = list.service(at: index) else { continue }
+    let service = try readString(entry.name, label: "service")
+    if let parent = entry.compositionParent {
+      metadata.compositionParents[service] = try readString(parent.name, label: "\(service) parent")
+    }
+    guard entry.supportsFineGrainedPermission else { continue }
+    guard let config = entry.fineGrainedConfig else {
+      throw WorkerError("Missing fineGrainedConfig for \(service)")
+    }
+    guard let schemaType = Int(exactly: config.tableSchema) else {
+      throw WorkerError("Invalid schema type for \(service)")
+    }
+    metadata.fineGrained.append(
+      .init(
+        service: service, tableName: try readString(config.tableName, label: "\(service) table"),
+        schemaType: schemaType, supportsCoarse: config.supportsCoarsePermission,
+        ddl: try readString(db.initialQuery(for: entry), label: "\(service) ddl")
+      ))
+  }
+  return metadata
+}
+
 private func initializeDatabase(
   profile: String,
   bundle: String,
@@ -222,62 +256,24 @@ private func initializeDatabase(
   try checkMethod(main, #selector(WorkerDatabase.close), "v16@0:8", forwardingClass: sqlite)
   try checkMethod(main, #selector(WorkerDatabase.initialQuery(for:)), "@24@0:8@16")
 
-  try checkMethod(serviceClass, #selector(serviceClass.allServices), "@16@0:8", isClass: true)
-  try checkMethod(serviceClass, #selector(getter: WorkerService.name), "@16@0:8")
+  let objectGetter = "@16@0:8"
+  let boolGetter = "B16@0:8"
+  try checkMethod(serviceClass, #selector(serviceClass.allServices), objectGetter, isClass: true)
+  try checkMethod(serviceClass, #selector(getter: WorkerService.name), objectGetter)
   try checkMethod(
-    serviceClass, #selector(getter: WorkerService.supportsFineGrainedPermission), "B16@0:8"
-  )
-  try checkMethod(serviceClass, #selector(getter: WorkerService.fineGrainedConfig), "@16@0:8")
-  try checkMethod(serviceClass, #selector(getter: WorkerService.compositionParent), "@16@0:8")
-  try checkMethod(fineGrainedClass, #selector(getter: WorkerFineGrainedConfig.tableName), "@16@0:8")
+    serviceClass, #selector(getter: WorkerService.supportsFineGrainedPermission), boolGetter)
+  try checkMethod(serviceClass, #selector(getter: WorkerService.fineGrainedConfig), objectGetter)
+  try checkMethod(serviceClass, #selector(getter: WorkerService.compositionParent), objectGetter)
+  try checkMethod(
+    fineGrainedClass, #selector(getter: WorkerFineGrainedConfig.tableName), objectGetter)
   try checkMethod(
     fineGrainedClass, #selector(getter: WorkerFineGrainedConfig.tableSchema), "Q16@0:8")
   try checkMethod(
-    fineGrainedClass, #selector(getter: WorkerFineGrainedConfig.supportsCoarsePermission), "B16@0:8"
-  )
+    fineGrainedClass, #selector(getter: WorkerFineGrainedConfig.supportsCoarsePermission), boolGetter)
 
   // AnyClass supports dynamic class methods but not initializers. Give ARC
   // the checked class pointer as an Objective-C metatype for alloc/init
   databaseClass = unsafeBitCast(main, to: (any WorkerDatabase.Type).self)
-
-  func readString(_ value: (any WorkerString)?, label: String) throws -> String {
-    try withExtendedLifetime(value) {
-      guard let raw = value?.utf8String else {
-        throw WorkerError("Could not read TCC string: \(label)")
-      }
-      return String(cString: raw)
-    }
-  }
-
-  func collectMetadata(db: any WorkerDatabase) throws {
-    guard let list = serviceClass.allServices?()?.allObjects else {
-      throw WorkerError("Could not enumerate native TCC services")
-    }
-    var metadata = WorkerMetadata()
-
-    for index in 0..<list.count {
-      guard let entry = list.service(at: index) else { continue }
-      let service = try readString(entry.name, label: "service")
-      if let parent = entry.compositionParent {
-        metadata.compositionParents[service] = try readString(
-          parent.name, label: "\(service) parent")
-      }
-      guard entry.supportsFineGrainedPermission else { continue }
-      guard let config = entry.fineGrainedConfig else {
-        throw WorkerError("Missing fineGrainedConfig for \(service)")
-      }
-      guard let schemaType = Int(exactly: config.tableSchema) else {
-        throw WorkerError("Invalid schema type for \(service)")
-      }
-      metadata.fineGrained.append(
-        .init(
-          service: service, tableName: try readString(config.tableName, label: "\(service) table"),
-          schemaType: schemaType, supportsCoarse: config.supportsCoarsePermission,
-          ddl: try readString(db.initialQuery(for: entry), label: "\(service) ddl")
-        ))
-    }
-    try writePrivateFile(metadataPath, bytes: JSONValueEncoder().encode(metadata).jsonBytes())
-  }
 
   try ObjectiveC.autoreleasepool {
     guard let destination = stringClass.string?(utf8: path),
@@ -303,31 +299,30 @@ private func initializeDatabase(
     if committed != sqliteOk {
       throw WorkerError("tccd database commit failed (\(committed))")
     }
-    try collectMetadata(db: db)
+    let metadata = try collectMetadata(serviceClass: serviceClass, db: db)
+    try writePrivateFile(metadataPath, bytes: JSONValueEncoder().encode(metadata).jsonBytes())
   }
 }
 
 @main
 enum TCCWorkerMain {
+  private static func fail(_ message: String) -> Never {
+    (message + "\n").withCString { _ = write(STDERR_FILENO, $0, strlen($0)) }
+    exit(EXIT_FAILURE)
+  }
+
   static func main() {
-    let args = Array(CommandLine.arguments.dropFirst())
-    guard args.count == 5 else {
-      let msg = "Usage: dotfiles-tcc-worker <profile> <bundle> <dbPath> <ddl> <metadataPath>\n"
-      msg.withCString { _ = write(STDERR_FILENO, $0, strlen($0)) }
-      exit(1)
+    var args = CommandLine.arguments.dropFirst().makeIterator()
+    guard let profile = args.next(), let bundle = args.next(), let path = args.next(),
+      let ddl = args.next(), let metadataPath = args.next(), args.next() == nil
+    else {
+      fail("Usage: dotfiles-tcc-worker <profile> <bundle> <dbPath> <ddl> <metadataPath>")
     }
     do {
       try initializeDatabase(
-        profile: args[0],
-        bundle: args[1],
-        path: args[2],
-        ddl: args[3],
-        metadataPath: args[4]
-      )
+        profile: profile, bundle: bundle, path: path, ddl: ddl, metadataPath: metadataPath)
     } catch {
-      let msg = "\(error)\n"
-      msg.withCString { _ = write(STDERR_FILENO, $0, strlen($0)) }
-      exit(1)
+      fail(String(describing: error))
     }
   }
 }

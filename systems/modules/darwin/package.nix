@@ -6,7 +6,11 @@
   swift,
   swiftpm,
   fetchSwiftPMDeps,
+  prefetch-swiftpm-deps,
   darwinMinVersionHook,
+  coreutils,
+  gnused,
+  writeShellApplication,
 }:
 stdenv.mkDerivation (finalAttrs: {
   name = "dotfiles-darwin";
@@ -20,7 +24,7 @@ stdenv.mkDerivation (finalAttrs: {
   };
   swiftpmDeps = fetchSwiftPMDeps {
     inherit (finalAttrs) name src;
-    hash = "sha256-xWn+T2WcVNswyNS7BeBQePrCerQDz+DzsDRrls6UJdw=";
+    hash = "sha256-2pnuwQvv1WVKgixSVZ8Lcm5pz1kyJVSu/paf76kjN18=";
   };
   nativeBuildInputs = [
     swift
@@ -46,13 +50,35 @@ stdenv.mkDerivation (finalAttrs: {
   dontStrip = true;
 
   # Activation and permission discovery must see the same Brewfile imports
-  passthru.homebrewSource = lib.fileset.toSource {
-    root = ../../..;
-    fileset = lib.fileset.unions [
-      ../../../Brewfile
-      ../../../data/homebrew/bundle.json
-      ../../../data/homebrew/tools.json
-    ];
+  passthru = {
+    homebrewSource = import ../../../data/homebrew/source.nix { inherit lib; };
+    updateScript = lib.meta.getExe (writeShellApplication {
+      name = "update-dotfiles-permissions";
+      runtimeInputs = [
+        coreutils
+        gnused
+        prefetch-swiftpm-deps
+        swift
+        swiftpm
+      ];
+      text = ''
+        cd systems/modules/darwin
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        cp Package.swift Package.resolved "$tmp/"
+        swift package --package-path "$tmp" update
+        if cmp -s Package.resolved "$tmp/Package.resolved"; then
+          exit 0
+        fi
+        hash=$(prefetch-swiftpm-deps "$tmp/Package.resolved")
+        if [[ ! $hash =~ ^sha256-[A-Za-z0-9+/]{43}=$ ]]; then
+          echo "Unexpected SwiftPM dependency hash: $hash" >&2
+          exit 1
+        fi
+        sed -i -E "s|^(    hash = \")sha256-[^\"]+(\";)$|\1$hash\2|" package.nix
+        cp "$tmp/Package.resolved" Package.resolved
+      '';
+    });
   };
 
   postInstall = ''

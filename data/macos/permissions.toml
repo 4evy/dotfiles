@@ -12,6 +12,7 @@ fullDiskAccessExecutables = [
 [services.system]
 Accessibility = [
   "anomaly.hex",
+  "cc.ffitch.shottr",
   "com.1password.1password",
   "com.carriez.rustdesk",
   "com.lwouis.alt-tab-macos",
@@ -50,6 +51,9 @@ DeveloperTool = [
   "com.superlogical.rex.server",
   "dev.zed.Zed",
 ]
+
+[services.systemExecutables]
+ListenEvent = ["dotfiles-logitech"]
 
 [services.user]
 Calendar = ["com.mowglii.ItsycalApp"]

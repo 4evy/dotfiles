@@ -1,5 +1,6 @@
 import Foundation
 import OrderedCollections
+import System
 
 private let lastAlertedKey = "kScreenCaptureApprovalLastAlerted"
 private let lastUsedKey = "kScreenCaptureApprovalLastUsed"
@@ -11,18 +12,12 @@ private func parseDefaultsDate(_ value: String) -> Date? {
   formatter.locale = Locale(identifier: "en_US_POSIX")
   formatter.timeZone = TimeZone(secondsFromGMT: 0)
   formatter.dateFormat = "yyyy-MM-dd HH:mm:ss Z"
-  if let date = formatter.date(from: value) {
-    return date
-  }
-  let iso = ISO8601DateFormatter()
-  return iso.date(from: value)
+  return formatter.date(from: value) ?? ISO8601DateFormatter().date(from: value)
 }
 
 func reconcileCaptureReminders(
   clients: [Client],
-  home: String,
-  uid: String,
-  user: String,
+  account: LocalAccount,
   mode: ReconcileMode,
   policy: PermissionsPolicy
 ) async throws -> Int {
@@ -33,17 +28,8 @@ func reconcileCaptureReminders(
 
   let domain = policy.replayKit.domain
   let suppressUntil = policy.replayKit.suppressUntil
-  let path = (home as NSString).appendingPathComponent(domain)
-  let defaults = [
-    "/bin/launchctl",
-    "asuser",
-    uid,
-    "/usr/bin/sudo",
-    "-H",
-    "-u",
-    user,
-    "/usr/bin/defaults",
-  ]
+  let path = FilePath(account.home).appending(domain).string
+  let defaults = account.guiCommand("/usr/bin/defaults")
 
   func isCurrent(_ key: String) async throws -> Bool {
     let result = try await runCommand(defaults + ["read", path, key], check: false)
@@ -100,7 +86,7 @@ func reconcileCaptureReminders(
   // On 27.3 (26C62), replayd handles SIGTERM for orderly shutdown and reads the
   // store at startup. Signal delivery does not acknowledge a store reload
   let signal = try await runCommand(
-    ["/usr/bin/pkill", "-TERM", "-u", uid, "-x", "replayd"], check: false)
+    ["/usr/bin/pkill", "-TERM", "-u", account.uid, "-x", "replayd"], check: false)
   // An absent process will read the file on its next launch
   if !signal.status.isSuccess && (signal.status != .exited(1) || !signal.stderr.isEmpty) {
     throw PermissionsError(

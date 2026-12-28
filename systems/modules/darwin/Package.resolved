@@ -1,5 +1,5 @@
 {
-  "originHash" : "bac1bb19019430a9f7cf4d479af17865099ca5bac12008c856cf1e87802b57ca",
+  "originHash" : "7d7489c44699e9609454f6667ef196e4246e5ccd01762a8e129f5e006e4a8e53",
   "pins" : [
     {
       "identity" : "csqlite",
@@ -17,6 +17,15 @@
       "state" : {
         "revision" : "d89a552d616700b566a6d237a41f2895b80eed5a",
         "version" : "0.18.0"
+      }
+    },
+    {
+      "identity" : "swift-algorithms",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-algorithms.git",
+      "state" : {
+        "revision" : "87e50f483c54e6efd60e885f7f5aa946cee68023",
+        "version" : "1.2.1"
       }
     },
     {
@@ -44,6 +53,15 @@
       "state" : {
         "revision" : "47d16e9ce0d4994f02626ca55cc9ad713b2bc048",
         "version" : "1.0.1"
+      }
+    },
+    {
+      "identity" : "swift-numerics",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-numerics.git",
+      "state" : {
+        "revision" : "0c0290ff6b24942dadb83a929ffaaa1481df04a2",
+        "version" : "1.1.1"
       }
     },
     {

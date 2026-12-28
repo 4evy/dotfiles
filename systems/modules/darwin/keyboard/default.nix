@@ -66,14 +66,6 @@ let
   '';
 in
 {
-  launchd.agents.dotfiles-keyboard.config = {
-    Label = "dev.4evy.dotfiles-keyboard";
-    ProgramArguments = [ (lib.meta.getExe' dotfiles-permissions "dotfiles-keyboard") ];
-    RunAtLoad = true;
-    KeepAlive.SuccessfulExit = false;
-    ProcessType = "Interactive";
-  };
-
   launchd.daemons = {
     karabiner-vhid = {
       enable = true;

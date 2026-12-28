@@ -1,5 +1,5 @@
 { inputs, lib }:
-final: prev:
+final: _prev:
 let
   inherit (final)
     callPackage
@@ -11,6 +11,7 @@ let
     runCommand
     stdenv
     symlinkJoin
+    unstable
     writeShellApplication
     ;
   # Reuse the Mac's bottled downloader and codecs with the system package set
@@ -183,27 +184,8 @@ in
         doCheck = false;
       }
   );
-  # Nixpkgs 1.12 still speaks the older Karabiner driver protocol
-  kanata = withInputs [ "source-kanata" ] (
-    prev.kanata.overrideAttrs (
-      finalAttrs: old: {
-        inherit (inputs._meta.source-kanata) version;
-        src = inputs.source-kanata;
-        cargoDeps = final.rustPlatform.importCargoLock { lockFile = "${finalAttrs.src}/Cargo.lock"; };
-        cargoBuildFlags = [
-          "--bin"
-          "kanata"
-        ];
-        nativeBuildInputs =
-          old.nativeBuildInputs ++ lib.lists.optional stdenv.hostPlatform.isLinux final.pkg-config;
-        buildInputs = old.buildInputs ++ lib.lists.optional stdenv.hostPlatform.isLinux final.udev;
-        passthru = {
-          darwinDriverVersion = inputs._meta.source-karabiner-vhid-package.version;
-          darwinDriver = inputs.source-karabiner-vhid-package;
-        };
-      }
-    )
-  );
+  # The main channel still ships Kanata 1.12 and its older driver protocol
+  kanata = withInputs [ "nixpkgs-unstable" ] unstable.kanata;
   tweezle = withInputs [ "tweezle" ] (callPackage (inputs.tweezle + "/nix/package.nix") { });
   yt-dlp-script = withInputs [ "eupkgs" ] yt-dlp-script;
 }

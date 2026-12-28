@@ -17,8 +17,10 @@ let package = Package(
     .executable(name: "dotfiles-tcc-worker", targets: ["TCCWorker"]),
   ],
   dependencies: [
+    .package(url: "https://github.com/apple/swift-algorithms.git", from: "1.2.1"),
     .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2"),
     .package(url: "https://github.com/apple/swift-collections.git", from: "1.7.8"),
+    .package(url: "https://github.com/apple/swift-system", from: "1.9.1"),
     .package(url: "https://github.com/dduan/TOMLDecoder.git", .upToNextMinor(from: "0.4.5")),
     .package(url: "https://github.com/mackoj/swift-jsonpath.git", from: "1.0.1"),
     .package(
@@ -29,8 +31,9 @@ let package = Package(
   ],
   targets: [
     .target(name: "HID"),
+    .target(name: "SessionTap"),
     .executableTarget(name: "Arctis", dependencies: ["HID"]),
-    .executableTarget(name: "Keyboard"),
+    .executableTarget(name: "Keyboard", dependencies: ["SessionTap"]),
     .executableTarget(name: "Logitech", dependencies: [argumentParser, "HID"]),
     .target(name: "NotificationProtocol"),
     .target(name: "PrivateFiles"),
@@ -43,9 +46,11 @@ let package = Package(
       name: "Permissions",
       dependencies: [
         argumentParser, jsonPath, "NotificationProtocol", "PrivateFiles", "TCCProtocol",
-        .product(name: "SQLite", package: "SQLite.swift"),
+        .product(name: "Algorithms", package: "swift-algorithms"),
         .product(name: "OrderedCollections", package: "swift-collections"),
+        .product(name: "SQLite", package: "SQLite.swift"),
         .product(name: "Subprocess", package: "swift-subprocess"),
+        .product(name: "SystemPackage", package: "swift-system"),
         .product(name: "TOMLDecoder", package: "TOMLDecoder"),
       ]
     ),

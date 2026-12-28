@@ -31,13 +31,15 @@ in
   */
   mkDotfilesBunPackage = callPackage ../lib/bun/workspace.nix { };
   dotfiles-workstation = callPackage ../../tools/workstation/package.nix { };
-  dotfiles-codesign = final.writeShellApplication {
-    name = "dotfiles-codesign";
-    runtimeInputs = lib.attrsets.attrValues {
-      inherit (final) coreutils gnugrep openssl;
-    };
-    text = builtins.readFile ../../systems/modules/darwin/codesign.sh;
-  };
+  dotfiles-codesign = withInputs [ "nixpkgs" ] (
+    final.writeShellApplication {
+      name = "dotfiles-codesign";
+      runtimeInputs = lib.attrsets.attrValues {
+        inherit (final) coreutils gnugrep openssl;
+      };
+      text = builtins.readFile ../../systems/modules/darwin/codesign.sh;
+    }
+  );
   dotfiles-permissions = callPackage ../../systems/modules/darwin/package.nix { };
   inherit (setupPackages) dotfiles-applications dotfiles-homebrew;
   hyper-window-tiling = callPackage ../../tools/tiling/package.nix { };

@@ -1,0 +1,110 @@
+--- a/proxyAudioDevice/ProxyAudioDevice.cpp
++++ b/proxyAudioDevice/ProxyAudioDevice.cpp
+@@ -566,11 +566,10 @@
+     dispatch_source_set_event_handler(inputMonitoringTimer, ^{ monitorUserActivity(); });
+     dispatch_resume(inputMonitoringTimer);
+     
+-    deviceName = copyDeviceNameFromStorage();
+-    outputDeviceUID = copyOutputDeviceUIDFromStorage();
+-    outputDeviceBufferFrameSize = retrieveOutputDeviceBufferFrameSizeFromStorage();
+-    outputDeviceActiveCondition = retrieveOutputDeviceActiveConditionFromStorage();
+-    outputDeviceHideWhenUnavailable = retrieveOutputDeviceHideWhenUnavailableFromStorage();
++    deviceName = CFStringCreateCopy(NULL, CFSTR("Arctis Nova Pro Wireless (Volume)"));
++    outputDeviceBufferFrameSize = kOutputDeviceDefaultBufferFrameSize;
++    outputDeviceActiveCondition = ActiveCondition::proxiedDeviceActive;
++    outputDeviceHideWhenUnavailable = true;
+ 
+     //    calculate the host ticks per frame
+     struct mach_timebase_info theTimeBaseInfo;
+@@ -4662,42 +4661,16 @@
+ #pragma mark Output Device Operations
+ 
+ AudioDevice ProxyAudioDevice::findTargetOutputAudioDevice() {
+-    DebugMsg("ProxyAudio: findTargetOutputAudioDevice");
+-    std::vector<AudioObjectID> devices = AudioDevice::allAudioDevices();
+-    CFStringSmartRef currentOutputDeviceUID;
+-    
+-    {
+-        CAMutex::Locker locker(&stateMutex);
+-        
+-        if (!outputDeviceUID) {
+-            DebugMsg("ProxyAudio: findTargetOutputAudioDevice finished, output device UID is null");
+-            return AudioDevice();
++    // Match the stereo endpoint across USB ports. Never fall back to speakers
++    AudioObjectID target = kAudioObjectUnknown;
++    for (auto device : AudioDevice::devicesWithOutputCapabilitiesThatAreNotProxyAudioDevice()) {
++        CFStringSmartRef uid = AudioDevice::copyDeviceUID(device);
++        if (uid && CFStringHasPrefix(uid, CFSTR("AppleUSBAudioEngine:SteelSeries:Arctis Nova Pro Wireless:"))) {
++            if (target != kAudioObjectUnknown) return AudioDevice();
++            target = device;
+         }
+-        
+-        currentOutputDeviceUID = CFStringCreateCopy(NULL, outputDeviceUID);
+     }
+-    
+-    DebugMsg("ProxyAudio: findTargetOutputAudioDevice target UID: %s", CFStringToStdString(currentOutputDeviceUID).c_str());
+-    
+-    for (AudioObjectID device : devices) {
+-        AudioObjectPropertyAddress propertyAddress = {
+-            kAudioDevicePropertyDeviceUID, kAudioObjectPropertyScopeOutput, kAudioObjectPropertyElementMaster};
+-
+-        CFStringSmartRef uid;
+-        UInt32 size = sizeof(CFStringRef);
+-        OSStatus err = AudioObjectGetPropertyData(device, &propertyAddress, 0, NULL, &size, &uid);
+-
+-        if (err == noErr && uid) {
+-            if (CFStringCompare(uid, currentOutputDeviceUID, 0) == kCFCompareEqualTo) {
+-                DebugMsg("ProxyAudio: findTargetOutputAudioDevice finished, found output device");
+-                return AudioDevice(device);
+-            }
+-        }
+-    }
+-
+-    DebugMsg("ProxyAudio: findTargetOutputAudioDevice finished, not not find output device");
+-    
+-    return AudioDevice();
++    return AudioDevice(target);
+ }
+ 
+ int ProxyAudioDevice::outputDeviceAliveListenerStatic(AudioObjectID inObjectID,
+@@ -4937,12 +4910,8 @@
+                        // in a separate thread from the rest of the driver. Otherwise we'll get
+                        // deadlocks!
+                        DebugMsg("ProxyAudio: initializeOutputDevice running in separate thread");
+-                       if (!outputDeviceUID) {
+-                           outputDeviceUID = copyDefaultProxyOutputDeviceUID();
+-                       }
+-                       
+-                       setupTargetOutputDevice();
+                        setupAudioDevicesListener();
++                       setupTargetOutputDevice();
+                    });
+ }
+ 
+@@ -5624,21 +5593,11 @@
+                                               bool mute,
+                                               Float32 &volumeFactorL,
+                                               Float32 &volumeFactorR) {
+-    if (volumeL <= 0.0 || mute) {
+-        volumeFactorL = 0.0;
+-    } else if (volumeL >= 1.0) {
+-        volumeFactorL = 1.0;
+-    } else {
+-        volumeFactorL = pow(10, (volumeL * (kVolume_MaxDB - kVolume_MinDB) + kVolume_MinDB) / 10);
+-    }
+-
+-    if (volumeR <= 0.0 || mute) {
+-        volumeFactorR = 0.0;
+-    } else if (volumeR >= 1.0) {
+-        volumeFactorR = 1.0;
+-    } else {
+-        volumeFactorR = pow(10, (volumeR * (kVolume_MaxDB - kVolume_MinDB) + kVolume_MinDB) / 10);
+-    }
++    // The base station applies the main level. Only apply balance and mute here
++    const auto peak = std::max(volumeL, volumeR);
++    const auto scale = !mute && peak > 0 ? 1.0f / peak : 0.0f;
++    volumeFactorL = volumeL * scale;
++    volumeFactorR = volumeR * scale;
+ }
+ 
+ OSStatus ProxyAudioDevice::EndIOOperation(AudioServerPlugInDriverRef inDriver,

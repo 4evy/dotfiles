@@ -1,6 +1,12 @@
 import Foundation
 import IOKit.hid
 
+private extension IOHIDDevice {
+  func property<Value>(_ key: String) -> Value? {
+    IOHIDDeviceGetProperty(self, key as CFString) as? Value
+  }
+}
+
 package struct HIDInterface {
   fileprivate let device: IOHIDDevice
   package let usagePage: Int
@@ -14,17 +20,16 @@ package struct HIDInterface {
     guard let devices = IOHIDManagerCopyDevices(manager) as? Set<IOHIDDevice> else { return [] }
     var interfaces: [Self] = []
     for device in devices {
-      func property(_ key: String) -> AnyObject? { IOHIDDeviceGetProperty(device, key as CFString) }
-      guard name.isEmpty || property(kIOHIDProductKey) as? String == name else { continue }
-      let page = property(kIOHIDPrimaryUsagePageKey) as? Int ?? 0
-      let usage = property(kIOHIDPrimaryUsageKey) as? Int ?? 0
+      guard name.isEmpty || device.property(kIOHIDProductKey) == name else { continue }
+      let page = device.property(kIOHIDPrimaryUsagePageKey) ?? 0
+      let usage = device.property(kIOHIDPrimaryUsageKey) ?? 0
       interfaces.append(Self(device: device, usagePage: page))
       // Composite interfaces may advertise additional top-level collections
-      let pairs = property(kIOHIDDeviceUsagePairsKey) as? [[String: Int]] ?? []
+      guard let pairs: [[String: Int]] = device.property(kIOHIDDeviceUsagePairsKey) else { continue }
       for pair in pairs {
         guard let otherPage = pair[kIOHIDDeviceUsagePageKey],
           let otherUsage = pair[kIOHIDDeviceUsageKey],
-          otherPage != page || otherUsage != usage
+          (otherPage, otherUsage) != (page, usage)
         else { continue }
         interfaces.append(Self(device: device, usagePage: otherPage))
       }
@@ -55,7 +60,7 @@ package final class HIDDevice {
 
   // Only the input queue accesses the current transaction
   private final class Input {
-    var receive: ((IOReturn, UnsafeBufferPointer<UInt8>) -> Void)?
+    var receive: ((IOReturn, Span<UInt8>) -> Void)?
   }
   private let input = Input()
 
@@ -63,7 +68,7 @@ package final class HIDDevice {
     device = interface.device
     let status = IOHIDDeviceOpen(device, 0)
     guard status == kIOReturnSuccess else { throw HIDError(status: status) }
-    let size = IOHIDDeviceGetProperty(device, kIOHIDMaxInputReportSizeKey as CFString) as? Int ?? 64
+    let size = device.property(kIOHIDMaxInputReportSizeKey) ?? 64
     buffer = .allocate(capacity: size)
     IOHIDDeviceSetDispatchQueue(device, queue)
     IOHIDDeviceSetCancelHandler(device) { [cancelled] in cancelled.signal() }
@@ -72,13 +77,14 @@ package final class HIDDevice {
       device, buffer, size,
       { context, status, _, _, _, bytes, count in
         let input = Unmanaged<Input>.fromOpaque(context!).takeUnretainedValue()
-        input.receive?(status, UnsafeBufferPointer(start: bytes, count: count))
+        let report = UnsafeBufferPointer(start: bytes, count: count)
+        input.receive?(status, report.span)
       }, context)
     IOHIDDeviceRegisterRemovalCallback(
       device,
       { context, _, _ in
         let input = Unmanaged<Input>.fromOpaque(context!).takeUnretainedValue()
-        input.receive?(kIOReturnNoDevice, UnsafeBufferPointer(start: nil, count: 0))
+        input.receive?(kIOReturnNoDevice, Span())
       }, context)
     IOHIDDeviceActivate(device)
   }
@@ -113,7 +119,7 @@ package final class HIDDevice {
         guard reply == nil else { return }
         do {
           guard status == kIOReturnSuccess else { throw HIDError(status: status) }
-          guard let value = try match(bytes.span) else { return }
+          guard let value = try match(bytes) else { return }
           reply = .success(value)
         } catch { reply = .failure(error) }
         ready.signal()
