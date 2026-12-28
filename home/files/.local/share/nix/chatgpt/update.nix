@@ -9,6 +9,7 @@
   nix-update,
   writeShellApplication,
   writeText,
+  zstd,
 }:
 let
   unwrapped = chatgpt.unwrapped or chatgpt;
@@ -28,6 +29,7 @@ writeShellApplication {
     libxml2
     nix
     nix-update
+    zstd
   ];
   text = ''
     # Both the owning flake directory and the repository root are supported
@@ -71,7 +73,12 @@ writeShellApplication {
     primary_path="$(xmllint --xpath \
       'string(//*[local-name()="data"][@type="primary"]/*[local-name()="location"]/@href)' \
       "$repomd")"
-    curl -fsSL "$repository_url/$primary_path" | gzip -dc > "$primary"
+    case "$primary_path" in
+      *.xml.zst) curl -fsSL "$repository_url/$primary_path" | zstd -dc > "$primary" ;;
+      *.xml.gz) curl -fsSL "$repository_url/$primary_path" | gzip -dc > "$primary" ;;
+      *.xml) curl -fsSL "$repository_url/$primary_path" -o "$primary" ;;
+      *) echo "Unsupported RPM primary metadata format: $primary_path" >&2; exit 1 ;;
+    esac
 
     version="$(xmllint --xpath \
       'string(//*[local-name()="package"][*[local-name()="name"]="chatgpt"]/*[local-name()="version"]/@ver)' \

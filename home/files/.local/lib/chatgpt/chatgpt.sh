@@ -28,7 +28,7 @@ if [[ ! -f $package_dir/flake.nix || ! -f $package_target ]]; then
 fi
 
 if (($#)); then
-	(cd "$package_dir" && nix run .#update-chatgpt -- --check)
+	(CDPATH='' cd -- "$package_dir" && nix run .#update-chatgpt -- --check)
 	exit
 fi
 
@@ -37,7 +37,7 @@ if [[ ! -f $repository/Justfile || ! -f $package_source ]]; then
 	exit 1
 fi
 
-(cd "$(dirname "$package_source")" && nix run .#update-chatgpt)
+(CDPATH='' cd -- "${package_source%/*}" && nix run .#update-chatgpt)
 just --justfile "$repository/Justfile" dotfiles apply
 
 if [[ ! -e /etc/NIXOS ]]; then
