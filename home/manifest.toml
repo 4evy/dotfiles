@@ -301,7 +301,13 @@ systems = ["linux"]
 [[hooks]]
 name = "helium.sh"
 application = "helium"
-command = ["bun", "@REPOSITORY@/home/applications/helium/apply.ts"]
+command = [
+  "uv",
+  "run",
+  "--no-project",
+  "--script",
+  "@REPOSITORY@/home/applications/helium/apply.py",
+]
 onChange = false
 
 [[hooks]]

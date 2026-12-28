@@ -40,4 +40,4 @@ helium: (_doctor 'reconcile')
       echo 'Helium did not quit; profile settings cannot be applied' >&2
       exit 1
     fi
-    bun home/applications/helium/apply.ts
+    uv run --no-project --script home/applications/helium/apply.py

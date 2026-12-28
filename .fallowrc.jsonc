@@ -8,7 +8,7 @@
     "tools/tiling/src/{gnome/extension,kde/main}.ts",
     ".github/renovate/src/config.cjs",
     "systems/modules/darwin/**/*.ts",
-    "home/{deploy,applications,theme}/**/*.ts",
+    "home/{deploy,theme}/**/*.ts",
     "home/applications/discord/equicord/exceptions.css",
     "home/files/Library/Application Support/sh.cider.genten/themes/**/*.scss",
     "home/files/.local/lib/typescript/compiler.mts",
