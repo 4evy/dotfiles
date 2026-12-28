@@ -19,32 +19,41 @@ installkernel() {
 	hostonly='' instmods iwlwifi iwlmvm
 }
 
-install() {
-	inst_libdir_file 'NetworkManager/*/libnm-device-plugin-wifi.so'
+install_spectrum_recovery_wifi() {
+	inst_libdir_file 'NetworkManager/*/libnm-device-plugin-wifi.so' || return
 	inst_multiple wpa_supplicant \
 		"$dbussystem/wpa_supplicant.conf" \
 		"$dbussystemservices/fi.w1.wpa_supplicant1.service" \
 		"$systemdsystemunitdir/wpa_supplicant.service" \
 		/usr/lib/firmware/regulatory.db \
-		/usr/lib/firmware/regulatory.db.p7s
+		/usr/lib/firmware/regulatory.db.p7s || return
 	# Fedora's unit references these files even when NM supplies credentials
 	inst_multiple -o /etc/sysconfig/wpa_supplicant \
-		/etc/wpa_supplicant/wpa_supplicant.conf
+		/etc/wpa_supplicant/wpa_supplicant.conf || return
 	inst_simple "$moddir/wpa-supplicant-initrd.conf" \
-		"$systemdsystemunitdir/wpa_supplicant.service.d/initrd.conf"
+		"$systemdsystemunitdir/wpa_supplicant.service.d/initrd.conf" || return
+	local unit
 	for unit in nm-initrd NetworkManager-initrd; do
 		inst_simple "$moddir/network-manager-initrd.conf" \
-			"$systemdsystemunitdir/$unit.service.d/recovery.conf"
+			"$systemdsystemunitdir/$unit.service.d/recovery.conf" || return
 	done
 	# Recovery must not make a healthy local boot wait for an unavailable AP
-	$SYSTEMCTL --root "$initdir" mask \
-		nm-wait-online-initrd.service NetworkManager-wait-online-initrd.service
+	"$SYSTEMCTL" --root "$initdir" mask \
+		nm-wait-online-initrd.service NetworkManager-wait-online-initrd.service || return
 	inst_simple "$moddir/recovery-ethernet.nmconnection" \
-		/etc/NetworkManager/system-connections/recovery-ethernet.nmconnection
+		/etc/NetworkManager/system-connections/recovery-ethernet.nmconnection || return
 	/usr/bin/install -Dm 0600 /run/secrets/recovery-wifi \
-		"$initdir/etc/NetworkManager/system-connections/recovery-wifi.nmconnection"
-	chmod 0600 "$initdir/etc/NetworkManager/system-connections/"*.nmconnection
+		"$initdir/etc/NetworkManager/system-connections/recovery-wifi.nmconnection" || return
+	chmod 0600 "$initdir/etc/NetworkManager/system-connections/"*.nmconnection || return
 	# Public-key root login needs an unlocked account, never a root password
-	printf 'root:*:1:0:99999:7:::\n' >"$initdir/etc/shadow"
+	printf 'root:*:1:0:99999:7:::\n' >"$initdir/etc/shadow" || return
 	chmod 0600 "$initdir/etc/shadow"
+}
+
+install() {
+	# Dracut does not stop when the install hook returns nonzero
+	install_spectrum_recovery_wifi || {
+		dfatal 'Failed to install Spectrum recovery networking'
+		exit 1
+	}
 }
