@@ -13,36 +13,32 @@
 
     in
     {
+      # Keep the encrypted-record pass out of treefmt-nix's build check
+      formatter = pkgs.writeShellApplication {
+        name = "treefmt";
+        runtimeInputs = [
+          pkgs.flock
+          pkgs.git
+          pkgs.just
+        ];
+        text = ''
+          ${lib.meta.getExe config.treefmt.build.wrapper} "$@"
+
+          format_records=0
+          (($#)) || format_records=1
+          for argument in "$@"; do
+            case "$argument" in
+              --help|-h|--version|--completion) exit 0 ;;
+              .) format_records=1 ;;
+            esac
+          done
+          if ((format_records)); then
+            ${lib.trivial.readFile ./records.sh}
+          fi
+        '';
+      };
+
       treefmt = {
-        enableDefaultExcludes = false;
-        projectRootFile = "flake.nix";
-        build.wrapper = pkgs.writeShellApplication {
-          name = "treefmt";
-          runtimeInputs = [
-            pkgs.flock
-            pkgs.git
-            pkgs.just
-          ];
-          text = ''
-            unset PRJ_ROOT
-            ${lib.meta.getExe pkgs.treefmt} \
-              --config-file=${config.treefmt.build.configFile} \
-              --tree-root-file=flake.nix "$@"
-
-            format_records=0
-            (($#)) || format_records=1
-            for argument in "$@"; do
-              case "$argument" in
-                --help|-h|--version|--completion) exit 0 ;;
-                .) format_records=1 ;;
-              esac
-            done
-            if ((format_records)); then
-              ${lib.trivial.readFile ./records.sh}
-            fi
-          '';
-        };
-
         programs = {
           biome = {
             enable = true;
@@ -67,19 +63,8 @@
         };
 
         settings = {
-          excludes = [
-            "*.lock"
-            "*.patch"
-            "package-lock.json"
-            ".gitattributes"
-            ".gitignore"
-            ".gitmodules"
-            ".hgignore"
-            ".svnignore"
-            "LICENSE"
-            # Records are formatted after decryption by the treefmt wrapper
-            "secrets/**"
-          ];
+          # Records are formatted after decryption by the treefmt wrapper
+          excludes = [ "secrets/**" ];
 
           formatter = {
             whitespace = {

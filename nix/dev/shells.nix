@@ -52,7 +52,7 @@
             config.devShells.operations
           ];
           packages = lib.attrsets.attrValues {
-            inherit (config.treefmt.build) wrapper;
+            inherit (config) formatter;
             inherit (pkgs) git just tack;
           };
         };
