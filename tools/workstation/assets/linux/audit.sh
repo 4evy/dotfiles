@@ -2,8 +2,20 @@
 # shellcheck shell=bash
 set -eu
 
+if [[ $# -lt 2 || -z $1 || -z $2 ]]; then
+	printf 'Usage: %s LOAD FLATPAK_QUERY [ARGUMENT ...]\n' "$0" >&2
+	exit 2
+fi
 load=$1
 shift
+
+if [[ $OSTYPE == darwin* ]]; then
+	processes=(ps -A -r -o)
+	cpu_column=
+else
+	processes=(ps --sort=-pcpu -e -o)
+	cpu_column=,psr
+fi
 
 section() { printf '\n== %s ==\n' "$1"; }
 # Optional probes must not prevent the rest of the report from running
@@ -41,7 +53,7 @@ section flatpak-gl
 if command -v flatpak >/dev/null; then
 	probe flatpak --gl-drivers
 	# The workstation bundle supplies the GJS runtime query as an argv array
-	"$@" </dev/null
+	probe "$@"
 fi
 
 section power
@@ -81,7 +93,7 @@ probe journalctl --user -b --no-pager -p warning..alert |
 	grep -Ei 'gnome-shell|mutter|extension|clutter|st_widget|g_closure|gpu|egl|vulkan|wayland' | tail -n 80
 
 section chromium
-probe ps -eo pid,ppid,pcpu,pmem,comm,args --sort=-pcpu |
+probe "${processes[@]}" pid,ppid,pcpu,pmem,comm,args |
 	grep -Ei -m 40 '[h]elium|[c]hrom|[e]lectron|[d]iscord' || :
 
 section kernel-gpu
@@ -89,4 +101,4 @@ probe journalctl -k -b --no-pager |
 	grep -Ei 'nouveau|nvidia|amdgpu|i915|drm|gpu|xid|timeout|hang|stall|firmware' | tail -n 120
 
 section hot-processes
-probe ps -eo pid,ppid,ni,pri,psr,pcpu,pmem,comm,args --sort=-pcpu | head -n 30
+probe "${processes[@]}" "pid,ppid,ni,pri${cpu_column},pcpu,pmem,comm,args" | head -n 30
