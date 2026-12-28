@@ -89,9 +89,9 @@
     "type": "github",
     "owner": "euvlok",
     "repo": "pkgs",
-    "rev": "c316367dd341e9dfe16ec09c9ce996e47268e90a",
-    "narHash": "sha256-PgFZmrjmZu2YhJo9fePvYvMY0i6J83i8R7lSpr9Cgx0=",
-    "lastModified": 1798438506,
+    "rev": "78f5227874d8bd362ac3a342565c05644874109b",
+    "narHash": "sha256-P+vdIb1jT5tKvKTVfFKYXFo+g2j2ohxVhSCmEvp0JlQ=",
+    "lastModified": 1798484338,
     "public": true
   },
   "flake-parts": {
@@ -353,9 +353,9 @@
     "type": "github",
     "owner": "vicinaehq",
     "repo": "vicinae",
-    "rev": "5afeea7ffcd1efb5e9eff67f0b86be2dcf02c103",
-    "narHash": "sha256-Fiuhr8mVemWeTCQVdFJNChl9N6kNePjvjtKxmMlpvKc=",
-    "lastModified": 1798385894,
+    "rev": "ae3496345e76014ca70950a13fcfeb814eff7ed2",
+    "narHash": "sha256-qysUnk9/xrjgM9y7gwwNjDMqi7bHQ4wkczA6xT/9hwI=",
+    "lastModified": 1798466231,
     "public": true
   }
 }
