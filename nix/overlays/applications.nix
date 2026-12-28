@@ -64,44 +64,29 @@ let
   );
 
   /**
-    Route the main program and selected aliases through the host graphics
-    launcher on Linux outside NixOS. Return the package unchanged on Darwin.
-
-    # Inputs
-
-    `package`: Derivation with `meta.mainProgram` and an updater.
-    `aliases`: Additional executable names to wrap.
+    Run `package`'s main program and `aliases` with host drivers outside NixOS
 
     # Type
-
     `hostGraphics :: Derivation -> [String] -> Derivation`
 
     # Examples
-
-    ```nix
-    (hostGraphics (withInputs [ "eupkgs" ] upstreamHelium) [ "helium" ]).meta.mainProgram
-    => "helium-browser"
-    ```
+    `(hostGraphics upstreamHelium [ "helium" ]).meta.mainProgram` returns `"helium-browser"`
   */
   hostGraphics =
     package: aliases:
     if stdenv.hostPlatform.isDarwin then
       package
     else
-      let
-        executables = {
-          ${package.meta.mainProgram} = lib.meta.getExe package;
-        }
-        // lib.attrsets.genAttrs aliases (lib.meta.getExe' package);
-      in
       symlinkJoin {
         name = "${package.name}-host-graphics";
         paths = [ package ];
-        postBuild = lib.strings.concatMapAttrsStringSep "\n" (
-          command: executable:
+        inherit (package) meta passthru;
+        postBuild = lib.strings.concatMapStringsSep "\n" (
+          name:
           let
+            executable = lib.meta.getExe' package name;
             wrapper = writeShellApplication {
-              name = command;
+              inherit name;
               bashOptions = [ ];
               text = ''
                 if [ -e /etc/NIXOS ]; then
@@ -112,20 +97,37 @@ let
               '';
             };
           in
-          ''
-            rm "$out/bin/${command}"
-            ln -s ${lib.meta.getExe wrapper} "$out/bin/${command}"
-          ''
-        ) executables;
-        inherit (package) meta;
-        passthru = (package.passthru or { }) // {
-          inherit (package) updateScript;
-        };
+          ''ln -sf ${lib.meta.getExe wrapper} "$out/bin/${name}"''
+        ) ([ package.meta.mainProgram ] ++ aliases);
       };
 in
 {
   nix-gl-host = withInputs [ "source-nix-gl-host" ] (
-    callPackage ../../packages/nix-gl-host/package.nix { source = inputs.source-nix-gl-host; }
+    (callPackage (inputs.source-nix-gl-host + "/default.nix") { }).overrideAttrs (
+      old:
+      let
+        date = inputs.source-nix-gl-host.lastModifiedDate;
+      in
+      {
+        version = "${old.version}-unstable-${lib.strings.substring 0 4 date}-${lib.strings.substring 4 2 date}-${lib.strings.substring 6 2 date}";
+        src = inputs.source-nix-gl-host.outPath;
+        # Keep upstream tests without pulling formatters into the build
+        nativeBuildInputs = [ ];
+        buildInputs = [ final.unstable.python315 ];
+        nativeCheckInputs = [ final.unstable.python315 ];
+        checkPhase = ''
+          runHook preCheck
+          python3.15 src/nixglhost_test.py
+          runHook postCheck
+        '';
+        meta = old.meta // {
+          description = "Expose host NVIDIA graphics libraries to Nix applications";
+          homepage = "https://github.com/numtide/nix-gl-host";
+          license = lib.licenses.asl20;
+          platforms = lib.systems.doubles.linux;
+        };
+      }
+    )
   );
   helium-browser =
     if stdenv.hostPlatform.isDarwin then
