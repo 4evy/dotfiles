@@ -30,10 +30,15 @@ prefetch() {
 				"https://codeload.github.com/sunbird-tools/sunbird/tar.gz/${rev%.tar.gz}"
 			;;
 		https://github.com/sunbird-tools/sunbird/releases/download/*/site.tar.gz)
-			local release=${url%/*}
+			local release=${url%/*} file_url
+			# The background worker's EXIT trap can outlive this function
+			download_dir=$(mktemp -d "$RUNNER_TEMP/sunbird.XXXXXXXX")
+			trap 'rm -rf -- "$download_dir"' EXIT
 			gh release download "${release##*/}" -R sunbird-tools/sunbird \
-				-p site.tar.gz -D "$RUNNER_TEMP"
-			nix store prefetch-file --expected-hash "$hash" "file://$RUNNER_TEMP/site.tar.gz"
+				-p site.tar.gz -D "$download_dir"
+			file_url=$(jq -rn --arg path "$download_dir/site.tar.gz" \
+				'"file://" + ($path | split("/") | map(@uri) | join("/"))')
+			nix store prefetch-file --expected-hash "$hash" "$file_url"
 			;;
 		*)
 			echo "Unsupported Sunbird input: $url" >&2
@@ -44,5 +49,11 @@ prefetch() {
 
 prefetch "$plugins" '-site\.tar\.gz\.drv$' &
 site=$!
-prefetch "$runtime" '-source\.drv$'
-wait "$site"
+prefetch "$runtime" '-source\.drv$' &
+source=$!
+
+# Keep both workers under errexit and collect both before leaving the step
+status=0
+wait "$source" || status=$?
+wait "$site" || exit "$?"
+exit "$status"
