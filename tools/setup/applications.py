@@ -32,11 +32,7 @@ def update_options(path: Path, values: dict[str, str]) -> None:
     if not isinstance(options, MutableMapping):
         raise TypeError(f"{path}: expected an options table")
 
-    changes = {
-        key: value
-        for key, value in values.items()
-        if options.get(key) != value
-    }
+    changes = {key: value for key, value in values.items() if options.get(key) != value}
     if not changes:
         return
     options.update(changes)
