@@ -4,32 +4,6 @@
   os,
 }:
 let
-  frameworks = [
-    {
-      source = inputs.source-oh-my-zsh;
-      target = ".oh-my-zsh";
-    }
-    {
-      source = inputs.source-zsh-autosuggestions;
-      target = ".oh-my-zsh/custom/plugins/zsh-autosuggestions";
-    }
-    {
-      source = inputs.source-zsh-syntax-highlighting;
-      target = ".oh-my-zsh/custom/plugins/zsh-syntax-highlighting";
-    }
-    {
-      source = inputs.source-fzf-tab;
-      target = ".oh-my-zsh/custom/plugins/fzf-tab";
-    }
-    {
-      source = inputs.source-oh-my-bash;
-      target = ".oh-my-bash";
-    }
-    {
-      source = inputs.source-fzf-tab-completion;
-      target = ".fzf-tab-completion";
-    }
-  ];
   /**
     Map every leaf under `source` into a home-relative `target` directory
 
@@ -48,11 +22,14 @@ let
       source = path;
       target = "${target}/${lib.strings.removePrefix "${toString source}/" (toString path)}";
     }) (lib.filesystem.listFilesRecursive source);
-  font = {
-    type = "symlink";
-    source = inputs.source-noto-color-emoji;
-    target = ".local/share/fonts/NotoColorEmoji/NotoColorEmoji.ttf";
-  };
 in
-lib.lists.concatMap (framework: files framework.source framework.target) frameworks
-++ lib.lists.optional (os == "darwin") font
+files inputs.source-oh-my-zsh ".oh-my-zsh"
+++ files inputs.source-zsh-autosuggestions ".oh-my-zsh/custom/plugins/zsh-autosuggestions"
+++ files inputs.source-zsh-syntax-highlighting ".oh-my-zsh/custom/plugins/zsh-syntax-highlighting"
+++ files inputs.source-fzf-tab ".oh-my-zsh/custom/plugins/fzf-tab"
+++ files inputs.source-oh-my-bash ".oh-my-bash"
+++ files inputs.source-fzf-tab-completion ".fzf-tab-completion"
+++ lib.lists.optional (os == "darwin") {
+  source = inputs.source-noto-color-emoji;
+  target = ".local/share/fonts/NotoColorEmoji/NotoColorEmoji.ttf";
+}

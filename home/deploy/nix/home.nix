@@ -4,55 +4,42 @@
   environment ? { },
 }:
 let
-  inherit (pkgs)
-    dotfilesPackageUpdaters
-    lib
-    linkFarm
-    stdenv
-    writeText
-    writeShellApplication
-    ;
-
-  /**
-    Read the provided runtime environment, treating empty values as missing
-
-    # Type
-    `configured :: String -> String -> String`
-
-    # Examples
-    If `HOME` is unset, `configured "HOME" "/Users/evy"` returns `"/Users/evy"`
-  */
-  configured =
-    name: fallback:
-    let
-      value = environment.${name} or "";
-    in
-    if value != "" then value else fallback;
-  platform = configured "HJEM_PLATFORM" (if stdenv.hostPlatform.isDarwin then "darwin" else "linux");
+  inherit (pkgs) lib writeText;
+  passthru.updateScript = pkgs.dotfilesPackageUpdaters.localWorkspace;
+  # Empty environment values use the same defaults as missing ones
+  env = lib.attrsets.filterAttrs (_: value: value != "") environment;
+  platform = env.HJEM_PLATFORM or (if pkgs.stdenv.hostPlatform.isDarwin then "darwin" else "linux");
   os = if platform == "nixos" then "linux" else platform;
-  home = configured "HOME" (if os == "darwin" then "/Users/evy" else "/var/home/evy");
-  repository = configured "HJEM_WORKING_TREE" (
-    if os == "darwin" then "/Users/evy/Developer/dotfiles" else "/var/home/evy/dotfiles"
-  );
-  discordData = "${configured "XDG_DATA_HOME" "${home}/.local/share"}/discord-phoenix";
-  sunbirdHome = configured "PHOENIX_HOME" "${configured "LIBDISCORD_DATA_DIR" discordData}/sunbird";
-  brewPrefix = configured "HOMEBREW_PREFIX" (
-    if os == "darwin" then "/opt/homebrew" else "/home/linuxbrew/.linuxbrew"
-  );
+  home = env.HOME or (if os == "darwin" then "/Users/evy" else "/var/home/evy");
+  repository =
+    env.HJEM_WORKING_TREE
+      or (if os == "darwin" then "/Users/evy/Developer/dotfiles" else "/var/home/evy/dotfiles");
+  brewPrefix =
+    env.HOMEBREW_PREFIX or (if os == "darwin" then "/opt/homebrew" else "/home/linuxbrew/.linuxbrew");
+  discordData = "${env.XDG_DATA_HOME or "${home}/.local/share"}/discord-phoenix";
+  path = lib.lists.remove "" (lib.strings.splitString ":" (env.PATH or ""));
   metadata = import ../../manifest.nix { inherit lib; };
   inherit (import ../../../data/nix/applications.nix) fedora;
-  selected = entry: platform != "linux" || !(entry ? application) || fedora.${entry.application};
 
   /**
-    Check whether an inventory entry applies to the selected platform
+    Check optional application and OS restrictions on a file or hook
+    Only Fedora filters applications; only templates treat `systems = []`
+    as unrestricted
 
     # Type
-    `enabled :: { systems?: [String], ... } -> Bool`
+    `enabled :: AttrSet -> Bool`
 
     # Examples
     `enabled { }` returns `true` because no platform restriction was supplied
   */
-  enabled = entry: !(entry ? systems) || lib.lists.elem os entry.systems;
+  enabled =
+    entry:
+    (platform != "linux" || !(entry ? application) || fedora.${entry.application})
+    && (
+      !(entry ? systems)
+      || lib.lists.elem os entry.systems
+      || (entry.nixGenerated or false && entry.systems == [ ])
+    );
 
   /**
     Find the first path for a name in the supplied host `PATH`
@@ -64,15 +51,28 @@ let
     With `PATH = "/usr/bin"` on macOS, `commandPath "ssh"` returns `"/usr/bin/ssh"`
   */
   commandPath =
-    name:
-    lib.lists.findFirst lib.trivial.pathExists null (
-      lib.lists.map (directory: "${directory}/${name}") (
-        lib.lists.filter (directory: directory != "") (lib.strings.splitString ":" (environment.PATH or ""))
-      )
-    );
+    name: lib.lists.findFirst lib.trivial.pathExists null (lib.lists.map (dir: "${dir}/${name}") path);
 
   /**
-    Expand public deployment markers using the selected host paths
+    Expand the given literal markers in one pass, leaving other text alone
+
+    # Type
+    `replace :: { [String] :: String } -> String -> String`
+
+    # Examples
+    `replace { "@HOME@" = "/Users/evy"; } "@HOME@/.config"` returns
+    `"/Users/evy/.config"`
+  */
+  replace =
+    markers:
+    lib.strings.replaceStrings (lib.attrsets.attrNames markers) (lib.attrsets.attrValues markers);
+  paths = {
+    "@HOME@" = home;
+    "@REPOSITORY@" = repository;
+  };
+
+  /**
+    Expand host paths in static files and hook arguments
 
     # Type
     `substitute :: String -> String`
@@ -81,84 +81,37 @@ let
     With `home = "/Users/evy"`, `substitute "@HOME@/.config"` returns
     `"/Users/evy/.config"`
   */
-  substitute =
-    lib.strings.replaceStrings
-      [ "@HOME@" "@REPOSITORY@" "@OS@" "@HOMEBREW_PREFIX@" ]
-      [ home repository os brewPrefix ];
-
-  /**
-    Read and expand a text source relative to `home/files`
-
-    # Type
-    `sourceText :: { source: String, ... } -> String`
-
-    # Examples
-    `sourceText { source = ".zshrc"; }` returns the rendered Zsh configuration
-  */
-  sourceText = entry: substitute (lib.trivial.readFile (../../files + "/${entry.source}"));
-  normalizeFile = import ./entry.nix { inherit lib; };
-
-  /**
-    Build a Hjem entry from a public source file, directory, or symlink recipe
-
-    # Type
-    `fileEntry :: AttrSet -> AttrSet`
-
-    # Examples
-    `(fileEntry { source = ".zshrc"; target = ".zshrc"; }).target` is `".zshrc"`
-  */
-  fileEntry =
-    entry:
-    normalizeFile entry (
-      if entry.symlink or false then
-        {
-          source =
-            let
-              destination = lib.strings.trim (sourceText entry);
-            in
-            if lib.strings.hasPrefix "/" destination then
-              destination
-            else
-              "${dirOf "${home}/${entry.target}"}/${destination}";
-        }
-      else if lib.filesystem.pathIsDirectory (../../files + "/${entry.source}") then
-        # Keep module siblings together when runtimes resolve symlink targets
-        { source = ../../files + "/${entry.source}"; }
-      else
-        { text = sourceText entry; }
-    );
-  fileGroups = lib.lists.partition (entry: entry.nixGenerated or false) (
-    lib.lists.filter selected metadata.files
+  substitute = replace (
+    paths
+    // {
+      "@OS@" = os;
+      "@HOMEBREW_PREFIX@" = brewPrefix;
+    }
   );
-  static = lib.lists.filter (
-    entry:
-    enabled entry
-    # Target-host PATH probes intentionally make impure evaluation depend on
-    # installed host tools rather than the source revision alone
-    && (!(entry ? requireCommand) || commandPath entry.requireCommand != null)
-  ) fileGroups.wrong;
-  applicationFiles = import ./files.nix {
+  files = import ./files.nix {
     inherit
       pkgs
       inputs
       home
-      repository
       os
-      sunbirdHome
-      environment
       commandPath
+      paths
+      replace
+      substitute
       ;
+    configHome = env.XDG_CONFIG_HOME or "";
+    sunbirdHome = env.PHOENIX_HOME or "${env.LIBDISCORD_DATA_DIR or discordData}/sunbird";
     includeDiscord = platform == "linux" && fedora.discord;
-    # An empty systems list has always meant all platforms for templates
-    entries = lib.lists.filter (entry: (entry.systems or [ ]) == [ ] || enabled entry) fileGroups.right;
+    # Only static entries probe tools installed on the deployment host
+    entries = lib.lists.filter (
+      entry:
+      enabled entry
+      && (
+        entry.nixGenerated or false || !(entry ? requireCommand) || commandPath entry.requireCommand != null
+      )
+    ) metadata.files;
   };
-  shellHooks = import ./hooks.nix {
-    inherit
-      pkgs
-      os
-      brewPrefix
-      ;
-  };
+  shellHooks = import ./hooks.nix { inherit pkgs os brewPrefix; };
   # Include every platform so disabled hooks are not mistaken for dead code
   shellHookNames = lib.lists.map (entry: entry.name) (
     lib.lists.filter (entry: !(entry ? command)) metadata.hooks
@@ -170,64 +123,45 @@ let
     entry:
     let
       inherit (entry) name;
+      application = pkgs.writeShellApplication (
+        {
+          inherit passthru;
+          name = "hjem-hook-${name}";
+          bashOptions = [
+            "errexit"
+            "nounset"
+          ];
+        }
+        // shellHooks.${name}
+      );
+    in
+    {
+      inherit name;
       command =
         if entry ? command then
           lib.lists.map substitute entry.command
         else
-          [
-            (lib.meta.getExe (
-              writeShellApplication (
-                {
-                  name = "hjem-hook-${name}";
-                  # Optional apps and host/session tools still come from PATH
-                  inheritPath = true;
-                  passthru.updateScript = dotfilesPackageUpdaters.localWorkspace;
-                  bashOptions = [
-                    "errexit"
-                    "nounset"
-                  ];
-                }
-                // shellHooks.${name}
-              )
-            ))
-          ];
-    in
-    {
-      inherit name command;
+          [ (lib.meta.getExe application) ];
       onchange = entry.onChange or false;
       inputs = lib.lists.map substitute (entry.inputs or [ ]);
     }
-  ) (lib.lists.filter (entry: enabled entry && selected entry) metadata.hooks);
-  manifest = writeText "hjem-manifest.json" (
-    lib.strings.toJSON (
-      import ./manifest.nix {
-        inherit pkgs inputs home;
-        files =
-          lib.lists.map fileEntry static
-          ++ applicationFiles
-          ++ import ./externals.nix {
-            inherit inputs lib os;
-          };
-      }
-    )
-  );
-  hookMetadata = writeText "hjem-hooks.json" (lib.strings.toJSON hooks);
+  ) (lib.lists.filter enabled metadata.hooks);
+  manifest = import ./manifest.nix {
+    inherit pkgs inputs home;
+    files = files ++ import ./externals.nix { inherit inputs lib os; };
+  };
 in
-assert lib.asserts.assertMsg (
-  home != "" && lib.strings.hasPrefix "/" home
-) "Hjem requires an absolute home directory";
-assert lib.asserts.assertMsg (
-  repository != "" && lib.strings.hasPrefix "/" repository
-) "Hjem requires an absolute checkout path";
+assert lib.asserts.assertMsg (lib.strings.hasPrefix "/" home)
+  "Hjem requires an absolute home directory";
+assert lib.asserts.assertMsg (lib.strings.hasPrefix "/" repository)
+  "Hjem requires an absolute checkout path";
 assert lib.asserts.assertMsg (missingShellHooks == [ ])
   "Hjem hooks have no command or shellHooks entry: ${lib.strings.concatStringsSep ", " missingShellHooks}";
 assert lib.asserts.assertMsg (unusedShellHooks == [ ])
   "Hjem shellHooks entries have no matching commandless manifest hook: ${lib.strings.concatStringsSep ", " unusedShellHooks}";
-(linkFarm "hjem-home" {
-  "manifest.json" = manifest;
-  "hooks.json" = hookMetadata;
+(pkgs.linkFarm "hjem-home" {
+  "manifest.json" = writeText "hjem-manifest.json" (lib.strings.toJSON manifest);
+  "hooks.json" = writeText "hjem-hooks.json" (lib.strings.toJSON hooks);
   "generators.json" = ../../generators.json;
 }).overrideAttrs
-  {
-    passthru.updateScript = dotfilesPackageUpdaters.localWorkspace;
-  }
+  { inherit passthru; }

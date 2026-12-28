@@ -17,16 +17,16 @@
 entry: contents:
 let
   private = entry.private or false;
-  mutable = entry.mutable or false;
   executable = entry.executable or false;
 in
-{
+contents
+// {
   inherit (entry) target;
   inherit executable;
-  type = if private || mutable then "copy" else "symlink";
 }
-// contents
-// lib.attrsets.optionalAttrs (private || mutable) {
+# Hjem defaults to symlinks, which cannot carry permissions
+// lib.attrsets.optionalAttrs (private || entry.mutable or false) {
+  type = "copy";
   permissions =
     if private then
       if executable then "0700" else "0600"

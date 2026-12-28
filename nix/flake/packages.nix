@@ -67,33 +67,22 @@
             ++ lib.lists.optional isDarwin pkgs.helium-browser.updateScript
           );
           paths =
-            lib.attrsets.attrValues (
-              {
-                inherit (pkgs)
-                  mitos
-                  jj-patched
-                  kanata
-                  tweezle
-                  yt-dlp-script
-                  ;
-              }
-              // lib.attrsets.optionalAttrs (!isLinux || selection.fedora.helium) {
-                inherit (pkgs) helium-browser;
-              }
-            )
+            lib.lists.optional (!isLinux || selection.fedora.helium) pkgs.helium-browser
+            ++ [
+              pkgs.jj-patched
+              pkgs.kanata
+              pkgs.mitos
+              pkgs.tweezle
+              pkgs.yt-dlp-script
+            ]
             ++ lib.lists.optional isLinux aiTools.ghidra-suite
-            ++ lib.lists.optionals isLinux (
-              lib.attrsets.attrValues (
-                lib.attrsets.optionalAttrs selection.fedora.helium {
-                  helium-configured = lib.meta.hiPrio helium-configured;
-                }
-                // lib.attrsets.optionalAttrs selection.fedora.discord {
-                  inherit (pkgs) discord-phoenix-sunbird nixcord-discord;
-                  # The user desktop entry invokes the packaged discord-equicord command
-                  inherit dotfiles-workstation;
-                }
-              )
-            );
+            ++ lib.lists.optionals (isLinux && selection.fedora.discord) [
+              pkgs.discord-phoenix-sunbird
+              # The user desktop entry invokes the packaged discord-equicord command
+              dotfiles-workstation
+              pkgs.nixcord-discord
+            ]
+            ++ lib.lists.optional (isLinux && selection.fedora.helium) (lib.meta.hiPrio helium-configured);
         };
         inherit (aiTools)
           ai-tools

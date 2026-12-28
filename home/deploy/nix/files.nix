@@ -3,31 +3,28 @@
   inputs,
   entries,
   home,
-  repository,
   os,
   sunbirdHome,
   includeDiscord,
   commandPath,
-  environment ? { },
+  configHome,
+  paths,
+  replace,
+  substitute,
 }:
 let
-  inherit (pkgs) lib stdenv;
-  inherit
-    (import ../../theme/palette {
-      inherit inputs lib;
-    })
-    palette
-    ;
+  inherit (pkgs) lib rex;
+  inherit (import ../../theme/palette { inherit inputs lib; }) palette;
+  variants = { inherit (palette) light dark; };
   ompDependencies =
     (lib.trivial.importJSON "${inputs.ai-source}/apps/omp/runtime/upstream/package.json").dependencies;
   normalizeFile = import ./entry.nix { inherit lib; };
-  configHome = environment.XDG_CONFIG_HOME or "";
-  inherit (pkgs) equicord-settings sunbird-plugins;
-  hexDigitsPerByte = 2;
-  surfaceBackgroundPercent = 85;
-  surfaceForegroundPercent = 15;
-  percentScale = 100;
-  nearestByteRounding = lib.trivial.div percentScale 2;
+  configDir = if lib.strings.hasPrefix "/" configHome then configHome else "${home}/.config";
+  brewClangTidy = "/opt/homebrew/opt/llvm/bin/clang-tidy";
+  arm = pkgs.stdenv.hostPlatform.isAarch64;
+  packageArch = if arm then "arm64" else "x64";
+  targetArch = if arm then "aarch64" else "x86_64";
+  targetOS = if os == "darwin" then "apple-darwin" else "unknown-linux-musl";
 
   /**
     Decode a `#rrggbb` color into its red, green, and blue byte values
@@ -39,40 +36,7 @@ let
     `components "#ff0080"` returns `[ 255 0 128 ]`
   */
   components =
-    color:
-    lib.lists.map
-      (offset: lib.trivial.fromHexString (lib.strings.substring offset hexDigitsPerByte color))
-      [
-        1
-        3
-        5
-      ];
-
-  /**
-    Convert a `#rrggbb` color to CSS `rgb(...)` notation
-
-    # Type
-    `rgb :: String -> String`
-
-    # Examples
-    `rgb "#ff0080"` returns `"rgb(255, 0, 128)"`
-  */
-  rgb = color: "rgb(${lib.strings.concatMapStringsSep ", " toString (components color)})";
-
-  /**
-    Format a byte as two lowercase hexadecimal digits
-
-    # Type
-    `byteHex :: Int -> String`
-
-    # Examples
-    `byteHex 10` returns `"0a"`
-  */
-  byteHex =
-    value:
-    lib.strings.toLower (
-      lib.strings.fixedWidthString hexDigitsPerByte "0" (lib.trivial.toHexString value)
-    );
+    color: lib.lists.map lib.trivial.fromHexString (lib.strings.match "#(..)(..)(..)" color);
 
   /**
     Mix 85% of `colors.terminalBackground` with 15% of the foreground color,
@@ -89,211 +53,139 @@ let
     let
       channels = lib.lists.zipListsWith (
         background: foreground:
-        byteHex (
-          lib.trivial.div (
-            background * surfaceBackgroundPercent + foreground * surfaceForegroundPercent + nearestByteRounding
-          ) percentScale
-        )
+        let
+          byte = lib.trivial.div (85 * background + 15 * foreground + 50) 100;
+        in
+        lib.strings.fixedWidthString 2 "0" (lib.trivial.toHexString byte)
       ) (components colors.terminalBackground) (components color);
     in
-    "#${lib.strings.concatStrings channels}";
-  colorMarkers =
-    lib.lists.concatMap
-      (
-        variant:
-        lib.lists.concatMap (
-          key:
-          let
-            label = "${lib.strings.toUpper variant}_${lib.strings.toUpper key}";
-            color = palette.${variant}.${key};
-          in
-          [
-            {
-              name = "@COLOR_${label}@";
-              value = color;
-            }
-            {
-              name = "@RGB_${label}@";
-              value = rgb color;
-            }
-          ]
-        ) (lib.attrsets.attrNames palette.${variant})
-        ++
-          lib.lists.map
-            (role: {
-              name = "@MIX_${lib.strings.toUpper variant}_${lib.strings.toUpper role}@";
-              value = surfaceMix palette.${variant} palette.${variant}.${role};
-            })
-            [
-              "success"
-              "error"
-            ]
-      )
-      [
-        "light"
-        "dark"
-      ];
+    "#${lib.strings.toLower (lib.strings.concatStrings channels)}";
 
-  markers = colorMarkers ++ [
-    {
+  colorMarkers = lib.attrsets.concatMapAttrs (
+    variant: colors:
+    lib.attrsets.concatMapAttrs (
+      role: color:
+      let
+        label = lib.strings.toUpper "${variant}_${role}";
+      in
+      {
+        "@COLOR_${label}@" = color;
+        "@RGB_${label}@" = "rgb(${lib.strings.concatMapStringsSep ", " toString (components color)})";
+      }
+      // lib.attrsets.optionalAttrs (role == "success" || role == "error") {
+        "@MIX_${label}@" = surfaceMix colors color;
+      }
+    ) colors
+  ) variants;
+  render = replace (
+    paths
+    // colorMarkers
+    // {
       # Inherit the deployed extension dependency from the locked AI runtime
-      name = "@OMP_PI_TUI_VERSION@";
-      value = ompDependencies."@oh-my-pi/pi-tui";
-    }
-    {
-      name = "@PYTHON@";
-      value = lib.trivial.defaultTo "python3.15" (commandPath "python3.15");
-    }
-    {
-      name = "@CLANG_TIDY@";
-      value = lib.trivial.defaultTo (
-        if lib.trivial.pathExists "/opt/homebrew/opt/llvm/bin/clang-tidy" then
-          "/opt/homebrew/opt/llvm/bin/clang-tidy"
-        else
-          "clang-tidy"
+      "@OMP_PI_TUI_VERSION@" = ompDependencies."@oh-my-pi/pi-tui";
+      "@PYTHON@" = lib.trivial.defaultTo "python3.15" (commandPath "python3.15");
+      "@CLANG_TIDY@" = lib.trivial.defaultTo (
+        if lib.trivial.pathExists brewClangTidy then brewClangTidy else "clang-tidy"
       ) (commandPath "clang-tidy");
-    }
-    {
-      name = "@HOME@";
-      value = home;
-    }
-    {
-      name = "@REPOSITORY@";
-      value = repository;
-    }
-    {
-      name = "@OMP_CLI@";
-      value = lib.meta.getExe' pkgs.aiTools.ai-tools "omp";
-    }
-    {
-      name = "@CODEX_NATIVE_CLI@";
-      value =
-        let
-          arm = stdenv.hostPlatform.isAarch64;
-          packageArch = if arm then "arm64" else "x64";
-          targetArch = if arm then "aarch64" else "x86_64";
-          targetOS = if os == "darwin" then "apple-darwin" else "unknown-linux-musl";
-        in
+      "@OMP_CLI@" = lib.meta.getExe' pkgs.aiTools.ai-tools "omp";
+      "@CODEX_NATIVE_CLI@" =
         "${home}/.bun/install/global/node_modules/@openai/codex-${os}-${packageArch}/vendor/${targetArch}-${targetOS}/bin/codex";
+      "@GLAMOUR_TEXT@" = "{{.text}}";
     }
-    {
-      name = "@GLAMOUR_TEXT@";
-      value = lib.strings.concatStrings [
-        "{"
-        "{.text}"
-        "}"
-      ];
-    }
-  ];
-
-  /**
-    Expand color and runtime markers in a template
-
-    # Type
-    `replace :: String -> String`
-
-    # Examples
-    With `home = "/home/user"`, `replace "@HOME@"` returns `"/home/user"`
-  */
-  replace = lib.strings.replaceStrings (lib.attrsets.catAttrs "name" markers) (
-    lib.attrsets.catAttrs "value" markers
   );
 
   /**
-    Render the platform template and palette variant into a Hjem file entry
+    Render a public source, directory, or symlink recipe relative to `home/files`
+    Only `nixGenerated` templates use `sourceByOS` and `variant` (default dark)
 
     # Type
     `file :: AttrSet -> AttrSet`
 
     # Examples
-    `(file { source = ".config/starship.toml"; target = ".config/starship.toml"; }).type`
-    returns `"symlink"` and its `text` uses the default dark variant
+    `(file { source = ".zshrc"; target = ".zshrc"; }).target` returns `".zshrc"`
   */
   file =
     entry:
     let
-      source = (entry.sourceByOS or { }).${os} or entry.source;
-      templateText = lib.trivial.readFile (../../files + "/${source}");
+      template = entry.nixGenerated or false;
+      source = if template then entry.sourceByOS.${os} or entry.source else entry.source;
+      path = ../../files + "/${source}";
+      raw = lib.trivial.readFile path;
       variant = entry.variant or "dark";
-      variantText =
-        lib.strings.replaceStrings
-          [
-            "_VARIANT_"
-            "catppuccin_custom_variant"
-            "@THEME_VARIANT@"
-            "@CIDER_SCROLLBAR_MIX@"
-            "@CIDER_SCROLLBAR_THUMB_MIX@"
-            "@CIDER_POWERSWOOSH_FOREGROUND@"
-          ]
-          [
-            "_${lib.strings.toUpper variant}_"
-            "catppuccin_custom_${variant}"
-            variant
-            (if variant == "light" then "48" else "52")
-            (if variant == "light" then "44" else "50")
-            (if variant == "light" then "var(--crust)" else "var(--text)")
-          ]
-          templateText;
-      text = replace variantText;
+      light = variant == "light";
+      # Resolve variant-specific names before expanding the resulting markers
+      expandVariant = replace {
+        _VARIANT_ = "_${lib.strings.toUpper variant}_";
+        catppuccin_custom_variant = "catppuccin_custom_${variant}";
+        "@THEME_VARIANT@" = variant;
+        "@CIDER_SCROLLBAR_MIX@" = if light then "48" else "52";
+        "@CIDER_SCROLLBAR_THUMB_MIX@" = if light then "44" else "50";
+        "@CIDER_POWERSWOOSH_FOREGROUND@" = if light then "var(--crust)" else "var(--text)";
+      };
+      text = if template then render (expandVariant raw) else substitute raw;
+      destination = lib.strings.trim text;
     in
     normalizeFile entry (
       if entry.symlink or false then
-        { source = lib.strings.removeSuffix "\n" text; }
+        {
+          source =
+            if template then
+              lib.strings.removeSuffix "\n" text
+            else if lib.strings.hasPrefix "/" destination then
+              destination
+            else
+              "${dirOf "${home}/${entry.target}"}/${destination}";
+        }
+      else if !template && lib.filesystem.pathIsDirectory path then
+        # Keep module siblings together when runtimes resolve symlink targets
+        { source = path; }
       else
         { inherit text; }
     );
 
-  /**
-    Render the Homebrew paths for the early or tail segment of the shell path
-
-    # Type
-    `homebrewPath :: Bool -> AttrSet`
-
-    # Examples
-    `(homebrewPath true).target` returns `".config/shell/homebrew-path-tail.sh"`
-  */
-  homebrewPath =
-    append:
-    normalizeFile
-      { target = ".config/shell/homebrew-path${lib.strings.optionalString append "-tail"}.sh"; }
-      {
+  brewTools = lib.lists.partition (tool: tool.append or false) (
+    lib.lists.filter (tool: lib.lists.elem "darwin" tool.platforms) (
+      lib.trivial.importJSON ../../../data/homebrew/tools.json
+    )
+  );
+  brewFiles =
+    lib.attrsets.mapAttrsToList
+      (target: tools: {
+        inherit target;
         text = lib.strings.concatLines (
-          lib.lists.map
-            (tool: ''_dotfiles_path_append_once "$HOMEBREW_PREFIX/opt/${tool.formula}/${tool.path}"'')
-            (
-              lib.lists.filter (
-                tool: lib.lists.elem "darwin" tool.platforms && (tool.append or false) == append
-              ) (lib.trivial.importJSON ../../../data/homebrew/tools.json)
-            )
+          lib.lists.map (
+            tool: ''_dotfiles_path_append_once "$HOMEBREW_PREFIX/opt/${tool.formula}/${tool.path}"''
+          ) tools
         );
+      })
+      {
+        ".config/shell/homebrew-path.sh" = brewTools.wrong;
+        ".config/shell/homebrew-path-tail.sh" = brewTools.right;
       };
 in
 lib.lists.map file entries
 ++ [
-  (normalizeFile { target = ".local/bin/rex"; } {
-    source = lib.meta.getExe pkgs.rex;
-  })
+  {
+    target = ".local/bin/rex";
+    source = lib.meta.getExe rex;
+  }
 ]
 ++
   lib.lists.map
-    (
-      target:
-      normalizeFile { inherit target; } {
-        source = "${pkgs.rex}/share/rex/skills/rex/SKILL.md";
-      }
-    )
+    (target: {
+      inherit target;
+      source = "${rex}/share/rex/skills/rex/SKILL.md";
+    })
     [
       ".agents/skills/rex/SKILL.md"
       ".claude/skills/rex/SKILL.md"
     ]
 ++
   lib.lists.map
-    (
-      entry:
-      normalizeFile { target = ".terminfo/${entry}"; } {
-        source = "${pkgs.rex}/share/terminfo/${entry}";
-      }
-    )
+    (entry: {
+      target = ".terminfo/${entry}";
+      source = "${rex}/share/terminfo/${entry}";
+    })
     [
       "x/xterm-rex"
       "78/xterm-rex"
@@ -315,24 +207,26 @@ lib.lists.map file entries
     )
     [
       {
-        relativeTo = "${
-          if lib.strings.hasPrefix "/" configHome then configHome else "${home}/.config"
-        }/Equicord/settings";
-        files = equicord-settings.entries;
+        relativeTo = "${configDir}/Equicord/settings";
+        files = pkgs.equicord-settings.entries;
       }
       {
         relativeTo = sunbirdHome;
-        files = lib.attrsets.removeAttrs sunbird-plugins.entries [ "phoenix" ];
+        files = lib.attrsets.removeAttrs pkgs.sunbird-plugins.entries [ "phoenix" ];
       }
     ]
 )
-++ lib.lists.optionals (os == "darwin") [
-  (homebrewPath false)
-  (homebrewPath true)
-  (normalizeFile { target = ".config/rex/palette.json"; } {
-    text = lib.strings.toJSON {
-      inherit (palette) light dark;
-      ansi = lib.trivial.importJSON ../../theme/palette/ansi.json;
-    };
-  })
-]
+++ lib.lists.optionals (os == "darwin") (
+  brewFiles
+  ++ [
+    {
+      target = ".config/rex/palette.json";
+      text = lib.strings.toJSON (
+        variants
+        // {
+          ansi = lib.trivial.importJSON ../../theme/palette/ansi.json;
+        }
+      );
+    }
+  ]
+)
