@@ -7,7 +7,7 @@
 
 !systems/spectrum/files/**
 !systems/spectrum/recipes/sources/system/**
-!systems/spectrum/recipes/sources/kanata.json
+!systems/spectrum/recipes/sources/build-kanata.sh
 !systems/spectrum/recovery/sshd_config
 
 # BlueBuild extracts embedded build helpers here before building the image
@@ -35,7 +35,6 @@
 !tools/tiling/kde/**
 !packages/solaar/tray.patch
 !packages/kanata/kanata.kbd
-!packages/kanata/build.sh
 
 # Never send local generated state if it appears under an included path
 **/.DS_Store

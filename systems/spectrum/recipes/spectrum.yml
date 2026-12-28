@@ -17,8 +17,7 @@ stages:
   - from-file: stages/bun-dependencies.yml
   - from-file: stages/workstation.yml
   - from-file: stages/tiling.yml
-  - from-file: stages/kanata/inputs.yml
-  - from-file: stages/kanata/kanata.yml
+  - from-file: stages/kanata.yml
   - from-file: stages/files.yml
   - from-file: stages/apps.yml
 

@@ -2,7 +2,12 @@
 # shellcheck shell=bash
 set -euo pipefail
 
-cd -- "$(dirname -- "$0")/../../.."
+if (($#)); then
+	printf 'Usage: %s\n' "$0" >&2
+	exit 1
+fi
+
+CDPATH='' cd -P -- "$(dirname -- "$0")/../../.."
 recipes=systems/spectrum/recipes
 base=$(yq -er '."base-image" + ":" + ."image-version"' "$recipes/spectrum.yml")
 # CI verifies this exact tag and digest before BlueBuild resolves the image
@@ -13,7 +18,7 @@ fi
 
 # --write-to needs a fresh path and can leave partial output on failure
 staging=$(mktemp -d)
-trap 'rm -rf "$staging"' EXIT
+trap 'rm -rf -- "$staging"' EXIT
 nix eval .#lib.spectrumBuildData.sources --write-to "$staging/sources"
-cp -R "$staging/sources" "$recipes/"
+cp -R -- "$staging/sources" "$recipes/"
 printf '%s\n' "$base"

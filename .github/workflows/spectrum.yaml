@@ -28,7 +28,6 @@ on:
       - nix/lib/cache.nix
       - nix/lib/gnome/**
       - nix/lib/spectrum.nix
-      - packages/kanata/build.sh
       - packages/kanata/kanata.kbd
       - packages/solaar/tray.patch
       - tools/workstation/assets/**

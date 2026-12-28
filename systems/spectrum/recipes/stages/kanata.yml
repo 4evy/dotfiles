@@ -13,23 +13,20 @@ modules:
         - cargo
         - gcc
         - git
-        - jq
         - pkgconf-pkg-config
         - python3
         - rust
         - systemd-devel
 
-  # Bind only these inputs so unrelated context edits preserve the compile cache
-  # Stage-backed binds work under SELinux without Podman-only relabel options
+  - type: copy@v1
+    src: systems/spectrum/recipes/sources/build-kanata.sh
+    dest: /src/build-kanata.sh
+
   - type: containerfile
     snippets:
       - |-
         RUN \
-          --mount=type=bind,from=kanata-inputs,src=/src/sources.json,target=/src/sources.json \
-          --mount=type=bind,from=kanata-inputs,src=/src/build-kanata.sh,target=/src/build-kanata.sh \
           --mount=type=cache,id=spectrum-kanata-cargo-registry-v1,sharing=locked,target=/root/.cargo/registry \
           --mount=type=cache,id=spectrum-kanata-cargo-git-v1,sharing=locked,target=/root/.cargo/git \
-          --mount=type=cache,id=spectrum-kanata-target-v1,sharing=locked,target=/build/kanata-source/target \
-          SOURCE_LOCK=/src/sources.json \
-          PREFIX=/out/usr \
-          bash /src/build-kanata.sh
+          --mount=type=cache,id=spectrum-kanata-target-v1,sharing=locked,target=/build/target \
+          CARGO_TARGET_DIR=/build/target CARGO_INSTALL_ROOT=/out/usr bash /src/build-kanata.sh

@@ -7,6 +7,7 @@ let
   };
   defaults = import ./gnome/defaults.nix { inherit lib; };
   kanata = inputs._meta.source-kanata;
+  repository = "https://github.com/${kanata.owner}/${kanata.repo}.git";
   nixCustomConf = ''
     # Spectrum overrides for the installer-managed Determinate Nix daemon
   ''
@@ -26,9 +27,12 @@ in
   sources = {
     system.etc.nix."nix.custom.conf" = nixCustomConf;
     system.etc.dconf.db."local.d"."60-spectrum-workstation" = dconf;
-    "kanata.json" = lib.strings.toJSON {
-      repository = "https://github.com/${kanata.owner}/${kanata.repo}.git";
-      revision = kanata.rev;
-    };
+    "build-kanata.sh" = ''
+      set -euo pipefail
+      git clone --depth=1 --revision=${lib.strings.escapeShellArg kanata.rev} \
+        ${lib.strings.escapeShellArg repository} kanata
+      cargo install --path kanata --locked --bin kanata --no-track
+      "$CARGO_INSTALL_ROOT/bin/kanata" --version
+    '';
   };
 }
