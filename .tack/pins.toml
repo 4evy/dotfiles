@@ -7,30 +7,32 @@ flake-parts = "flake-parts"
 git-hooks-nix = "git-hooks-nix"
 treefmt-nix = "treefmt-nix"
 
-# The 2.0.0 resolver recurses through AI's nested flake-parts follows
 [inputs.resolver]
 url = "github:manic-systems/tack"
 type = "fetch"
-frozen = true
 
-[inputs.nixpkgs]
+[inputs.channels.nixpkgs]
 url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst"
-group = "channels"
 
-[inputs.nixpkgs-unstable]
+[inputs.channels.nixpkgs-unstable]
 url = "https://channels.nixos.org/nixos-unstable-small/nixexprs.tar.zst"
-group = "channels"
 
+# Update the signed cache and its exact source together with `tack update ai`
+[groups.ai]
+tag = "{version}-{commit}"
+
+[inputs.ai.ai-source]
+url = "github:4evy/ai"
 # Keep the release's entire graph so prebuilt store paths match
-[inputs.ai]
-url = "https://github.com/4evy/ai/releases/download/2026-12-23-6321/ai-prebuilt.tar.gz"
 exclude_follow = ["*"]
 
-[inputs.ai-source]
-follows = "ai/source"
+[inputs.ai.ai-cache]
+url = "https://github.com/4evy/ai/releases/download/{tag}/cache.json"
+type = "fixed"
+unpack = "file"
 
 [inputs.determinate]
-url = "https://flakehub.com/f/DeterminateSystems/determinate/=3.25.0"
+url = "https://flakehub.com/f/DeterminateSystems/determinate/*"
 # Reuse the release's package set, excluding its regression tests
 follows = { nixpkgs = "determinate/nix/nixpkgs" }
 omit_inputs = ["nixpkgs-23-11", "nixpkgs-regression"]
@@ -39,23 +41,24 @@ omit_inputs = ["nixpkgs-23-11", "nixpkgs-regression"]
 url = "github:4evy/ndw"
 follows = { determinate = "determinate", nixpkgs = "nixpkgs" }
 
-[inputs.flake-parts]
+# Scope this default to direct inputs, not nested release package sets
+[groups.dev]
+follows = { nixpkgs = "nixpkgs" }
+
+[inputs.dev.flake-parts]
 url = "github:hercules-ci/flake-parts"
 follows = { nixpkgs-lib = "nixpkgs" }
 
-[inputs.git-hooks-nix]
+[inputs.dev.git-hooks-nix]
 url = "github:cachix/git-hooks.nix"
-follows = { nixpkgs = "nixpkgs" }
 omit_inputs = ["flake-compat"]
 
-[inputs.treefmt-nix]
+[inputs.dev.treefmt-nix]
 url = "github:numtide/treefmt-nix"
-follows = { nixpkgs = "nixpkgs" }
 
 # Bun lockfile v2/v3 support until nix-community/bun2nix#110 lands
-[inputs.bun2nix]
+[inputs.dev.bun2nix]
 url = "github:Mic92/bun2nix/lockfile-v2-v3"
-follows = { nixpkgs = "nixpkgs" }
 
 [inputs.catppuccin]
 url = "github:catppuccin/nix"
@@ -109,6 +112,10 @@ url = "github:RedBearAK/Toshy"
 type = "fetch"
 tag = "Toshy_v{version}"
 
+[inputs.source-proxy-audio-device]
+url = "github:briankendall/proxy-audio-device"
+type = "fetch"
+
 [inputs.source-kanata]
 url = "github:jtroo/kanata"
 type = "fetch"
@@ -123,30 +130,29 @@ tag = "v{version}"
 tags_from = "github:pqrs-org/Karabiner-DriverKit-VirtualHIDDevice"
 
 [inputs.source-noto-color-emoji]
-url = "https://raw.githubusercontent.com/googlefonts/noto-emoji/3f09871afd5de7289104b2feb6192f5c196af32a/2D/fonts/NotoColorEmoji.ttf"
+url = "https://raw.githubusercontent.com/googlefonts/noto-emoji/{tag}/2D/fonts/NotoColorEmoji.ttf"
 type = "fixed"
 unpack = "file"
+tag = "v{version}-unicode*"
+tags_from = "github:googlefonts/noto-emoji"
+
+[groups.shell]
+type = "fetch"
 
 [inputs.shell.source-fzf-tab]
 url = "github:Aloxaf/fzf-tab"
-type = "fetch"
 
 [inputs.shell.source-fzf-tab-completion]
 url = "github:lincheney/fzf-tab-completion"
-type = "fetch"
 
 [inputs.shell.source-oh-my-bash]
 url = "github:ohmybash/oh-my-bash"
-type = "fetch"
 
 [inputs.shell.source-oh-my-zsh]
 url = "github:ohmyzsh/ohmyzsh"
-type = "fetch"
 
 [inputs.shell.source-zsh-autosuggestions]
 url = "github:zsh-users/zsh-autosuggestions"
-type = "fetch"
 
 [inputs.shell.source-zsh-syntax-highlighting]
 url = "github:zsh-users/zsh-syntax-highlighting"
-type = "fetch"

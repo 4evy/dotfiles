@@ -10,7 +10,7 @@
   (
     cd rex-data
     db="$terminfo/share/terminfo"
-    tar -xzf ${bundle} rex/50-rex.conf ${if canExecute then "" else "rex/xterm-rex.bin"}
+    tar -xzf ${bundle} rex/50-rex.conf ${lib.strings.optionalString (!canExecute) "rex/xterm-rex.bin"}
     install -Dm644 rex/50-rex.conf "$sshConfig/share/rex/ssh_config.d/50-rex.conf"
 
     ${
@@ -28,13 +28,19 @@
           ln -s ../x/xterm-rex "$db/r/rex"
         ''
     }
-    ${lib.strings.optionalString isDarwin ''
-      # Apple's ncurses only reads hex paths; tic can emit letter paths
-      if [ -d "$db/x" ]; then
-        mkdir "$db/78" "$db/72"
-        ln -s ../x/xterm-rex "$db/78/xterm-rex"
-        ln -s ../r/rex "$db/72/rex"
-      fi
-    ''}
+
+    # Hjem exposes both layouts; Apple's ncurses only reads hex paths
+    cd "$db"
+    if [[ ! -d x ]]; then
+      ln -s 78 x
+      ln -s 72 r
+    elif ${lib.trivial.boolToString isDarwin}; then
+      mkdir 78 72
+      ln -s ../x/xterm-rex 78/xterm-rex
+      ln -s ../r/rex 72/rex
+    elif [[ ! -d 78 ]]; then
+      ln -s x 78
+      ln -s r 72
+    fi
   )
 ''

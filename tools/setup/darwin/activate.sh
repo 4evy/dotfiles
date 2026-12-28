@@ -2,6 +2,10 @@
 # shellcheck shell=bash
 set -euo pipefail
 
+if (($#)); then
+	printf 'Usage: %s\n' "$0" >&2
+	exit 2
+fi
 darwin_source=$(nix eval --impure --raw --expr '(builtins.fromTOML (builtins.readFile ./.tack/pins.toml)).inputs.darwin.url')
 # Git pins track commits, path pins expose the live working tree
 case $darwin_source in
@@ -26,7 +30,10 @@ if ! substitute_ai "$url"; then
 	command -v gh >/dev/null || exit 1
 	echo 'Fetching signed AI binaries through the GitHub API.' >&2
 	RUNNER_TEMP="$build_root" just nix ci prefetch ai-tools farstep
-	substitute_ai "file://$build_root/ai-cache"
+	# Nix parses substituters as a whitespace-separated list of store URLs
+	cache_path=$(printf '%s' "$build_root/ai-cache" |
+		/usr/bin/perl -pe 's{[^A-Za-z0-9._~/-]}{sprintf "%%%02X", ord($&)}ge')
+	substitute_ai "file://$cache_path"
 fi
 # Fresh installs may not have GitHub CLI or a matching archive yet
 if command -v gh >/dev/null && ! tools/setup/darwin/binaries.sh restore; then

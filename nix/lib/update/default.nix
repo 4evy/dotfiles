@@ -1,91 +1,44 @@
 {
   lib,
-  bash,
   bun,
-  bun2nix,
-  deadnix,
-  gh,
-  nixfmt,
+  callPackage,
   tack,
   writeShellApplication,
-  writers,
 }:
 let
-  # The repository formats Python separately from the writer's 79-column check
-  writerOptions.flakeIgnore = [ "E501" ];
-  pythonSource = import ../python-source.nix { inherit lib; };
-  updateBinaryPins = writers.writePython3Bin "update-binary-pins" writerOptions (
-    pythonSource ./pins.py
-  );
+  binaryPinPackage = callPackage ./script.nix { };
 
-  /**
-    Package the updater for a binary pin owned by this repository
-
-    # Inputs
-    `name`: binary pin name, such as `"bun"`, `"mitos"` or `"helium-darwin"`
-
-    # Type
-    `binaryPinPackage :: String -> Derivation`
-
-    # Examples
-    `(binaryPinPackage "bun").meta.mainProgram` returns `"update-bun"`
-  */
-  binaryPinPackage =
-    name:
-    let
-      program = "update-${name}";
-      application = writeShellApplication {
-        name = program;
-        passthru.updateScript = lib.meta.getExe application;
-        runtimeInputs = [ gh ];
-        text = ''
-          exec ${lib.meta.getExe updateBinaryPins} ${lib.strings.escapeShellArg name} "$@"
-        '';
-      };
-    in
-    application;
-
-  # Local packages share the root workspace's actual dependency lock and cache
   localWorkspace = lib.meta.getExe (writeShellApplication {
     name = "update-dotfiles-workspace";
-    runtimeInputs = [
-      bun
-      deadnix
-    ];
-    text = ''
-      bun install --ignore-scripts --lockfile-only
-      BUN_NIX_BUN2NIX=${lib.meta.getExe bun2nix} \
-        BUN_NIX_NIXFMT=${lib.meta.getExe nixfmt} \
-        ${lib.meta.getExe bash} ${../../../tools/bun/generate-nix.sh}
-    '';
+    text = "exec ${lib.meta.getExe bun} install --ignore-scripts --lockfile-only";
   });
 
   updatePins = writeShellApplication {
     name = "update-pins";
+    passthru.updateScript = pins [ "resolver" ];
     runtimeInputs = [
       tack
-      gh
       bun
     ];
     text = ''
-      # Only the AI flake needs release discovery and workspace synchronization
+      tack update "$@"
+      # Only updates that include the AI source need workspace synchronization
       selected=all
       for input in "$@"; do
         case "$input" in
-          -h|--help) exec tack update "$@" ;;
+          -h|--help) exit 0 ;;
           --exclude=*)
-            if [[ ,''${input#*=}, == *,ai,* ]]; then exec tack update "$@"; fi ;;
+            if [[ ,''${input#*=}, == *,ai,* || ,''${input#*=}, == *,ai-source,* ]]; then exit 0; fi ;;
           -*) ;;
-          ai) selected=ai ;;
+          ai|ai-source) selected=ai ;;
           *) if [[ $selected == all ]]; then selected=other; fi ;;
         esac
       done
-      if [[ $selected == other ]]; then exec tack update "$@"; fi
+      if [[ $selected == other ]]; then exit 0; fi
       if [[ ! -d node_modules/@dotfiles/core ]]; then
         bun install --ignore-scripts --frozen-lockfile
       fi
-      bun tools/renovate/omp.ts --update-ai "$@"
-      exec ${localWorkspace}
+      exec bun run sync:omp
     '';
   };
 
@@ -110,12 +63,11 @@ let
       ++ names;
 in
 {
-  inherit
-    binaryPinPackage
-    localWorkspace
-    pins
-    updatePins
-    ;
+  inherit localWorkspace pins;
+  update-pins = updatePins;
+  update-bun = binaryPinPackage "bun";
+  update-helium-darwin = binaryPinPackage "helium-darwin";
+  update-mitos = binaryPinPackage "mitos";
 
   /**
     Attach a Tack updater without replacing existing passthru attributes
@@ -128,7 +80,7 @@ in
     `withInputs :: [String] -> Derivation -> Derivation`
 
     # Examples
-    `(withInputs [ "source-kanata" ] kanata).updateScript` returns `pins [ "source-kanata" ]`
+    `(withInputs [ "nixpkgs-unstable" ] kanata).updateScript` returns `pins [ "nixpkgs-unstable" ]`
   */
   withInputs =
     names: package:
@@ -156,15 +108,4 @@ in
         script: lib.strings.escapeShellArgs (lib.lists.toList script)
       ) scripts;
     });
-
-  /**
-    Make an updater for a binary pin owned by this repository
-
-    # Type
-    `binaryPin :: String -> String`
-
-    # Examples
-    `binaryPin "bun"` returns the path to `update-bun`
-  */
-  binaryPin = name: lib.meta.getExe (binaryPinPackage name);
 }

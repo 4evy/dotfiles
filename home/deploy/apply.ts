@@ -518,7 +518,7 @@ const completeActivation = Effect.fn("completeActivation")(function* (
   yield* hooks(output);
 });
 
-const PinsSchema = Schema.Struct({ ai: Schema.optionalKey(Schema.Unknown) });
+const PinsSchema = Schema.Struct({ "ai-source": Schema.optionalKey(Schema.Unknown) });
 
 const main = Effect.fn("applyHome")(function* () {
   const fs = yield* FileSystem.FileSystem;
@@ -544,7 +544,7 @@ const main = Effect.fn("applyHome")(function* () {
     process.platform === "linux"
       ? yield* readJsonFile(join(repository, ".tack/pins.lock.json"), PinsSchema)
       : undefined;
-  const managesAi = Boolean(pins?.ai);
+  const managesAi = Boolean(pins?.["ai-source"]);
   yield* fs.makeDirectory(rendered, {
     recursive: true,
     mode: PRIVATE_DIRECTORY_MODE,

@@ -22,10 +22,12 @@
     in
     {
       packages = {
-        update-pins = dotfilesPackageUpdaters.updatePins;
-        update-mitos = dotfilesPackageUpdaters.binaryPinPackage "mitos";
-        update-bun = dotfilesPackageUpdaters.binaryPinPackage "bun";
-        update-helium-darwin = dotfilesPackageUpdaters.binaryPinPackage "helium-darwin";
+        inherit (dotfilesPackageUpdaters)
+          update-bun
+          update-helium-darwin
+          update-mitos
+          update-pins
+          ;
         inherit (pkgs)
           bun
           bun2nix
@@ -48,19 +50,20 @@
           name = "dotfiles-apps";
           passthru.updateScript = dotfilesPackageUpdaters.sequence "update-dotfiles-apps" (
             [
-              (dotfilesPackageUpdaters.pins [
-                "eupkgs"
-                "ai"
-                "source-jj"
-                "source-kanata"
-                "tweezle"
-                "nixcord"
-              ])
-              (dotfilesPackageUpdaters.binaryPin "mitos")
+              (dotfilesPackageUpdaters.pins (
+                [
+                  "eupkgs"
+                  "ai"
+                  "source-jj"
+                  "nixpkgs-unstable"
+                  "tweezle"
+                  "nixcord"
+                ]
+                ++ lib.lists.optional isDarwin "source-karabiner-vhid-package"
+              ))
+              pkgs.mitos.updateScript
             ]
-            ++ lib.lists.optionals isDarwin [
-              (dotfilesPackageUpdaters.binaryPin "helium-darwin")
-            ]
+            ++ lib.lists.optional isDarwin pkgs.helium-browser.updateScript
           );
           paths =
             lib.attrsets.attrValues (
@@ -98,7 +101,9 @@
           farstep-desktop
           farstep-service
           ;
-        ai-configs = inputs.self.lib.aiConfigs (lib.strings.toJSON { inherit system; });
+        ai-configs = dotfilesPackageUpdaters.withInputs [ "ai" ] (
+          inputs.self.lib.aiConfigs (lib.strings.toJSON { inherit system; })
+        );
         # Keep the proprietary runtime local without recompiling Farstep
         farstep-with-sky = pkgs.symlinkJoin {
           name = "farstep-with-sky";
@@ -152,7 +157,7 @@
           name = "dotfiles-user-tools";
           passthru.updateScript = dotfilesPackageUpdaters.sequence "update-dotfiles-user-tools" [
             (dotfilesPackageUpdaters.pins [ "channels" ])
-            (dotfilesPackageUpdaters.binaryPin "bun")
+            pkgs.bun.updateScript
           ];
           paths = import ../../home/deploy/nix/packages.nix { inherit pkgs; };
           extraOutputsToInstall = [ "man" ];

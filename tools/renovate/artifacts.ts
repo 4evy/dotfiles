@@ -32,50 +32,13 @@ const changedPaths = Effect.fn(function* () {
   return new Set(paths.split("\0").filter(Boolean));
 });
 
-const managedPins = {
-  ai: "releases",
-  determinate: "releases",
-  "source-noto-color-emoji": "fixed",
-} as const;
-
-const changedTackUrls = Effect.fn(function* (changed: Set<string>) {
-  const selected: { fixed: string[]; releases: string[] } = { fixed: [], releases: [] };
-  if (!changed.has(".tack/pins.toml")) return selected;
-  const fs = yield* FileSystem.FileSystem;
-  const content = yield* fs.readFileString(join(root, ".tack/pins.toml"));
-  const { inputs } = yield* Schema.decodeUnknownEffect(
-    Schema.Struct({
-      inputs: Schema.Record(
-        Schema.String,
-        Schema.Struct({ url: Schema.optionalKey(Schema.String) }),
-      ),
-    }),
-  )(yield* Effect.try(() => Bun.TOML.parse(content)));
-  const { $declared } = yield* Schema.decodeEffect(
-    Schema.fromJsonString(
-      Schema.Struct({ $declared: Schema.Record(Schema.String, Schema.String) }),
-    ),
-  )(yield* fs.readFileString(join(root, ".tack/pins.lock.json")));
-  for (const [name, kind] of Object.entries(managedPins)) {
-    if (inputs[name]?.url !== $declared[name]) selected[kind].push(name);
-  }
-  return selected;
-});
-
-const updateSources = Effect.fn(function* (changed: Set<string>) {
+const updateSources = Effect.fn(function* () {
   const fs = yield* FileSystem.FileSystem;
   const data = process.env.RENOVATE_POST_UPGRADE_COMMAND_DATA_FILE;
-  const update = (...args: string[]) => execute(["tack", "update", ...args]);
+  if (!data || (yield* fs.readFileString(data)) !== "lockFileMaintenance") return;
 
-  // Lock maintenance owns branches, channels and tag templates such as Toshy
-  if (data && (yield* fs.readFileString(data)) === "lockFileMaintenance")
-    yield* update(`--exclude=${Object.keys(managedPins).join(",")}`);
-
-  const { fixed, releases } = yield* changedTackUrls(changed);
-  // Only accept new fixed-output hashes for URLs Renovate actually changed
-  if (fixed.length) yield* update("--accept", ...fixed);
-  if (releases.length) yield* update(...releases);
-  if (releases.includes("ai")) yield* updateOmpDependencies();
+  yield* execute(["tack", "update"]);
+  yield* updateOmpDependencies();
 });
 
 const updatePins = Effect.fn(function* (changed: Set<string>) {
@@ -172,7 +135,7 @@ const updateBunLocks = Effect.fn(function* (changed: Set<string>) {
 runMain(
   Effect.gen(function* () {
     let changed = yield* changedPaths();
-    yield* updateSources(changed);
+    yield* updateSources();
     yield* updatePins(changed);
     if (changed.has("package.json")) yield* syncFallowCompanion();
     yield* alignRecipeModules(changed);

@@ -22,34 +22,18 @@
   zenity,
   writeShellApplication,
   coreutils,
-  curl,
   jq,
-  nix,
+  callPackage,
   useFHSEnv ? true,
 }:
 
 let
-  inherit (import ../../nix/lib/update/script.nix { inherit lib; })
-    prefetchHash
-    replaceFileFromCommand
-    ;
+  inherit (stdenvNoCC.hostPlatform) isDarwin parsed system;
+  binaryPinPackage = callPackage ../../nix/lib/update/script.nix { };
+  inherit (binaryPinPackage "super-engineering") updateScript;
   pins = lib.trivial.importJSON ./sources.json;
   artifactRevisionPrefixLength = 8;
-
-  sources = {
-    aarch64-darwin = {
-      arch = "arm64";
-    };
-    x86_64-linux = {
-      arch = "x86_64";
-    };
-    aarch64-linux = {
-      arch = "aarch64";
-    };
-  };
-  source = sources.${stdenvNoCC.hostPlatform.system};
-  sourceHash = pins.hashes.${stdenvNoCC.hostPlatform.system};
-  linuxSystems = lib.lists.filter (lib.strings.hasSuffix "-linux") (lib.attrsets.attrNames sources);
+  sourceHash = pins.hashes.${system};
   meta = {
     description = "Workspace for coding agents, terminals, and Git worktrees";
     homepage = "https://super.engineering";
@@ -103,212 +87,6 @@ let
   '';
 
   /**
-    Expose a Linux release's original binaries and share tree without fixups.
-
-    # Inputs
-
-    `finalAttrs`: Linux release attributes with `pname`, `version`, `src`, and
-    `meta`.
-
-    # Type
-
-    `unwrapped :: AttrSet -> Derivation`
-
-    # Examples
-
-    ```nix
-    (unwrapped (lib.fixedPoints.fix commonAttrs)).pname
-    => "super-engineering-unwrapped"
-    ```
-  */
-  unwrapped =
-    finalAttrs:
-    stdenvNoCC.mkDerivation {
-      pname = "${finalAttrs.pname}-unwrapped";
-      inherit (finalAttrs) version src meta;
-      passthru = { inherit updateScript; };
-
-      dontConfigure = true;
-      dontBuild = true;
-      # Keep the bundled CLI helpers for both architectures unchanged
-      dontFixup = true;
-
-      installPhase = ''
-        runHook preInstall
-
-        mkdir -p "$out"
-        cp -r bin share BUILD-MANIFEST.txt "$out/"
-
-        runHook postInstall
-      '';
-    };
-
-  /**
-    Package the Linux release with native runtime wrappers instead of an
-    FHS environment.
-
-    # Inputs
-
-    `finalAttrs`: Linux release attributes with the `unwrapped` package,
-    revision, and updater in `passthru`.
-
-    # Type
-
-    `mkNative :: AttrSet -> Derivation`
-
-    # Examples
-
-    ```nix
-    (mkNative (lib.fixedPoints.fix commonAttrs)).pname
-    => "super-engineering-native"
-    ```
-  */
-  mkNative =
-    finalAttrs:
-    finalAttrs.passthru.unwrapped.overrideAttrs {
-      pname = "${finalAttrs.pname}-native";
-      dontFixup = false;
-      dontStrip = true;
-      dontPatchELF = true;
-      dontAutoPatchelf = true;
-      dontPatchShebangs = true;
-      nativeBuildInputs = [
-        autoPatchelfHook
-        makeBinaryWrapper
-        makeShellWrapper
-      ];
-      buildInputs = [
-        (lib.attrsets.getLib stdenv.cc.cc)
-        libxcb
-        libxkbcommon
-        openssl
-      ];
-      installPhase = ''
-        runHook preInstall
-
-        mkdir -p "$out/lib/super-engineering" "$out/bin"
-        cp -r bin BUILD-MANIFEST.txt "$out/lib/super-engineering/"
-        cp -r share "$out/"
-
-        runHook postInstall
-      '';
-      postFixup = ''
-        # Remote helpers must remain usable outside the Nix store
-        autoPatchelf "$out/lib/super-engineering/bin/super-engineering" \
-          "$out/lib/super-engineering/bin/sc"
-        makeShellWrapper "$out/lib/super-engineering/bin/super-engineering" \
-          "$out/bin/super-engineering" \
-          --prefix LD_LIBRARY_PATH : "${
-            lib.strings.makeLibraryPath [
-              fontconfig
-              freetype
-              # NVIDIA's Vulkan ICD dlopens EGL and XCB extension libraries
-              libglvnd
-              libxcb
-              vulkan-loader
-              wayland
-            ]
-          }" \
-          --prefix PATH : "${
-            lib.strings.makeBinPath [
-              xdg-utils
-              zenity
-            ]
-          }" \
-          --run ${lib.strings.escapeShellArg graphicsEnvironment}
-        makeBinaryWrapper "$out/lib/super-engineering/bin/sc" "$out/bin/sc"
-      '';
-      passthru = {
-        inherit (finalAttrs.passthru) rev unwrapped updateScript;
-      };
-    };
-
-  /**
-    Run the Linux release's standalone `sc` binary in an FHS environment.
-
-    # Inputs
-
-    `finalAttrs`: Linux release attributes with `pname`, `version`, `meta`, and
-    the `unwrapped` package in `passthru`.
-
-    # Type
-
-    `cli :: AttrSet -> Derivation`
-
-    # Examples
-
-    ```nix
-    (cli (lib.fixedPoints.fix commonAttrs)).meta.mainProgram
-    => "sc"
-    ```
-  */
-  cli =
-    finalAttrs:
-    buildFHSEnv {
-      pname = "${finalAttrs.pname}-cli";
-      inherit (finalAttrs) version;
-      executableName = "sc";
-      runScript = lib.meta.getExe' finalAttrs.passthru.unwrapped "sc";
-      passthru = { inherit updateScript; };
-      meta = finalAttrs.meta // {
-        mainProgram = "sc";
-      };
-    };
-
-  # Run from the repository root to refresh every platform, including same-day builds
-  updateScript = lib.meta.getExe (writeShellApplication {
-    name = "update-super-engineering";
-    runtimeInputs = [
-      coreutils
-      curl
-      jq
-      nix
-    ];
-    text = ''
-      file=packages/super-engineering/sources.json
-      payload=$(curl -fsSL https://releases.super.engineering/linux/nightly/manifest.json \
-        | jq -er '.payload | @base64d | fromjson')
-      darwin_payload=$(curl -fsSL https://releases.super.engineering/latest-v2.json \
-        | jq -ec '.nightly')
-      rev=$(jq -er '.artifacts["x86_64-unknown-linux-gnu"].commit' <<< "$payload")
-      version="0-unstable-$(jq -er '.date' <<< "$payload")"
-      darwin_rev=$(jq -er '.artifacts["aarch64-apple-darwin"].sha' <<< "$darwin_payload")
-      darwin_version="0-unstable-$(jq -er '.date' <<< "$darwin_payload")"
-      hashes='{}'
-
-      ${lib.strings.concatMapAttrsStringSep "\n" (
-        system: source:
-        let
-          isDarwin = lib.strings.hasSuffix "-darwin" system;
-          target = if isDarwin then "aarch64-apple-darwin" else "${source.arch}-unknown-linux-gnu";
-        in
-        ''
-          url=$(jq -er --arg target ${lib.strings.escapeShellArg target} '.artifacts[$target].url' \
-            <<< "${if isDarwin then "$darwin_payload" else "$payload"}")
-          hash=$(${prefetchHash { url = ''"$url"''; }})
-          hashes=$(jq --arg system ${lib.strings.escapeShellArg system} --arg hash "$hash" \
-            '. + {($system): $hash}' <<< "$hashes")
-        ''
-      ) sources}
-
-      ${replaceFileFromCommand {
-        target = ''"$file"'';
-        command = ''
-          jq -n \
-            --arg version "$version" --arg rev "$rev" \
-            --arg darwin_version "$darwin_version" --arg darwin_rev "$darwin_rev" \
-            --argjson hashes "$hashes" \
-            '{
-              linux: {version: $version, rev: $rev},
-              darwin: {version: $darwin_version, rev: $darwin_rev},
-              hashes: $hashes
-            }'
-        '';
-      }}
-    '';
-  });
-
-  /**
     Define the Linux release attributes shared by the FHS and native packages.
 
     # Inputs
@@ -327,39 +105,121 @@ let
     => [ "aarch64-linux" "x86_64-linux" ]
     ```
   */
-  commonAttrs = finalAttrs: {
-    pname = "super-engineering";
-    inherit (pins.linux) version;
+  commonAttrs =
+    finalAttrs:
+    let
+      inherit (finalAttrs) pname version;
+      inherit (finalAttrs.passthru) rev unwrapped;
 
-    src = fetchurl {
-      url = "https://releases.super.engineering/linux/nightly/${finalAttrs.passthru.rev}/super-engineering-nightly-${
-        lib.strings.substring 0 artifactRevisionPrefixLength finalAttrs.passthru.rev
-      }-linux-${source.arch}.tar.gz";
-      hash = sourceHash;
-    };
+      native = unwrapped.overrideAttrs {
+        pname = "${pname}-native";
+        dontFixup = false;
+        dontStrip = true;
+        dontPatchELF = true;
+        dontAutoPatchelf = true;
+        dontPatchShebangs = true;
+        nativeBuildInputs = [
+          autoPatchelfHook
+          makeBinaryWrapper
+          makeShellWrapper
+        ];
+        buildInputs = [
+          (lib.attrsets.getLib stdenv.cc.cc)
+          libxcb
+          libxkbcommon
+          openssl
+        ];
+        installPhase = ''
+          runHook preInstall
 
-    passthru = {
-      inherit (pins.linux) rev;
+          mkdir -p "$out/lib/super-engineering" "$out/bin"
+          cp -r bin BUILD-MANIFEST.txt "$out/lib/super-engineering/"
+          cp -r share "$out/"
+
+          runHook postInstall
+        '';
+        postFixup = ''
+          # Remote helpers must remain usable outside the Nix store
+          autoPatchelf "$out/lib/super-engineering/bin/super-engineering" \
+            "$out/lib/super-engineering/bin/sc"
+          makeShellWrapper "$out/lib/super-engineering/bin/super-engineering" \
+            "$out/bin/super-engineering" \
+            --prefix LD_LIBRARY_PATH : "${
+              lib.strings.makeLibraryPath [
+                fontconfig
+                freetype
+                # NVIDIA's Vulkan ICD dlopens EGL and XCB extension libraries
+                libglvnd
+                libxcb
+                vulkan-loader
+                wayland
+              ]
+            }" \
+            --prefix PATH : "${
+              lib.strings.makeBinPath [
+                xdg-utils
+                zenity
+              ]
+            }" \
+            --run ${lib.strings.escapeShellArg graphicsEnvironment}
+          makeBinaryWrapper "$out/lib/super-engineering/bin/sc" "$out/bin/sc"
+        '';
+        passthru = {
+          inherit rev unwrapped;
+          inherit (finalAttrs.passthru) updateScript;
+        };
+      };
+    in
+    {
+      pname = "super-engineering";
+      inherit (pins.linux) version;
+
+      src = fetchurl {
+        url = "https://releases.super.engineering/linux/nightly/${rev}/super-engineering-nightly-${
+          lib.strings.substring 0 artifactRevisionPrefixLength rev
+        }-linux-${parsed.cpu.name}.tar.gz";
+        hash = sourceHash;
+      };
+
+      meta = meta // {
+        platforms = lib.lists.filter (lib.strings.hasSuffix "-linux") (lib.attrsets.attrNames pins.hashes);
+      };
 
       # Share the fixed point so overrideAttrs updates every variant
-      unwrapped = unwrapped finalAttrs;
-      native = mkNative finalAttrs;
-      cli = cli finalAttrs;
-      inherit updateScript;
-    };
+      passthru = {
+        inherit (pins.linux) rev;
+        inherit native updateScript;
+        unwrapped = stdenvNoCC.mkDerivation {
+          pname = "${pname}-unwrapped";
+          inherit version;
+          inherit (finalAttrs) src meta;
+          passthru = { inherit updateScript; };
 
-    meta = meta // {
-      platforms = linuxSystems;
-    };
-  };
+          dontConfigure = true;
+          dontBuild = true;
+          # Keep the bundled CLI helpers for both architectures unchanged
+          dontFixup = true;
 
-  # Keep native evaluation independent of the FHS builder
-  native = mkNative (lib.fixedPoints.fix commonAttrs);
+          installPhase = ''
+            runHook preInstall
+            mkdir -p "$out"
+            cp -r bin share BUILD-MANIFEST.txt "$out/"
+            runHook postInstall
+          '';
+        };
 
-  fhs = buildFHSEnv (
-    finalAttrs:
-    commonAttrs finalAttrs
-    // {
+        cli = buildFHSEnv {
+          pname = "${pname}-cli";
+          inherit version;
+          executableName = "sc";
+          runScript = lib.meta.getExe' unwrapped "sc";
+          passthru = { inherit updateScript; };
+          meta = finalAttrs.meta // {
+            mainProgram = "sc";
+          };
+        };
+      };
+
       /**
         Select the runtime packages installed into the FHS environment.
 
@@ -378,32 +238,27 @@ let
         => 11
         ```
       */
-      targetPkgs =
-        pkgs:
-        lib.attrsets.attrVals [
-          "fontconfig"
-          "freetype"
-          "libglvnd"
-          "libxcb"
-          "libxkbcommon"
-          "openssl"
-          "vulkan-loader"
-          "wayland"
-          "xdg-utils"
-          "zenity"
-          "zsh"
-        ] pkgs;
+      targetPkgs = lib.attrsets.attrVals [
+        "fontconfig"
+        "freetype"
+        "libglvnd"
+        "libxcb"
+        "libxkbcommon"
+        "openssl"
+        "vulkan-loader"
+        "wayland"
+        "xdg-utils"
+        "zenity"
+        "zsh"
+      ];
 
       extraPreBwrapCmds = graphicsEnvironment;
-
-      runScript = lib.meta.getExe finalAttrs.passthru.unwrapped;
-
+      runScript = lib.meta.getExe unwrapped;
       extraInstallCommands = ''
-        ln -s "${finalAttrs.passthru.unwrapped}/share" "$out/share"
+        ln -s "${unwrapped}/share" "$out/share"
         ln -s "${lib.meta.getExe finalAttrs.passthru.cli}" "$out/bin/sc"
       '';
-    }
-  );
+    };
 
   darwin = stdenvNoCC.mkDerivation (finalAttrs: {
     pname = "super-engineering";
@@ -412,7 +267,7 @@ let
     src = fetchurl {
       url = "https://releases.super.engineering/nightly/super.engineering-nightly-${
         lib.strings.substring 0 artifactRevisionPrefixLength finalAttrs.passthru.rev
-      }-${source.arch}.dmg";
+      }-arm64.dmg";
       hash = sourceHash;
     };
 
@@ -453,9 +308,10 @@ let
     };
   });
 in
-if stdenvNoCC.hostPlatform.isDarwin then
+if isDarwin then
   darwin
 else if useFHSEnv then
-  fhs
+  buildFHSEnv commonAttrs
 else
-  native
+  # Keep native evaluation independent of the FHS builder
+  (lib.fixedPoints.fix commonAttrs).passthru.native

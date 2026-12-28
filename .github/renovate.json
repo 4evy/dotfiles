@@ -85,19 +85,6 @@
     },
     {
       "customType": "regex",
-      "description": "Track the Noto emoji font's owning source revision",
-      "managerFilePatterns": ["/^\\.tack/pins\\.toml$/"],
-      "matchStrings": [
-        "https://raw\\.githubusercontent\\.com/googlefonts/noto-emoji/(?<currentDigest>[a-f0-9]{40})/2D/fonts/NotoColorEmoji\\.ttf"
-      ],
-      "depNameTemplate": "googlefonts/noto-emoji",
-      "packageNameTemplate": "https://github.com/googlefonts/noto-emoji",
-      "datasourceTemplate": "git-refs",
-      "currentValueTemplate": "main",
-      "versioningTemplate": "exact"
-    },
-    {
-      "customType": "regex",
       "description": "Track Mitos nightly release binaries",
       "managerFilePatterns": ["/^data/nix/mitos\\.json$/"],
       "matchStrings": [
@@ -167,17 +154,6 @@
     },
     {
       "customType": "regex",
-      "description": "Track the prebuilt AI release and its matching source",
-      "managerFilePatterns": ["/^\\.tack/pins\\.toml$/"],
-      "matchStrings": [
-        "https://github\\.com/4evy/ai/releases/download/(?<currentValue>\\d{4}-\\d{2}-\\d{2}-[a-f0-9]+)/ai-prebuilt\\.tar\\.gz"
-      ],
-      "depNameTemplate": "4evy/ai",
-      "datasourceTemplate": "github-releases",
-      "versioningTemplate": "regex:^(?<major>\\d{4})-(?<minor>\\d{2})-(?<patch>\\d{2})-[a-f0-9]+$"
-    },
-    {
-      "customType": "regex",
       "description": "Track the Bun workspace catalog at its owning manifest",
       "managerFilePatterns": ["/^package\\.json$/"],
       "matchStrings": [
@@ -210,16 +186,6 @@
       "managerFilePatterns": ["/^\\.github/actions/setup/nix/action\\.yaml$/"],
       "matchStrings": ["source-tag: (?<currentValue>v[0-9.]+)"],
       "depNameTemplate": "DeterminateSystems/nix-installer",
-      "datasourceTemplate": "github-releases"
-    },
-    {
-      "customType": "regex",
-      "description": "Track the Determinate release URL on FlakeHub",
-      "managerFilePatterns": ["/^\\.tack/pins\\.toml$/"],
-      "matchStrings": [
-        "https://flakehub\\.com/f/DeterminateSystems/determinate/=(?<currentValue>[^\"\\s]+)"
-      ],
-      "depNameTemplate": "DeterminateSystems/determinate",
       "datasourceTemplate": "github-releases"
     },
     {

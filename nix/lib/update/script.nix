@@ -1,52 +1,49 @@
-{ lib }:
 {
-  /**
-    Emit a shell command that prints the SRI hash of a prefetched artifact
+  lib,
+  curl,
+  gh,
+  nix,
+  writers,
+  writeShellApplication,
+}:
+let
+  pythonSource = import ../python-source.nix { inherit lib; };
+  updateBinaryPins = writers.writePython3Bin "update-binary-pins" {
+    # The repository formats Python separately from the writer's 79-column check
+    flakeIgnore = [ "E501" ];
+  } (pythonSource ./pins.py);
+in
+/**
+  Package the updater for a binary pin owned by this repository
 
-    # Inputs
-    `url`: one shell-quoted word, such as `''"$url"''`
-    `unpack`: hash the unpacked archive instead of the download, defaults to `false`
+  # Inputs
+  `name`: binary pin name accepted by `pins.py`
 
-    The script must have `nix` and `jq` on PATH.
+  # Type
+  `binaryPinPackage :: String -> Derivation`
 
-    # Type
-    `prefetchHash :: { url :: String, unpack :: Bool ? } -> String`
-
-    # Examples
-    `prefetchHash { url = ''"$url"''; }` emits
-    `nix --extra-experimental-features nix-command store prefetch-file --json "$url" | jq -er '.hash'`.
-  */
-  prefetchHash =
-    {
-      url,
-      unpack ? false,
-    }:
-    "nix --extra-experimental-features nix-command store prefetch-file --json${lib.strings.optionalString unpack " --unpack"} ${url} | jq -er '.hash'";
-
-  /**
-    Emit the final step of an updater: replace a file with a command's stdout
-
-    # Inputs
-    `target`: one shell-quoted word for an existing regular file
-    `command`: a single shell command, optionally ending with a newline
-
-    Requires Bash with errexit and GNU coreutils. Stages beside the target,
-    preserves its mode, and replaces the script's EXIT trap to clean up staging.
-
-    # Type
-    `replaceFileFromCommand :: { target :: String, command :: String } -> String`
-
-    # Examples
-    `replaceFileFromCommand { target = ''"$file"''; command = "jq -n '{}'"; }`
-    emits a shell snippet that replaces `$file` with an empty JSON object.
-  */
-  replaceFileFromCommand =
-    { target, command }:
-    ''
-      staged=$(mktemp ${target}.XXXXXX)
-      trap 'rm -f "$staged"' EXIT
-      ${lib.strings.removeSuffix "\n" command} > "$staged"
-      chmod --reference=${target} "$staged"
-      mv "$staged" ${target}
-    '';
-}
+  # Examples
+  `(binaryPinPackage "bun").meta.mainProgram` returns `"update-bun"`
+*/
+name:
+let
+  application = writeShellApplication {
+    name = "update-${name}";
+    passthru.updateScript = lib.meta.getExe application;
+    runtimeInputs =
+      if
+        lib.lists.elem name [
+          "rex"
+          "super-engineering"
+        ]
+      then
+        [
+          curl
+          nix
+        ]
+      else
+        [ gh ];
+    text = ''exec ${lib.meta.getExe updateBinaryPins} ${lib.strings.escapeShellArg name} "$@"'';
+  };
+in
+application

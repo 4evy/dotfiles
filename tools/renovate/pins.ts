@@ -55,12 +55,10 @@ export function misePins(content: string) {
     throw new Error("Missing mise bootstrap version");
   return {
     version,
-    update(checksums: ReadonlyMap<string, string>) {
+    update(checksum: (name: string) => string) {
       const output = new MagicString(content);
       for (const platform of ["linux-x64", "macos-arm64", "macos-x64"]) {
-        const asset = `mise-${version}-${platform}`;
-        const hash = checksums.get(asset);
-        if (!hash) throw new Error(`Missing checksum for ${asset}`);
+        const hash = checksum(`mise-${version}-${platform}`);
         const key = `${platform.toUpperCase().replace("-", "_")}_SHA256`;
         updateScalar(output, env.get(key, true), hash, key);
       }

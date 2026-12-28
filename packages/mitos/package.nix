@@ -2,6 +2,7 @@
   lib,
   stdenvNoCC,
   fetchurl,
+  dpkg,
   installShellFiles,
   autoPatchelfHook,
   stdenv,
@@ -10,25 +11,25 @@
 let
   pin = lib.trivial.importJSON ../../data/nix/mitos.json;
   inherit (stdenvNoCC.hostPlatform) isLinux system;
-  inherit (pin.assets.${system}) target hash;
-  desktop = lib.attrsets.mapAttrs (
-    path: digest:
-    fetchurl {
-      url = "https://raw.githubusercontent.com/mitos-editor/mitos/${pin.version}/${path}";
-      hash = digest;
-    }
-  ) pin.desktop;
+  inherit (pin.assets.${system}) asset hash;
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "mitos";
   inherit (pin) version;
 
   src = fetchurl {
-    url = "https://github.com/mitos-editor/mitos/releases/download/${finalAttrs.version}/mitos-${finalAttrs.version}-${target}.tar.xz";
+    url = "https://github.com/mitos-editor/mitos/releases/download/${finalAttrs.version}/${asset}";
     inherit hash;
   };
 
-  nativeBuildInputs = [ installShellFiles ] ++ lib.lists.optional isLinux autoPatchelfHook;
+  nativeBuildInputs =
+    if isLinux then
+      [
+        dpkg
+        autoPatchelfHook
+      ]
+    else
+      [ installShellFiles ];
   buildInputs = lib.lists.optional isLinux stdenv.cc.cc.lib;
   dontBuild = true;
   dontStrip = true;
@@ -36,25 +37,28 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   # Mitos looks for its bundled runtime beside the resolved executable
   installPhase = ''
     runHook preInstall
-    mkdir -p "$out/bin" "$out/libexec/mitos"
-    cp -R ms runtime "$out/libexec/mitos/"
+    mkdir -p "$out/bin" "$out/libexec"
+    ${
+      if isLinux then
+        ''
+          mv usr/lib/mitos "$out/libexec/"
+          mv usr/share/zsh/{vendor-completions,site-functions}
+          mv usr/share "$out/"
+        ''
+      else
+        ''
+          mkdir "$out/libexec/mitos"
+          mv ms runtime "$out/libexec/mitos/"
+          installShellCompletion contrib/completion/ms.{bash,fish,zsh}
+        ''
+    }
     ln -s ../libexec/mitos/ms "$out/bin/ms"
     ln -s ms "$out/bin/hx"
     ln -s ms "$out/bin/mi"
-    installShellCompletion contrib/completion/ms.{bash,fish,zsh}
-    ${lib.strings.optionalString isLinux ''
-      install -Dm644 ${desktop."contrib/Mitos.desktop"} "$out/share/applications/Mitos.desktop"
-      install -Dm644 ${
-        desktop."contrib/Mitos.appdata.xml"
-      } "$out/share/metainfo/com.github.matoous.Mitos.metainfo.xml"
-      install -Dm644 ${
-        desktop."book/theme/favicon.svg"
-      } "$out/share/icons/hicolor/scalable/apps/Mitos.svg"
-    ''}
     runHook postInstall
   '';
 
-  passthru.updateScript = dotfilesPackageUpdaters.binaryPin "mitos";
+  passthru = { inherit (dotfilesPackageUpdaters.update-mitos) updateScript; };
   meta = {
     description = "Modal text editor with bundled tree-sitter grammars";
     homepage = "https://mitos.computer";

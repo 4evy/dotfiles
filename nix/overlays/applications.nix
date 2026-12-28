@@ -57,7 +57,7 @@ let
       };
       passthru = (old.passthru or { }) // {
         upstreamVersion = finalAttrs.version;
-        updateScript = dotfilesPackageUpdaters.binaryPin "helium-darwin";
+        inherit (dotfilesPackageUpdaters.update-helium-darwin) updateScript;
       };
     }
   );

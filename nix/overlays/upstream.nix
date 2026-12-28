@@ -12,9 +12,7 @@ let
       lib.strings.splitString "\n" (lib.trivial.readFile ../../.tool-versions)
     )
   );
-  bunAssets = lib.strings.splitString "\n" (
-    lib.strings.removeSuffix "\n" (lib.trivial.readFile ../../data/nix/bun-assets.tsv)
-  );
+  bunAssets = lib.strings.splitString "\n" (lib.strings.fileContents ../../data/nix/bun-assets.tsv);
 in
 {
   # Keep the managed runtime on the stable release ahead of the nixpkgs pin
@@ -23,7 +21,7 @@ in
       version = bunVersion;
       src = finalAttrs.passthru.sources.${unstable.stdenvNoCC.hostPlatform.system};
       passthru = previous.passthru // {
-        updateScript = dotfilesPackageUpdaters.binaryPin "bun";
+        inherit (dotfilesPackageUpdaters.update-bun) updateScript;
         sources = lib.attrsets.genAttrs' bunAssets (
           row:
           let
@@ -31,7 +29,12 @@ in
             archive = lib.lists.elemAt fields 1;
           in
           lib.attrsets.nameValuePair (lib.lists.head fields) (fetchurl {
-            url = "https://github.com/oven-sh/bun/releases/download/bun-v${finalAttrs.version}/${archive}.zip";
+            name = "${archive}.zip";
+            url = lib.lists.elemAt fields 3;
+            curlOptsList = [
+              "--header"
+              "Accept: application/octet-stream"
+            ];
             sha256 = lib.lists.elemAt fields 2;
           })
         );
