@@ -20,7 +20,6 @@
 !home/theme/palette/palette.json
 
 !lib/typescript/package.json
-!nix/lib/bun/repo-tools/package.json
 
 !tools/workstation/assets/**
 !tools/workstation/bin/**

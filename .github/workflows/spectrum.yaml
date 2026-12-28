@@ -24,7 +24,6 @@ on:
       - flake.nix
       - lib/typescript/package.json
       - nix/flake/**
-      - nix/lib/bun/repo-tools/package.json
       - nix/lib/cache.nix
       - nix/lib/gnome/**
       - nix/lib/spectrum.nix

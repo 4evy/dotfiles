@@ -25,10 +25,6 @@ modules:
     dest: /src/lib/typescript/package.json
 
   - type: copy@v1
-    src: nix/lib/bun/repo-tools/package.json
-    dest: /src/nix/lib/bun/repo-tools/package.json
-
-  - type: copy@v1
     src: tools/tiling/package.json
     dest: /src/tools/tiling/package.json
 
