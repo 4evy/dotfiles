@@ -66,6 +66,7 @@
     { "formula": "stylua" },
     { "formula": "taplo" },
     { "formula": "watchexec" },
+    { "formula": "watchman", "platforms": ["darwin"] },
     { "formula": "yamllint" },
     { "formula": "yaml-language-server" },
     { "formula": "zizmor" },

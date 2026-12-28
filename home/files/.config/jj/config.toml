@@ -53,3 +53,7 @@ get.doc = "Fetch Git refs or commit IDs (native git ref fetch options)"
 [templates]
 git_push_bookmark = '"4evy/push-" ++ change_id.short()'
 duplicate_description = 'concat(description, "\n(cherry picked from commit ", commit_id, ")")'
+
+[[--scope]]
+--when.platforms = ["macos"]
+fsmonitor.backend = "watchman"
