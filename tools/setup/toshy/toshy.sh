@@ -2,7 +2,7 @@
 # shellcheck shell=bash
 set -euo pipefail
 
-if [[ ${1-} == -h || ${1-} == --help ]]; then
+if [[ $# == 1 && ($1 == -h || $1 == --help) ]]; then
 	echo 'Usage: toshy.sh'
 	exit 0
 fi
@@ -11,7 +11,7 @@ if (($#)); then
 	exit 1
 fi
 
-root=$(cd -- "$(dirname -- "$0")/../../.." && pwd)
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/../../.." && pwd)
 state=${XDG_STATE_HOME:-$HOME/.local/state}/toshy
 config=${XDG_CONFIG_HOME:-$HOME/.config}/toshy
 runtime=$state/runtime
@@ -19,7 +19,8 @@ mkdir -p "$state"
 if [[ ! -e /etc/NIXOS ]]; then
 	nix build "$root#toshy-runtime" --out-link "$runtime"
 fi
-if [[ ! -d $runtime ]]; then
+if ! revision=$(<"$runtime/share/toshy/source-revision") 2>/dev/null ||
+	[[ -z $revision || $revision == unknown ]]; then
 	echo "Rebuild NixOS before provisioning Toshy's user files" >&2
 	exit 1
 fi
@@ -53,7 +54,6 @@ runpy.run_path(str(source), run_name="__main__")
 PY
 )
 
-revision=$(<"$runtime/share/toshy/revision")
 stamp=$state/installed-revision
 if [[ ${TOSHY_RUN_INSTALLER-} == 1 || ! -f $config/toshy_config.py || ! -f $stamp || $(<"$stamp") != "$revision" ]]; then
 	install_user_files

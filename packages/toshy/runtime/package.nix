@@ -30,7 +30,10 @@ let
   # Use Python 3.14 while upstream dependencies catch up with Python 3.15
   upstreamRuntime =
     (callPackage "${source}/nix/toshy-runtime.nix" {
-      toshySrc = source;
+      toshySrc = {
+        outPath = source;
+        rev = revision;
+      };
       python3 = python;
     }).overrideAttrs
       (old: {
@@ -45,8 +48,6 @@ symlinkJoin {
   name = "toshy-runtime-${lib.strings.removePrefix "Toshy_v" version}";
   paths = [ upstreamRuntime ];
   postBuild = ''
-    mkdir -p $out/share/toshy
-    echo '${revision}' > $out/share/toshy/revision
     echo '${version}' > $out/share/toshy/version
     ln -s ${source} $out/share/toshy/source
   '';
