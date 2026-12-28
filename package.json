@@ -29,29 +29,29 @@
     "typecheck": "bun run tsc -p tsconfig.json && bun run --sequential --workspaces typecheck"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
+    "@biomejs/biome": "2.6.12",
     "@catppuccin/palette": "1.8.0",
     "@oh-my-pi/pi-coding-agent": "19.8.4",
     "@types/bun": "catalog:",
     "@types/culori": "4.0.1",
     "culori": "4.0.2",
-    "fallow": "3.59.1",
-    "fallow-type-aware": "3.59.1",
+    "fallow": "4.0.1",
+    "fallow-type-aware": "4.0.1",
     "typescript": "catalog:"
   },
   "dependencies": {
     "@dotfiles/core": "workspace:*",
     "@dotfiles/home": "workspace:*",
-    "@effect/platform-bun": "4.2.1",
+    "@effect/platform-bun": "4.2.2",
     "@optique/core": "1.4.0",
     "drizzle-orm": "0.45.4",
-    "effect": "4.2.1",
+    "effect": "4.2.2",
     "fast-xml-validator": "1.4.4",
-    "magic-string": "1.5.2",
+    "magic-string": "1.5.3",
     "toml-eslint-parser": "1.0.3",
     "yaml": "2.9.1"
   },
   "overrides": {
-    "@effect/platform-node-shared": "4.2.1"
+    "@effect/platform-node-shared": "4.2.2"
   }
 }
