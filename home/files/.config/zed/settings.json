@@ -103,6 +103,7 @@
   "collaboration_panel": {
     "button": false
   },
+  "file_scan_exclusions": ["**/node_modules", "..."],
   "project_panel": {
     "dock": "left",
     "starts_open": true,
