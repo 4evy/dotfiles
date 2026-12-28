@@ -21,7 +21,7 @@
   "scripts": {
     "check": "bun run check:biome && bun run check:fallow && bun run tsc -p tsconfig.json && bun run --sequential --workspaces check",
     "check:biome": "bun run biome check .",
-    "check:fallow": "bun run fallow dead-code --type-aware && bun run fallow health --complexity && bun run fallow dupes --fail-on-issues",
+    "check:fallow": "bun run fallow dead-code --type-aware && bun run fallow health --complexity && bun run fallow duplication --fail-on-findings",
     "format": "just dev fmt",
     "lint": "bun run biome lint .",
     "lint:fix": "bun run biome lint --write .",
