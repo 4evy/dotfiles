@@ -89,9 +89,9 @@
     "type": "github",
     "owner": "euvlok",
     "repo": "pkgs",
-    "rev": "0eea84bd925caee1479796cd4be8309e9e9f7b0d",
-    "narHash": "sha256-mzTpMphbOgLIqTOB9Qwa4r52dT9MFOMIdsV0D8+98t0=",
-    "lastModified": 1798527632,
+    "rev": "7e5a2dd1a38f458de892230057a4594b45a2e80f",
+    "narHash": "sha256-4hCa/fwTWVrcQimHLKluT+fOtFSWIyXhngcYQk1mick=",
+    "lastModified": 1798561914,
     "public": true
   },
   "flake-parts": {
