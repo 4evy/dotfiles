@@ -89,9 +89,9 @@
     "type": "github",
     "owner": "euvlok",
     "repo": "pkgs",
-    "rev": "78f5227874d8bd362ac3a342565c05644874109b",
-    "narHash": "sha256-P+vdIb1jT5tKvKTVfFKYXFo+g2j2ohxVhSCmEvp0JlQ=",
-    "lastModified": 1798484338,
+    "rev": "0eea84bd925caee1479796cd4be8309e9e9f7b0d",
+    "narHash": "sha256-mzTpMphbOgLIqTOB9Qwa4r52dT9MFOMIdsV0D8+98t0=",
+    "lastModified": 1798527632,
     "public": true
   },
   "flake-parts": {
@@ -268,12 +268,12 @@
     "type": "github",
     "owner": "ohmyzsh",
     "repo": "ohmyzsh",
-    "rev": "aa66aabd6b64e90c66d9e177bcd0d8e01c0201a5",
-    "narHash": "sha256-8cYMbJyMZdCbtnB8y9SYzd7fMFBdz/srB7rRekpHUdM=",
-    "lastModified": 1798451361,
+    "rev": "e6e7b7e896247a4069081ed339c941a956b296e9",
+    "narHash": "sha256-K50CNheaWw2+hGlDwCvpN5UnHOZc1bFzgfeydqxE+eQ=",
+    "lastModified": 1798498741,
     "archive": {
-      "hash": "sha256-7jpkOYbt4szJElLRIbQZhDRo7qNuzWqw88392ZrPF4k=",
-      "outHash": "sha256-zUxupR6NAbt0LVRrc4zrhHJvj7QjHQ9vUC6piI5/ScM="
+      "hash": "sha256-D1omwXVnmAUhlizR+PTIY5DTfr1y9UBR/A9/wkq2OVc=",
+      "outHash": "sha256-4+OQXEnWywO/wpacE2axTmGu0Dr0NTAjM93+FMfK/Qk="
     },
     "public": true
   },
@@ -353,9 +353,9 @@
     "type": "github",
     "owner": "vicinaehq",
     "repo": "vicinae",
-    "rev": "ae3496345e76014ca70950a13fcfeb814eff7ed2",
-    "narHash": "sha256-qysUnk9/xrjgM9y7gwwNjDMqi7bHQ4wkczA6xT/9hwI=",
-    "lastModified": 1798466231,
+    "rev": "ef5b4f42b3b44c21d5d571cc06cc397380fcafc7",
+    "narHash": "sha256-ZjK7Fde4rCV82Fr5yZdCB4JzyuDIJG/0XP4Yl9AWEOA=",
+    "lastModified": 1798493982,
     "public": true
   }
 }
