@@ -185,17 +185,21 @@ runMain(
     const runtime = yield* buildPackage("ai-tools", join(temporary, "runtime"));
     if (selected.action === "setup") {
       yield* provisionFarstep;
+      // Bun info requires a writable manifest even for registry lookups
+      yield* fs.writeFileString(join(temporary, "package.json"), "{}\n");
+      // Load the realized setup module by path, independently of Bun's cwd
       yield* run(
         [
           process.execPath,
           "--eval",
-          'import { setup } from "./tools/scripts/setup/setup.js"; await setup(Bun.argv.slice(1), { background: process.env.HJEM_ACTIVATING === "1" });',
+          'const { setup } = await import(Bun.argv[1]); await setup(Bun.argv.slice(2), { background: process.env.HJEM_ACTIVATING === "1" });',
+          join(runtime, "lib/ai-tools/tools/scripts/setup/setup.js"),
           "codex",
           "claude",
           "opencode",
           ...selected.setupArguments,
         ],
-        join(runtime, "lib/ai-tools"),
+        temporary,
         { ...process.env, AI_TOOLS_FLAKE: root },
       );
     } else {
