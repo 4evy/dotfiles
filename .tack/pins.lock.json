@@ -132,17 +132,17 @@
   },
   "nixpkgs": {
     "type": "tarball",
-    "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1152056.08188e722768/nixexprs.tar.zst?lastModified=1798271609&rev=08188e72276848880a783b2a36619fe3766f3173",
-    "rev": "08188e72276848880a783b2a36619fe3766f3173",
-    "narHash": "sha256-ImXzMF0uU8QIoXfKlrcpfTsa22ICVBPxGHyh2TgRhAQ=",
-    "lastModified": 1798271609
+    "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1153835.c4761e97a7a1/nixexprs.tar.zst?lastModified=1798465808&rev=c4761e97a7a1219b83355ea42658cecc5f6d9b40",
+    "rev": "c4761e97a7a1219b83355ea42658cecc5f6d9b40",
+    "narHash": "sha256-R8a1KR9nCLLKNBob20JM3KihzL5r6rT0UgBOqxfIKhw=",
+    "lastModified": 1798465808
   },
   "nixpkgs-unstable": {
     "type": "tarball",
-    "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1153677.53b2ac5d564c/nixexprs.tar.zst?lastModified=1798441761&rev=53b2ac5d564ce2195d3db12e8a771f0e65a00fae",
-    "rev": "53b2ac5d564ce2195d3db12e8a771f0e65a00fae",
-    "narHash": "sha256-C4jJq5Rhu0AxxDgXMtsoKCXau0xpU57TDjj4VuKxH0Q=",
-    "lastModified": 1798441761
+    "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1154535.519e22a7b133/nixexprs.tar.zst?lastModified=1798528544&rev=519e22a7b13385341562744430ba2ea525ce4237",
+    "rev": "519e22a7b13385341562744430ba2ea525ce4237",
+    "narHash": "sha256-uiEyQeZocU5FuDuJSuXAyOvZkKopU7cXXIbrBJP5vVg=",
+    "lastModified": 1798528544
   },
   "raycast": {
     "type": "github",
@@ -268,12 +268,12 @@
     "type": "github",
     "owner": "ohmyzsh",
     "repo": "ohmyzsh",
-    "rev": "e6e7b7e896247a4069081ed339c941a956b296e9",
-    "narHash": "sha256-K50CNheaWw2+hGlDwCvpN5UnHOZc1bFzgfeydqxE+eQ=",
-    "lastModified": 1798498741,
+    "rev": "fb8eb6ccb610ea99351a3c8bb76d147f2571fd02",
+    "narHash": "sha256-X9MNzBtYbhCAg3lUoff66ap1YyoRtbQdDwD+rG1+6+Y=",
+    "lastModified": 1798541769,
     "archive": {
-      "hash": "sha256-D1omwXVnmAUhlizR+PTIY5DTfr1y9UBR/A9/wkq2OVc=",
-      "outHash": "sha256-4+OQXEnWywO/wpacE2axTmGu0Dr0NTAjM93+FMfK/Qk="
+      "hash": "sha256-//F5a6ybBwWmggZGlwTprzIFPdGLdlwwDywAdJ1RNU8=",
+      "outHash": "sha256-N560ckclcckZpUA4/kGilAoFR/t+zOcTT/RGYkexbDo="
     },
     "public": true
   },
