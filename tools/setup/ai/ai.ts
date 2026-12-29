@@ -200,7 +200,8 @@ runMain(
           ...selected.setupArguments,
         ],
         temporary,
-        { ...process.env, AI_TOOLS_FLAKE: root },
+        // Bun info misparses inherited preload flags in BUN_OPTIONS
+        { ...process.env, AI_TOOLS_FLAKE: root, BUN_OPTIONS: "" },
       );
     } else {
       yield* run(
