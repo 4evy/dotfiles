@@ -48,7 +48,7 @@ def update_avatar(profile: Path) -> None:
         print(f"Skipping Helium avatar update: {error}", file=sys.stderr)
         return
 
-    with tempfile.TemporaryDirectory(prefix="avatar.") as temporary:
+    with tempfile.TemporaryDirectory(dir=profile, prefix=".avatar.") as temporary:
         original = Path(temporary) / "avatar"
         png = original.with_suffix(".png")
         original.write_bytes(contents)
@@ -69,9 +69,8 @@ def update_avatar(profile: Path) -> None:
             check=True,
         )
         target = profile / "Custom Avatar Picture.png"
-        generated = png.read_bytes()
-        if not target.exists() or target.read_bytes() != generated:
-            target.write_bytes(generated)
+        if not target.exists() or target.read_bytes() != png.read_bytes():
+            png.replace(target)
 
 
 def private_payload(root: Path, platform: str) -> bytes:
@@ -146,9 +145,11 @@ def apply() -> None:
     config = app_dir / "config.toml"
     platform = "macos" if sys.platform == "darwin" else "linux"
     template = profile_template(config, platform)
+    if not template:
+        raise RuntimeError(f"Missing Helium {platform} profile path")
     home = Path.home()
+    config_home = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
     data_home = Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share")
-    apply_profile = profile_available(platform)
     install_dir = data_home / "dotfiles/helium"
 
     # Tweezle needs its previous ownership record to update existing definitions
@@ -159,23 +160,22 @@ def apply() -> None:
         current.parent.mkdir(parents=True, exist_ok=True)
         previous.copy(current)
 
+    for name, value in (
+        ("home", home),
+        ("config_home", config_home),
+        ("data_home", data_home),
+    ):
+        template = template.replace("${" + name + "}", str(value))
+    profile = Path(template)
+    profile.mkdir(parents=True, exist_ok=True)
+    # Chromium can keep reading the old image while we replace it atomically
+    update_avatar(profile)
+
+    apply_profile = profile_available(platform)
     if apply_profile:
-        if not template:
-            raise RuntimeError(f"Missing Helium {platform} profile path")
-        config_home = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
-        for name, value in (
-            ("home", home),
-            ("config_home", config_home),
-            ("data_home", data_home),
-        ):
-            template = template.replace("${" + name + "}", str(value))
-        profile = Path(template)
-        profile.mkdir(parents=True, exist_ok=True)
-        update_avatar(profile)
         payload = private_payload(app_dir.parents[2], platform)
     else:
-        # Launcher updates are safe while Chromium owns its profile
-        print("Helium is running, refreshing launchers without profile changes")
+        print("Helium is running, skipping profile preferences")
         payload = None
 
     subprocess.run(
