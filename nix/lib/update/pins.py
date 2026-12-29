@@ -167,12 +167,12 @@ def main():
             }
     elif args.package == "mitos":
         path = Path("data/nix/mitos.json")
-        repository, prefix = "mitos-editor/mitos", ""
+        repository, prefix = "mitos-editor/mitos", "v"
         pin = json.loads(path.read_text())
         current = pin["version"]
         assets = {
-            "aarch64-darwin": "mitos-{version}-aarch64-macos.tar.xz",
-            "x86_64-linux": "mitos_*{version}_amd64.deb",
+            "aarch64-darwin": "mitos-v{version}-aarch64-macos.tar.xz",
+            "x86_64-linux": "mitos_{version}-*_amd64.deb",
         }
     else:
         path = Path("data/nix/helium-darwin.json")
@@ -181,26 +181,6 @@ def main():
         current = pin["version"]
         assets = {"aarch64-darwin": pin["asset"]}
     version = current if args.version == "skip" else args.version
-    if version is None and args.package == "mitos":
-        # GitHub's latest endpoint excludes nightly prereleases
-        version = subprocess.check_output(
-            [
-                "gh",
-                "release",
-                "list",
-                "--repo",
-                repository,
-                "--exclude-drafts",
-                "--json",
-                "tagName",
-                "--jq",
-                'first(.[].tagName | select(startswith("nightly-")))',
-            ],
-            text=True,
-        ).strip()
-        if not version:
-            raise ValueError("No Mitos nightly release found")
-
     command = [
         "gh",
         "release",
@@ -220,12 +200,7 @@ def main():
         version = tag.removeprefix(prefix)
     elif tag != f"{prefix}{version}":
         raise ValueError(f"Release tag does not match selected version: {tag}")
-    pattern = (
-        r"nightly-\d{4}-\d{2}-\d{2}-[a-f0-9]{12}"
-        if args.package == "mitos"
-        else r"[0-9]+(?:\.[0-9]+)+"
-    )
-    if not re.fullmatch(pattern, version):
+    if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", version):
         raise ValueError(f"Unexpected binary release version: {version}")
 
     resolved = {

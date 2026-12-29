@@ -85,14 +85,12 @@
     },
     {
       "customType": "regex",
-      "description": "Track Mitos nightly release binaries",
+      "description": "Track stable Mitos release binaries",
       "managerFilePatterns": ["/^data/nix/mitos\\.json$/"],
-      "matchStrings": [
-        "\"version\":\\s*\"(?<currentValue>nightly-\\d{4}-\\d{2}-\\d{2}-[a-f0-9]{12})\""
-      ],
+      "matchStrings": ["\"version\":\\s*\"(?<currentValue>[0-9.]+)\""],
       "depNameTemplate": "mitos-editor/mitos",
       "datasourceTemplate": "github-releases",
-      "versioningTemplate": "regex:^nightly-(?<major>\\d{4})-(?<minor>\\d{2})-(?<patch>\\d{2})-[a-f0-9]{12}$"
+      "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+)$"
     },
     {
       "customType": "regex",
@@ -232,10 +230,6 @@
       "matchFileNames": ["package.json"],
       "matchPackageNames": ["fallow-type-aware"],
       "enabled": false
-    },
-    {
-      "matchPackageNames": ["mitos-editor/mitos"],
-      "ignoreUnstable": false
     },
     {
       "description": "Track nightly digests even when their published version is unchanged",

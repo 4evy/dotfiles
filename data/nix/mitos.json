@@ -1,13 +1,13 @@
 {
-  "version": "nightly-2026-12-26-a9f5b55e70b1",
+  "version": "0.4.0",
   "assets": {
     "aarch64-darwin": {
-      "asset": "mitos-nightly-2026-12-26-a9f5b55e70b1-aarch64-macos.tar.xz",
-      "hash": "sha256-K4TXJnh9tGTmxvn0YYxbxAs9ApVw69PfnfmKf6FPEnw="
+      "asset": "mitos-v0.4.0-aarch64-macos.tar.xz",
+      "hash": "sha256-sbr30GdZS/3UYSf6q9G5UBOMUjwyBzqZ8R5EnMYNb7Q="
     },
     "x86_64-linux": {
-      "asset": "mitos_0.3.0.nightly-2026-12-26-a9f5b55e70b1_amd64.deb",
-      "hash": "sha256-LYnflf1NF0QblB9HMeZDJNmsGRN7zNKuhfHqIWQYD6M="
+      "asset": "mitos_0.4.0-1_amd64.deb",
+      "hash": "sha256-X2uhS5uhNwvhGIu14loxZBS6rejrKP9Ew0WJe1p0tto="
     }
   }
 }

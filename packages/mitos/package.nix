@@ -18,7 +18,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   inherit (pin) version;
 
   src = fetchurl {
-    url = "https://github.com/mitos-editor/mitos/releases/download/${finalAttrs.version}/${asset}";
+    url = "https://github.com/mitos-editor/mitos/releases/download/v${finalAttrs.version}/${asset}";
     inherit hash;
   };
 
