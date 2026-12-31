@@ -31,7 +31,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
     "@catppuccin/palette": "1.8.0",
-    "@oh-my-pi/pi-coding-agent": "19.8.4",
+    "@oh-my-pi/pi-coding-agent": "19.8.15",
     "@types/bun": "catalog:",
     "@types/culori": "4.0.1",
     "culori": "4.0.2",
