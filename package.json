@@ -35,8 +35,8 @@
     "@types/bun": "catalog:",
     "@types/culori": "4.0.1",
     "culori": "4.0.2",
-    "fallow": "4.0.1",
-    "fallow-type-aware": "4.0.1",
+    "fallow": "4.1.0",
+    "fallow-type-aware": "4.1.0",
     "typescript": "catalog:"
   },
   "dependencies": {

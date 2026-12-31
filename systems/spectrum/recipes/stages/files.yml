@@ -5,7 +5,7 @@ from: scratch
 modules:
   # Only files needed before system configuration and BlueBuild cleanup
   - type: copy@v1
-    from: ghcr.io/blue-build/cli:v0.9.44-installer@sha256:600bb9eb52ee6180c17e1dea53c0342a6cdbaaaf1ed0a3cfc156bcc69003b196
+    from: ghcr.io/blue-build/cli:v0.9.45-installer@sha256:30353434327f1fe03ed341b895f69b38a364bcca09777e343e70b1c85107846c
     src: /out/bluebuild
     dest: /out/usr/bin/bluebuild
 
