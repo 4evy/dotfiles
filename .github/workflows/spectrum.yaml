@@ -91,6 +91,7 @@ jobs:
           tools=$!
           base=$(bash systems/spectrum/recipes/sources.sh)
           printf 'base=%s\n' "$base" >> "$GITHUB_OUTPUT"
+          printf 'image=ghcr.io/%s/spectrum\n' "${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
           wait "$tools"
           printf '%s\n' "$RUNNER_TEMP"/spectrum-tool*/bin >> "$GITHUB_PATH"
 
@@ -107,35 +108,57 @@ jobs:
             "$BASE"
           bash systems/spectrum/recipes/containerfile.sh "$BASE"
 
+      - name: Generate Spectrum Tags
+        id: tags
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ steps.sources.outputs.image }}
+          tags: |
+            type=raw,value=latest
+            type=raw,value={{date 'YYYYMMDD'}}
+            type=raw,value=${{ steps.recipe.outputs.version }}
+            type=raw,value={{date 'YYYYMMDD'}}-${{ steps.recipe.outputs.version }}
+            type=raw,value={{sha}}-${{ steps.recipe.outputs.version }}
+
+      - name: Set Up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          # Override the action's default host-network and insecure entitlements
+          buildkitd-flags: --log-format=text
+
+      - name: Log In to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
       - name: Build and Publish Spectrum
         id: image
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.recipe.outputs.version }}
-        run: |
-          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker buildx create --driver docker-container --use
-          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/spectrum"
-          day=$(date -u +%Y%m%d)
-          # Keep BlueBuild's default branch tags and registry cache
-          docker buildx build --platform linux/amd64 --pull \
-            --file "$RUNNER_TEMP/Containerfile" --metadata-file "$RUNNER_TEMP/image.json" \
-            --tag "$image:latest" --tag "$image:$day" --tag "$image:$VERSION" \
-            --tag "$image:$day-$VERSION" --tag "$image:${GITHUB_SHA:0:7}-$VERSION" \
-            --cache-from "type=registry,ref=$image:latest-cache" \
-            --cache-to "type=registry,ref=$image:latest-cache,mode=max,compression=zstd" \
-            --output type=image,push=true,compression=zstd,oci-mediatypes=true .
-          digest=$(jq -er '."containerimage.digest" | strings | select(test("^sha256:[0-9a-f]{64}$"))' "$RUNNER_TEMP/image.json")
-          printf 'name=%s\ndigest=%s\n' "$image" "$digest" >> "$GITHUB_OUTPUT"
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          # The default Git context would omit the generated BlueBuild sources
+          context: .
+          file: ${{ runner.temp }}/Containerfile
+          platforms: linux/amd64
+          pull: true
+          tags: ${{ steps.tags.outputs.tags }}
+          cache-from: type=registry,ref=${{ steps.sources.outputs.image }}:latest-cache
+          cache-to: type=registry,ref=${{ steps.sources.outputs.image }}:latest-cache,mode=max,compression=zstd
+          outputs: type=image,push=true,compression=zstd,oci-mediatypes=true
+          provenance: mode=min
 
       - name: Sign Published Digest
         env:
-          IMAGE_REF: ${{ steps.image.outputs.name }}@${{ steps.image.outputs.digest }}
-        run: cosign sign --yes "$IMAGE_REF"
+          IMAGE: ${{ steps.sources.outputs.image }}
+          DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          [[ $DIGEST =~ ^sha256:[0-9a-f]{64}$ ]]
+          cosign sign --yes "$IMAGE@$DIGEST"
 
       - name: Attest Build Provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-name: ${{ steps.image.outputs.name }}
+          subject-name: ${{ steps.sources.outputs.image }}
           subject-digest: ${{ steps.image.outputs.digest }}
           push-to-registry: true
