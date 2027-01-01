@@ -18,9 +18,11 @@
   },
   "plugins": {
     "chrome@dotfiles-chatgpt-bundled": { "enabled": false },
+    "codex-app-tools@ai-chatgpt-bundled": { "enabled": false },
     "codex-app-tools@dotfiles-chatgpt-bundled": { "enabled": false },
     "deep-research@dotfiles-chatgpt-bundled": { "enabled": false },
     "latex@dotfiles-chatgpt-bundled": { "enabled": false },
+    "visualize@ai-chatgpt-bundled": { "enabled": false },
     "visualize@dotfiles-chatgpt-bundled": { "enabled": false },
     "visualize@openai-bundled": { "enabled": false }
   }

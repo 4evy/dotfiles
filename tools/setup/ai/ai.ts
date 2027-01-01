@@ -210,7 +210,14 @@ runMain(
           join(runtime, "lib/ai-tools/apps/chatgpt/configure/configure.js"),
         ],
         root,
-        { ...process.env, AI_TOOLS_WRAPPER_BIN: join(runtime, "bin/ai") },
+        {
+          ...process.env,
+          AI_TOOLS_WRAPPER_BIN: join(runtime, "bin/ai"),
+          DOTFILES_CODEX_CLI:
+            Bun.which(process.env.CODEX_CLI_PATH || "codex") ??
+            join(runtime, "bin/codex"),
+          CODEX_CLI_PATH: join(import.meta.dir, "sync-codex.sh"),
+        },
       );
     }
   }),
