@@ -24,11 +24,19 @@ local tab_navigation = {
 	{ "right", "client.tab.next" },
 }
 local prefix_actions = {
+	{ "shift+/", "client.key_hints.show" },
 	{ "t", "client.tab.new" },
 	{ "c", "pane.copy_mode.enter" },
 	{ "left", "client.navigate.back" },
 	{ "right", "client.navigate.forward" },
 	{ "s>e", "edit_scrollback" },
+	{ "a", "pane.view_activity" },
+	{ "z", "pane.zoom" },
+	{ "r", "client.mode.enter", { name = "resize" } },
+	{ "f", "client.find.open" },
+	-- Cmd+G starts this sequence instead of running Find Next
+	{ "n", "client.find.next" },
+	{ "p", "client.find.previous" },
 }
 
 -- Exceptions and aliases that differ between the Cmd and Ctrl profiles
@@ -76,6 +84,15 @@ end
 -- Leave the client's default new-tab shortcut to the terminal
 rex.unbind("cmd+t")
 
+-- While resizing, stray keys should not reach the terminal
+rex.mode("resize", { exclusive = true })
+for _, direction in ipairs(directions) do
+	bind("resize/" .. direction, "pane.resize", { direction = direction })
+	bind("resize/shift+" .. direction, "pane.resize", { direction = direction, amount = 15 })
+end
+bind("resize/=", "pane.balance")
+bind("resize/enter", "client.mode.exit")
+
 for _, profile in ipairs(profiles) do
 	for index = 1, 9 do
 		bind(profile.primary .. "+" .. index, "client.tab.goto", { index = index })
@@ -89,14 +106,16 @@ for _, profile in ipairs(profiles) do
 	for _, binding in ipairs(tab_navigation) do
 		bind(profile.tabs .. "+" .. binding[1], binding[2])
 	end
+	local split_prefix = profile.secondary .. "+s"
 	for _, direction in ipairs(directions) do
 		bind(profile.secondary .. "+" .. direction, "pane.focus", { direction = direction })
-		bind(profile.secondary .. "+s>" .. direction, "pane.split", { direction = direction })
+		bind(split_prefix .. ">" .. direction, "pane.split", { direction = direction })
 	end
+	bind(split_prefix .. ">shift+/", "client.key_hints.show")
 
-	pass_through(profile.secondary .. "+s")
+	pass_through(split_prefix)
 	pass_through(profile.primary .. "+g")
 	for _, binding in ipairs(prefix_actions) do
-		bind(profile.primary .. "+g>" .. binding[1], binding[2])
+		bind(profile.primary .. "+g>" .. binding[1], binding[2], binding[3])
 	end
 end
