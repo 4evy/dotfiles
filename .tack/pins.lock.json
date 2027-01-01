@@ -177,12 +177,12 @@
     "type": "github",
     "owner": "Aloxaf",
     "repo": "fzf-tab",
-    "rev": "81ebdc5cf4d6630c25b9f5e8710a558f82f61f93",
-    "narHash": "sha256-RIoyBUG3E0ynvz+OdjkPsKLLzKjEmQhX5tOGvQ/MJ14=",
-    "lastModified": 1798811272,
+    "rev": "291ed60301aa26b20159aca0c37d2c0df0c56cc7",
+    "narHash": "sha256-I/LnLFgjyQq3iDZ6u2bYY7DjpHJKjBaqX9q35Ge+8dE=",
+    "lastModified": 1798812585,
     "archive": {
-      "hash": "sha256-fiUEaVKnA/R1FgJ1w0qjSAB4QWwElrUlkxqhuX4Dvew=",
-      "outHash": "sha256-o2bmTL5EnPN+V285W6otMUWNvQNGB90B7SZySPKuRVY="
+      "hash": "sha256-mZBQrM357tkGhUKNqnYztKWILiRPqJ9SXlRM8LtU9Uw=",
+      "outHash": "sha256-32pUhUO5KBMX2vViWWhWv93tiiLCsskTkoxbbck06qs="
     },
     "public": true
   },
