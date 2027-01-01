@@ -140,10 +140,10 @@
   },
   "nixpkgs-unstable": {
     "type": "tarball",
-    "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1156106.4b0c9d97a80e/nixexprs.tar.zst?lastModified=1798701357&rev=4b0c9d97a80e7f2b77b09b974e8c5786f2ad193e",
-    "rev": "4b0c9d97a80e7f2b77b09b974e8c5786f2ad193e",
-    "narHash": "sha256-JMN26kyA2JQlfUOSExqJhbH+t/BkXV6rAJO6nQy89jI=",
-    "lastModified": 1798701357
+    "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1156581.1e83e8e5becc/nixexprs.tar.zst?lastModified=1798783776&rev=1e83e8e5beccf2eef383524261d1558225a3d083",
+    "rev": "1e83e8e5beccf2eef383524261d1558225a3d083",
+    "narHash": "sha256-TORLmkVhUOQOUdGdQryEQkRasBgbuIb8MEbUbhv76N8=",
+    "lastModified": 1798783776
   },
   "raycast": {
     "type": "github",
@@ -239,9 +239,9 @@
     "type": "github",
     "owner": "manic-systems",
     "repo": "nib",
-    "rev": "5a4fa6de6bab5d47ffa35b1379f5bf6237b8470c",
-    "narHash": "sha256-LxMK4VI5X5ecCoctEW6IdfDiTfT/nlkILKm9k/a6RUQ=",
-    "lastModified": 1798725720,
+    "rev": "ff9ea4b36355346de9dcb79230b1b3e6d4da8e7f",
+    "narHash": "sha256-sGDnkh/JjAXDIOkSdQntqQguYUyWejXZvtviqskubug=",
+    "lastModified": 1798752157,
     "archive": null,
     "public": true
   },
