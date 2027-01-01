@@ -1,0 +1,17 @@
+---
+name: Set Up Renovate Runtimes
+description: Use the same Node, Bun and dependency cache for validation and updates.
+
+runs:
+  using: composite
+  steps:
+    - name: Install Node
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .tool-versions
+        package-manager-cache: false
+
+    - name: Set Up Bun
+      uses: ./.github/actions/setup/bun # zizmor: ignore[self-repository]
+      with:
+        lockfile: .github/renovate/bun.lock

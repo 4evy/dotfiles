@@ -31,16 +31,8 @@ jobs:
       - name: Set Up Nix
         uses: ./.github/actions/setup/nix # zizmor: ignore[self-repository]
 
-      - name: Install Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .tool-versions
-
-      - name: Set Up Bun
-        uses: ./.github/actions/setup/bun # zizmor: ignore[self-repository]
-        with:
-          cache-dependency-path: .github/renovate/bun.lock
-          cache-scope: renovate
+      - name: Set Up Renovate Runtimes
+        uses: ./.github/actions/setup/renovate # zizmor: ignore[self-repository]
 
       - name: Install Renovate
         run: bun install --cwd .github/renovate --frozen-lockfile
@@ -49,25 +41,24 @@ jobs:
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version-file: .tool-versions
+          enable-cache: false
 
       - name: Install Artifact Tools
         run: |-
           nix profile add .#deadnix .#yazi .#cargo .#tack
           echo "$HOME/.nix-profile/bin" >> "$GITHUB_PATH"
 
+      - name: Select Daily Metadata Snapshot
+        id: snapshot
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
       # Persist public lookup and extraction metadata, never repository clones
-      - name: Restore Renovate Metadata
+      - name: Cache Renovate Metadata
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/renovate-cache/renovate
-          # A fresh snapshot per attempt keeps TTL-managed lookup data current
-          key: >-
-            ${{ runner.os }}-${{ runner.arch }}-renovate-metadata-v1-${{
-            hashFiles('.github/renovate/bun.lock') }}-${{
-            github.run_id }}-${{ github.run_attempt }}
-          restore-keys: >-
-            ${{ runner.os }}-${{ runner.arch }}-renovate-metadata-v1-${{
-            hashFiles('.github/renovate/bun.lock') }}-
+          key: renovate-metadata-v2-${{ hashFiles('.github/renovate/bun.lock') }}-${{ steps.snapshot.outputs.day }}
+          restore-keys: renovate-metadata-v2-${{ hashFiles('.github/renovate/bun.lock') }}-
 
       - name: Run Renovate
         run: .github/renovate/node_modules/.bin/renovate
@@ -76,6 +67,8 @@ jobs:
           RENOVATE_EXIT_CODE_FOR_ERRORS: "true"
           RENOVATE_CACHE_DIR: ${{ runner.temp }}/renovate-cache
           RENOVATE_REPOSITORY_CACHE: enabled
+          # Keep post-upgrade installs out of the frozen Renovate tool cache
+          BUN_INSTALL_CACHE_DIR: ${{ runner.temp }}/renovate-bun
           # Public release reads use the job's read-only token, not the push token
           GH_TOKEN: ${{ github.token }}
           # Separate OAuth token with repo and workflow scopes

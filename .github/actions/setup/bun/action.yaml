@@ -3,13 +3,9 @@ name: Set Up Bun
 description: Install the pinned Bun runtime and restore its dependency download cache.
 
 inputs:
-  cache-dependency-path:
-    description: Newline-separated lockfile patterns.
-    required: false
+  lockfile:
+    description: Lockfile for the frozen install.
     default: bun.lock
-  cache-scope:
-    description: Dependency cache namespace, empty to install only the runtime.
-    default: ""
 
 runs:
   using: composite
@@ -45,13 +41,9 @@ runs:
         install -m 755 "$temporary/bun-$platform/bun" "$bin/bun"
         printf '%s\n' "$bin" >> "$GITHUB_PATH"
 
-    - name: Restore Bun Dependency Cache
-      if: inputs.cache-scope != ''
+    # Bun keeps old versions indefinitely. Never seed a new lock from an old one
+    - name: Cache Locked Bun Dependencies
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.bun/install/cache
-        key: >-
-          ${{ runner.os }}-${{ runner.arch }}-bun-${{ inputs.cache-scope }}-${{
-          hashFiles(inputs.cache-dependency-path) }}
-        restore-keys: >-
-          ${{ runner.os }}-${{ runner.arch }}-bun-${{ inputs.cache-scope }}-
+        key: bun-v2-${{ runner.os }}-${{ runner.arch }}-${{ inputs.lockfile }}-${{ hashFiles(inputs.lockfile) }}

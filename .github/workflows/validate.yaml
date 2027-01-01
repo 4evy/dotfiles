@@ -36,16 +36,8 @@ jobs:
       - name: Set Up Check Tools
         uses: ./.github/actions/setup/check/tools # zizmor: ignore[self-repository]
 
-      - name: Install Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .tool-versions
-
-      - name: Set Up Bun
-        uses: ./.github/actions/setup/bun # zizmor: ignore[self-repository]
-        with:
-          cache-dependency-path: .github/renovate/bun.lock
-          cache-scope: renovate
+      - name: Set Up Renovate Runtimes
+        uses: ./.github/actions/setup/renovate # zizmor: ignore[self-repository]
 
       - name: Validate Renovate Config
         env:

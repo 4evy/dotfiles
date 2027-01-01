@@ -39,8 +39,6 @@ jobs:
 
       - name: Set Up Bun
         uses: ./.github/actions/setup/bun # zizmor: ignore[self-repository]
-        with:
-          cache-scope: workspace
 
       - name: Install Dependencies
         run: just bun install
