@@ -1,0 +1,91 @@
+---
+name: Build Native Checks
+description: Build one group of Nix checks using local outputs and signed releases.
+
+inputs:
+  checks:
+    description: Space-separated check names from just nix checks groups.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # The release already serves the signed ai-tools closure
+    - name: Set Up Nix
+      id: nix
+      uses: ./.github/actions/setup/nix # zizmor: ignore[self-repository]
+      with:
+        cache-scope: ${{ inputs.checks != 'ai-tools' && format('native-{0}', inputs.checks) || '' }}
+        cache-checks: ${{ inputs.checks }}
+
+    - name: Fetch Pinned Sunbird Sources
+      if: inputs.checks == 'sunbird-plugins' && steps.nix.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        if ! timeout 90s just nix ci prefetch sunbird-plugins; then
+          echo '::warning::Sunbird prefetch failed, using Nix fixed-output fetchers'
+        fi
+
+    - name: Resolve Signed AI Cache
+      if: inputs.checks == 'ai-tools' || contains(inputs.checks, 'farstep')
+      id: ai
+      shell: bash
+      env:
+        SUBSET: ${{ inputs.checks == 'ai-tools' && 'ai-tools' || 'farstep' }}
+      run: |
+        nix eval --json .#lib.aiCache > "$RUNNER_TEMP/ai.json"
+        tag=$(jq -er '.url | split("/")[-1]' "$RUNNER_TEMP/ai.json")
+        echo "key=$SUBSET-v2-$RUNNER_OS-$RUNNER_ARCH/$tag" >> "$GITHUB_OUTPUT"
+        echo "subset=$SUBSET" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Signed AI Binaries
+      if: steps.ai.outputs.key != ''
+      id: binaries
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/ai-cache
+        key: ${{ steps.ai.outputs.key }}
+
+    - name: Fetch Signed AI Binaries
+      if: steps.ai.outputs.key != '' && steps.binaries.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        SUBSET: ${{ steps.ai.outputs.subset }}
+      run: |
+        if ! timeout 5m just nix ci prefetch "$SUBSET"; then
+          echo "::warning::$SUBSET API download failed, using the release substituter"
+        fi
+
+    - name: Build Checks
+      shell: bash
+      env:
+        CHECKS: ${{ inputs.checks }}
+      run: |
+        read -r -a checks <<< "$CHECKS"
+        if [[ -f $RUNNER_TEMP/ai.json ]]; then
+          if [[ -f $RUNNER_TEMP/ai-cache/nix-cache-info ]]; then
+            url="file://$RUNNER_TEMP/ai-cache"
+          else
+            url=$(jq -er .url "$RUNNER_TEMP/ai.json")
+          fi
+          keys=$(jq -er '.keys | join(" ")' "$RUNNER_TEMP/ai.json")
+          export NIX_CONFIG="${NIX_CONFIG:-}
+        extra-substituters = $url
+        extra-trusted-public-keys = $keys
+        connect-timeout = 15
+        stalled-download-timeout = 20
+        fallback = true"
+        fi
+        just nix checks build "${checks[@]}"
+
+    - name: Export Nix Build Cache
+      if: inputs.checks != 'ai-tools' && steps.nix.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        CHECKS: ${{ inputs.checks }}
+      run: |-
+        read -r -a checks <<< "$CHECKS"
+        just nix ci cache "${checks[@]}"
