@@ -121,5 +121,4 @@ modules:
     install:
       install-weak-deps: false
       packages:
-        # renovate: datasource=github-releases depName=rustdesk/rustdesk
         - https://github.com/rustdesk/rustdesk/releases/download/1.5.5/rustdesk-1.5.5-0.x86_64.rpm

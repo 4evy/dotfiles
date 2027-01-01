@@ -1,20 +1,14 @@
 import { join } from "node:path";
-import { writeIfChanged, writeJson } from "@dotfiles/core/files";
+import { writeJson } from "@dotfiles/core/files";
+import { readJsonFile } from "@dotfiles/core/files/read";
+import { download } from "@dotfiles/core/http";
 import { output, run } from "@dotfiles/runtime/process";
 import { runMain } from "@dotfiles/runtime/runtime";
 import { Effect, FileSystem, Schema } from "effect";
 import workspace from "../../package.json" with { type: "json" };
-import {
-  updateBrowser,
-  updateHomebrewBootstrap,
-  updateMise,
-  updateRustDesk,
-} from "./checksums.ts";
-import { readManifest } from "./npm.ts";
 import { updateOmpDependencies } from "./omp.ts";
 import { updateRenovatePatch } from "./patch.ts";
 import { root } from "./paths.ts";
-import { alignModuleVersions } from "./pins.ts";
 
 const chatgptDirectory = "home/files/.local/share/nix/chatgpt";
 const chatgptPackagePath = `${chatgptDirectory}/package.nix`;
@@ -22,7 +16,7 @@ const runtime = "home/files/.local/lib";
 const renovate = ".github/renovate";
 const yazi = "home/files/.config/yazi";
 const bunLock = ["bun", "install", "--ignore-scripts", "--lockfile-only"];
-const spectrumSoftwareRecipe = "systems/spectrum/recipes/modules/software.yml";
+const installer = "data/homebrew/installer.json";
 const execute = (argv: string[], cwd = root) => run(argv, { cwd, capture: true });
 
 const changedPaths = Effect.fn(function* () {
@@ -41,6 +35,19 @@ const updateSources = Effect.fn(function* () {
   yield* updateOmpDependencies();
 });
 
+const updateHomebrewBootstrap = Effect.fn(function* () {
+  const path = join(root, installer);
+  const { revision } = yield* readJsonFile(
+    path,
+    Schema.Struct({ revision: Schema.String.check(Schema.isPattern(/^[a-f\d]{40}$/)) }),
+  );
+  const bytes = yield* download(
+    `https://raw.githubusercontent.com/Homebrew/install/${revision}/install.sh`,
+    (response) => response.arrayBuffer,
+  );
+  yield* writeJson(path, { revision, sha256: Bun.SHA256.hash(bytes, "hex") });
+});
+
 const updatePins = Effect.fn(function* (changed: Set<string>) {
   const updatePackage = (name: string, cwd = root) =>
     execute(["nix", "run", `.#update-${name}`, "--", "--version=skip"], cwd);
@@ -52,16 +59,12 @@ const updatePins = Effect.fn(function* (changed: Set<string>) {
     if (/^[+-]bun /m.test(diff)) yield* updatePackage("bun");
   }
   if (changed.has(`${renovate}/package.json`)) yield* updateRenovatePatch();
-  if (changed.has(spectrumSoftwareRecipe))
-    yield* updateRustDesk(spectrumSoftwareRecipe);
-  if (changed.has("data/homebrew/installer.json")) yield* updateHomebrewBootstrap();
+  if (changed.has(installer)) yield* updateHomebrewBootstrap();
   for (const name of ["rex", "super-engineering"])
     if (changed.has(`packages/${name}/sources.json`))
       yield* execute(["nix", "run", "-f", "tools/renovate/updaters.nix", name]);
   for (const name of ["helium-darwin", "mitos"])
     if (changed.has(`data/nix/${name}.json`)) yield* updatePackage(name);
-  if (changed.has(".github/actions/setup/check/tools/action.yaml")) yield* updateMise();
-  if (changed.has("home/applications/helium/config.toml")) yield* updateBrowser();
   if (changed.has(chatgptPackagePath)) {
     yield* updatePackage("chatgpt", join(root, chatgptDirectory));
     yield* execute(["deadnix", "--fail", chatgptPackagePath]);
@@ -72,34 +75,6 @@ const rootManifests = [
   "package.json",
   ...workspace.workspaces.packages.map((directory) => `${directory}/package.json`),
 ];
-const dependencyPins = Schema.decodeUnknownEffect(
-  Schema.Record(Schema.String, Schema.String),
-);
-
-const syncFallowCompanion = Effect.fn(function* () {
-  const rootPath = join(root, "package.json");
-  const manifest = yield* readManifest(rootPath);
-  const pins = yield* dependencyPins(manifest.devDependencies);
-  const { fallow } = pins;
-  if (!fallow) return yield* Effect.fail(new Error("Missing Fallow version"));
-
-  if (pins["fallow-type-aware"] !== fallow)
-    yield* writeJson(rootPath, {
-      ...manifest,
-      devDependencies: { ...pins, "fallow-type-aware": fallow },
-    });
-});
-
-const alignRecipeModules = Effect.fn(function* (changed: Set<string>) {
-  const fs = yield* FileSystem.FileSystem;
-  for (const path of changed) {
-    if (!/^systems\/spectrum\/recipes\/.*\.yml$/.test(path)) continue;
-    const absolute = join(root, path);
-    const content = yield* fs.readFileString(absolute);
-    const updated = yield* Effect.try(() => alignModuleVersions(content));
-    yield* writeIfChanged(absolute, updated);
-  }
-});
 
 // Run outside workspace discovery and user config; publish only the lockfile
 const refreshStagedLock = Effect.fn(function* <E, R>(
@@ -135,8 +110,6 @@ runMain(
     let changed = yield* changedPaths();
     yield* updateSources();
     yield* updatePins(changed);
-    if (changed.has("package.json")) yield* syncFallowCompanion();
-    yield* alignRecipeModules(changed);
     const flake = ["flake.nix", "flake.lock"];
     if (flake.some((name) => changed.has(join(chatgptDirectory, name))))
       yield* refreshStagedLock(chatgptDirectory, flake, "flake.lock", (cwd) =>

@@ -24,6 +24,13 @@
     "schedule": ["at any time"]
   },
   "customDatasources": {
+    "github-asset": {
+      "transformTemplates": [
+        "$[draft = false and prerelease = false].{ 'sourceUrl': $substringBefore(html_url, '/releases/'), 'version': $replace(tag_name, /^v/, ''), 'releaseTimestamp': published_at, 'assets': assets }",
+        "$.($url := sourceUrl & '/releases/download/' & $replace('{{{packageName}}}', 'VERSION', version); { 'version': version, 'releaseTimestamp': releaseTimestamp, 'sourceUrl': sourceUrl, 'digest': assets[browser_download_url = $url and digest].digest })",
+        "{ 'releases': [$[digest and $contains(digest, /^sha256:[a-f0-9]{64}$/)].$merge([$, { 'digest': $substringAfter(digest, ':') }])] }"
+      ]
+    },
     "rex-server": {
       "defaultRegistryUrlTemplate": "https://blob.superlogical.com/api/releases/rex/snapshot",
       "transformTemplates": [
@@ -134,32 +141,25 @@
     },
     {
       "customType": "regex",
-      "description": "Track annotated GitHub release assets in the Spectrum recipe",
-      "managerFilePatterns": ["/^systems\\/spectrum\\/recipes\\/.*\\.yml$/"],
+      "description": "Update both occurrences of the RustDesk version only for published RPMs",
+      "managerFilePatterns": ["/^systems/spectrum/recipes/modules/software\\.yml$/"],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>[^\\s]+)\\s+- https://github\\.com/[^\\s]+/releases/download/v?(?<currentValue>[^/\\s]+)/[^\\s]+"
-      ]
+        "https://github\\.com/rustdesk/rustdesk/releases/download/(?<currentValue>[0-9.]+)/rustdesk-[0-9.]+-0\\.x86_64\\.rpm"
+      ],
+      "depNameTemplate": "rustdesk/rustdesk",
+      "packageNameTemplate": "VERSION/rustdesk-VERSION-0.x86_64.rpm",
+      "registryUrlTemplate": "https://api.github.com/repos/rustdesk/rustdesk/releases",
+      "datasourceTemplate": "custom.github-asset"
     },
     {
       "customType": "regex",
-      "description": "Track pinned BlueBuild module image digests",
+      "description": "Update matching BlueBuild type tags with the image, leaving custom labels alone",
       "managerFilePatterns": ["/^systems\\/spectrum\\/recipes\\/.*\\.yml$/"],
       "matchStrings": [
-        "source:\\s+(?<depName>ghcr\\.io/blue-build/modules/[a-z-]+):(?<currentValue>[^\\s@]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+        "(?:type:\\s+[a-z-]+@v\\d+\\s+)?source:\\s+(?<depName>ghcr\\.io/blue-build/modules/[a-z-]+):(?<currentValue>[^\\s@]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
       ],
       "datasourceTemplate": "docker",
       "versioningTemplate": "docker"
-    },
-    {
-      "customType": "regex",
-      "description": "Track the Bun workspace catalog at its owning manifest",
-      "managerFilePatterns": ["/^package\\.json$/"],
-      "matchStrings": [
-        "\"catalog\":\\s*\\{[^}]+\\}",
-        "\"(?<depName>[^\"\\s]+)\":\\s*\"(?<currentValue>[^\"\\s]+)\""
-      ],
-      "matchStringsStrategy": "recursive",
-      "datasourceTemplate": "npm"
     },
     {
       "customType": "regex",
@@ -174,9 +174,13 @@
       "customType": "regex",
       "description": "Track the checksum-verified mise bootstrap",
       "managerFilePatterns": ["/^\\.github/actions/setup/check/tools/action\\.yaml$/"],
-      "matchStrings": ["MISE_VERSION: (?<currentValue>v[^\\s]+)"],
-      "depNameTemplate": "jdx/mise",
-      "datasourceTemplate": "github-releases"
+      "matchStrings": [
+        "platform=(?<platform>[a-z0-9-]+); version=v(?<currentValue>[0-9.]+)\\s+checksum=(?<currentDigest>[a-f0-9]{64})"
+      ],
+      "depNameTemplate": "jdx/mise ({{{platform}}})",
+      "packageNameTemplate": "vVERSION/mise-vVERSION-{{{platform}}}",
+      "registryUrlTemplate": "https://api.github.com/repos/jdx/mise/releases",
+      "datasourceTemplate": "custom.github-asset"
     },
     {
       "customType": "regex",
@@ -191,10 +195,12 @@
       "description": "Track the checksum-verified Translate Web Pages extension",
       "managerFilePatterns": ["/^home/applications/helium/config\\.toml$/"],
       "matchStrings": [
-        "version = \"(?<currentValue>[^\"\\s]+)\"\\s+url = \"https://github\\.com/FilipePS/Traduzir-paginas-web/releases/download/[^\"\\s]+\""
+        "version = \"(?<currentValue>[0-9.]+)\"\\s+url = \"https://github\\.com/FilipePS/Traduzir-paginas-web/releases/download/v[0-9.]+/TWP_[0-9.]+_(?<variant>Chromium\\w*)\\.crx\"\\s+sha256 = \"(?<currentDigest>[a-f0-9]{64})\""
       ],
       "depNameTemplate": "FilipePS/Traduzir-paginas-web",
-      "datasourceTemplate": "github-releases",
+      "packageNameTemplate": "vVERSION/TWP_VERSION_{{{variant}}}.crx",
+      "registryUrlTemplate": "https://api.github.com/repos/FilipePS/Traduzir-paginas-web/releases",
+      "datasourceTemplate": "custom.github-asset",
       "versioningTemplate": "loose"
     },
     {
@@ -228,8 +234,15 @@
       "description": "Update the semantic companion from the root Fallow pin",
       "matchManagers": ["npm", "bun"],
       "matchFileNames": ["package.json"],
-      "matchPackageNames": ["fallow-type-aware"],
-      "enabled": false
+      "matchDepNames": ["fallow-type-aware"],
+      "overridePackageName": "fallow"
+    },
+    {
+      "description": "Keep all three runner checksums on the same mise release",
+      "matchDatasources": ["custom.github-asset"],
+      "matchDepNames": ["jdx/mise (*)"],
+      "groupName": "mise bootstrap",
+      "minimumGroupSize": 3
     },
     {
       "description": "Track nightly digests even when their published version is unchanged",
@@ -269,8 +282,6 @@
       "**/bun.lock",
       "**/package.json",
       ".github/renovate/patches/**",
-      ".github/actions/setup/check/tools/action.yaml",
-      "home/applications/helium/config.toml",
       "home/files/.config/yazi/package.toml",
       "home/files/.local/share/nix/chatgpt/*",
       ".tool-versions",
@@ -279,9 +290,7 @@
       "data/nix/helium-darwin.json",
       "data/nix/mitos.json",
       "home/theme/palette/palette.json",
-      "systems/spectrum/recipes/modules/software.yml",
       "packages/**",
-      "systems/spectrum/recipes/**/*.yml",
       "nix/overlays/**"
     ],
     "executionMode": "branch"

@@ -11,9 +11,6 @@
         "@optique/core": "1.4.0",
         "drizzle-orm": "0.45.4",
         "effect": "4.2.2",
-        "magic-string": "1.5.4",
-        "toml-eslint-parser": "1.0.3",
-        "yaml": "2.9.1",
       },
       "devDependencies": {
         "@biomejs/biome": "2.6.12",
@@ -221,8 +218,6 @@
 
     "@girs/xlib-2.0": ["@girs/xlib-2.0@5.6.0", "", { "dependencies": { "@girs/gjs": "^5.6.0", "@girs/gobject-2.0": "^5.6.0" } }, "sha512-Y2x6YmeuPEyewYq2qOM5nrs9EETNCKnXjC59Rz7kDTDIEZjAtVXo5Pswp2MtcvQY1JRHlW2Kq//KUMq5rctC0A=="],
 
-    "@jridgewell/sourcemap-codec": ["@jridgewell/sourcemap-codec@1.6.0", "", {}, "sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw=="],
-
     "@oh-my-pi/omp-stats": ["@oh-my-pi/omp-stats@19.8.15", "", { "dependencies": { "@oh-my-pi/pi-ai": "19.8.15", "@oh-my-pi/pi-catalog": "19.8.15", "@oh-my-pi/pi-utils": "19.8.15", "lucide-react": "^1.79.0", "react": "19.3.1", "react-dom": "19.3.1" }, "bin": { "omp-stats": "src/index.ts" } }, "sha512-d4fqSSpLEP89JAbaBW1Bgf2Co6hcTdLSKD9+TMX9/P4/Cu1VQRWRQmwMWHuUhV3KEypXoswkr/cyNNZK0jGkOw=="],
 
     "@oh-my-pi/omptype": ["@oh-my-pi/omptype@19.8.15", "", {}, "sha512-lDwLrZwvoSD+kVIcSaz710JK79MnjOBWWW9EQJo4lbKFgF4mT1VyLniwQfvllFRiOyVOlI23EMA1EETFlQM/zw=="],
@@ -383,8 +378,6 @@
 
     "escalade": ["escalade@3.2.0", "", {}, "sha512-WUj2qlxaQtO4g6Pq5c29GTcWGDyd8itL8zTlipgECz3JesAiiOKotd8JU6otB3PACgG6xkJUyVhboMS+bje/jA=="],
 
-    "eslint-visitor-keys": ["eslint-visitor-keys@5.0.1", "", {}, "sha512-tD40eHxA35h0PEIZNeIjkHoDR4YjjJp34biM0mDvplBe//mB+IHCqHDGV7pxF+7MklTvighcCPPZC7ynWyjdTA=="],
-
     "fallow": ["fallow@4.1.0", "", { "dependencies": { "detect-libc": "2.1.2" }, "optionalDependencies": { "@fallow-cli/darwin-arm64": "4.1.0", "@fallow-cli/darwin-x64": "4.1.0", "@fallow-cli/linux-arm64-gnu": "4.1.0", "@fallow-cli/linux-arm64-musl": "4.1.0", "@fallow-cli/linux-x64-gnu": "4.1.0", "@fallow-cli/linux-x64-musl": "4.1.0", "@fallow-cli/win32-arm64-msvc": "4.1.0", "@fallow-cli/win32-x64-msvc": "4.1.0" }, "bin": { "fallow": "bin/fallow", "fallow-lsp": "bin/fallow-lsp", "fallow-mcp": "bin/fallow-mcp" } }, "sha512-1mN7NulAr/FisEt5hfS1oMqEWKGQpGAq3sN+jUztiogiXI9hhE9+EIbJ3GEXI2IzZp8+2EhPAerUFodh/Bt0GA=="],
 
     "fallow-type-aware": ["fallow-type-aware@4.1.0", "", { "dependencies": { "typescript": "7.0.2" }, "peerDependencies": { "tsrs": "*" }, "optionalPeers": ["tsrs"], "bin": { "fallow-type-aware": "fallow-type-aware.mjs" } }, "sha512-vpR3e7jO8dH2W9NduFRd29jDPR7w++/fXcXSdkwscbVDhPnUPM9wp7y0NgFoyFrDX1k7XNFQXY/flI5O+3jzdA=="],
@@ -396,8 +389,6 @@
     "kwin-api": ["kwin-api@6.8.1", "", {}, "sha512-PIrZTxQL8EvNCGFiR124HEYpFS/QK6oD6sTvEVp2RoCJH6FVtIzdPd8632qErz1K8LfSJnEpzpWZjwKw1V4c1Q=="],
 
     "lucide-react": ["lucide-react@1.98.0", "", { "peerDependencies": { "@types/react": "*", "react": "^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0" }, "optionalPeers": ["@types/react"] }, "sha512-jqgXiyPvRkzU3rubWiLkUdxKnpbqINIL7CEFJVgky/uXlGtWDwKNkWsDgFF06ZrLmOSSDoQoxDkt/VtMtnk1xQ=="],
-
-    "magic-string": ["magic-string@1.5.4", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.6.0" } }, "sha512-h3hh94s2g376Fvz58EmyQopu6y+lwzlFt16iMSfhm8WY9NMCxbBszS/n6vrFU8HwZZOc+INayL+kqTi6wcOtPw=="],
 
     "mitt": ["mitt@3.0.1", "", {}, "sha512-vKivATfr97l2/QBCYAkXYDbrIWPM2IIKEl7YPhjCvKlG3kE2gm+uBo6nEXK3M5/Ffh/FLpKExzOQ3JJoJGFKBw=="],
 
@@ -414,8 +405,6 @@
     "string-width": ["string-width@8.3.0", "", { "dependencies": { "get-east-asian-width": "^1.5.0", "strip-ansi": "^7.1.2" } }, "sha512-ZbmZM0JCihQN91dWnxoipT2KOEyHqEyfRXUyjuRhW8b/xnqPDoq4gWEVApTVa9db2wN8mmoikgFBbjh71+cGeQ=="],
 
     "strip-ansi": ["strip-ansi@7.2.0", "", { "dependencies": { "ansi-regex": "^6.2.2" } }, "sha512-yDPMNjp4WyfYBkHnjIRLfca1i6KMyGCtsVgoKe/z1+6vukgaENdgGBZt+ZmKPc4gavvEZ5OgHfHdrazhgNyG7w=="],
-
-    "toml-eslint-parser": ["toml-eslint-parser@1.0.3", "", { "dependencies": { "eslint-visitor-keys": "^5.0.0" } }, "sha512-A5F0cM6+mDleacLIEUkmfpkBbnHJFV1d2rprHU2MXNk7mlxHq2zGojA+SRvQD1RoMo9gqjZPWEaKG4v1BQ48lw=="],
 
     "tsrs": ["tsrs@7.1.0", "", { "optionalDependencies": { "@tsrs/darwin-arm64": "7.1.0", "@tsrs/darwin-x64": "7.1.0", "@tsrs/linux-arm64-gnu": "7.1.0", "@tsrs/linux-arm64-musl": "7.1.0", "@tsrs/linux-x64-gnu": "7.1.0", "@tsrs/linux-x64-musl": "7.1.0", "@tsrs/win32-arm64": "7.1.0", "@tsrs/win32-x64": "7.1.0" }, "bin": { "tsrs": "./bin/tsrs", "tsrs-lint": "./bin/tsrs-lint" } }, "sha512-6jCusprYTL125HEU/mbIkbNgGSz7WUCS5Hc6hWdRMffyNhJLOp/C0g83wl6To6woL+zIc7PKpHbMWSkQU+1DFA=="],
 

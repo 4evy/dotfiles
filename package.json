@@ -45,10 +45,7 @@
     "@dotfiles/runtime": "workspace:*",
     "@optique/core": "1.4.0",
     "drizzle-orm": "0.45.4",
-    "effect": "4.2.2",
-    "magic-string": "1.5.4",
-    "toml-eslint-parser": "1.0.3",
-    "yaml": "2.9.1"
+    "effect": "4.2.2"
   },
   "overrides": {
     "@effect/platform-node-shared": "4.2.2"
