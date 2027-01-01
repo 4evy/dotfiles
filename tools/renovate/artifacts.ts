@@ -1,7 +1,7 @@
 import { join } from "node:path";
-import { output, run } from "@dotfiles/core/commands";
 import { writeIfChanged, writeJson } from "@dotfiles/core/files";
-import { runMain } from "@dotfiles/core/runtime";
+import { output, run } from "@dotfiles/runtime/process";
+import { runMain } from "@dotfiles/runtime/runtime";
 import { Effect, FileSystem, Schema } from "effect";
 import workspace from "../../package.json" with { type: "json" };
 import {

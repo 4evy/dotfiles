@@ -4,15 +4,13 @@
   "type": "module",
   "exports": {
     "./package.json": "./package.json",
-    "./commands": "./commands/run.ts",
     "./files": "./files/write.ts",
     "./files/atomic": "./files/atomic.ts",
+    "./files/read": "./files/read.ts",
     "./http": "./http.ts",
-    "./paths": "./paths.ts",
-    "./runtime": "./runtime.ts"
+    "./paths": "./paths.ts"
   },
   "dependencies": {
-    "@dotfiles/runtime": "workspace:*",
     "effect": "4.2.2"
   }
 }

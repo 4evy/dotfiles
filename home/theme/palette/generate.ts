@@ -7,7 +7,7 @@ import {
   version,
 } from "@catppuccin/palette";
 import { writeJson } from "@dotfiles/core/files";
-import { runMain } from "@dotfiles/core/runtime";
+import { runMain } from "@dotfiles/runtime/runtime";
 import {
   clampChroma,
   converter,

@@ -1,7 +1,7 @@
 import { join } from "node:path";
-import { output, run } from "@dotfiles/core/commands";
 import { writeIfChanged, writeJson } from "@dotfiles/core/files";
 import { download } from "@dotfiles/core/http";
+import { output, run } from "@dotfiles/runtime/process";
 import { Effect, FileSystem, Schema } from "effect";
 import { downloadArchive, readManifest } from "./npm.ts";
 import { root } from "./paths.ts";

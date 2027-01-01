@@ -1,6 +1,6 @@
 import { BunRuntime, BunServices } from "@effect/platform-bun";
 import { Cause, Console, Effect, Exit, Layer, Runtime, type Scope } from "effect";
-import { FetchHttpClient, type HttpClient } from "effect/http";
+import { FetchHttpClient } from "effect/http";
 
 // Sibling deployed scripts resolve dependencies from this package, not the checkout
 export {
@@ -16,43 +16,47 @@ export {
 } from "effect";
 export { HttpClient } from "effect/http";
 export { ChildProcess, ChildProcessSpawner } from "effect/process";
-export { exitCode } from "./process.ts";
 
-export const layer = Layer.mergeAll(BunServices.layer, FetchHttpClient.layer);
+const layer = Layer.mergeAll(BunServices.layer, FetchHttpClient.layer);
 
-// Share process cleanup and diagnostics without coupling callers' service layers
-export function runMainWith<E>(
-  program: Effect.Effect<unknown, E>,
-  options?: { readonly teardown?: Runtime.Teardown },
+export type RuntimeServices = Layer.Success<typeof layer>;
+
+export function cliArgs(name: string, stdout = console.log) {
+  return [
+    name,
+    Bun.argv.slice(2),
+    {
+      help: { option: { names: ["-h", "--help"] }, onShow: process.exit },
+      stdout,
+      onError: process.exit,
+    },
+  ] as const;
+}
+
+export function runMain<E>(
+  program: Effect.Effect<unknown, E, RuntimeServices | Scope.Scope>,
 ): void {
   BunRuntime.runMain(
     program.pipe(
+      Effect.scoped,
+      Effect.provide(layer),
       // Stdio borrows stdin, the CLI owner closes any pending native read
       Effect.ensuring(Effect.sync(() => process.stdin.destroy())),
+      // Protocol entrypoints must never send runtime diagnostics to stdout
       Effect.tapCause((cause) =>
         Cause.hasInterruptsOnly(cause)
           ? Effect.void
           : Console.error(Cause.pretty(cause)),
       ),
     ),
-    { ...options, disableErrorReporting: true },
+    {
+      disableErrorReporting: true,
+      teardown: (exit, onExit) =>
+        Runtime.defaultTeardown(exit, (code) => {
+          const preserveStatus =
+            Exit.isSuccess(exit) || Cause.hasInterruptsOnly(exit.cause);
+          onExit(preserveStatus ? Number(process.exitCode ?? code) : code);
+        }),
+    },
   );
-}
-
-export function runMain<E>(
-  program: Effect.Effect<
-    unknown,
-    E,
-    BunServices.BunServices | HttpClient.HttpClient | Scope.Scope
-  >,
-): void {
-  // Protocol entrypoints must never send runtime diagnostics to stdout
-  runMainWith(program.pipe(Effect.scoped, Effect.provide(layer)), {
-    teardown: (exit, onExit) =>
-      Runtime.defaultTeardown(exit, (code) => {
-        const preserveStatus =
-          Exit.isSuccess(exit) || Cause.hasInterruptsOnly(exit.cause);
-        onExit(preserveStatus ? Number(process.exitCode ?? code) : code);
-      }),
-  });
 }

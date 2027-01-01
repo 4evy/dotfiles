@@ -1,8 +1,9 @@
 #!/usr/bin/env bun
 import { basename, extname, isAbsolute, join, resolve } from "node:path";
-import { output, run } from "@dotfiles/core/commands";
-import { cliArgs, type RuntimeServices, runMain } from "@dotfiles/core/runtime";
-import { HooksSchema, ManifestSchema, readJsonFile } from "@dotfiles/home/schema";
+import { readJsonFile } from "@dotfiles/core/files/read";
+import { HooksSchema, ManifestSchema } from "@dotfiles/home/schema";
+import { output, run } from "@dotfiles/runtime/process";
+import { cliArgs, type RuntimeServices, runMain } from "@dotfiles/runtime/runtime";
 import { runParser } from "@optique/core/facade";
 import { argument } from "@optique/core/primitives";
 import { choice } from "@optique/core/valueparser";

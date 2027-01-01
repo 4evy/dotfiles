@@ -1,8 +1,9 @@
+import { convertProcessSignalToExitCode } from "node:util";
+import { exitCode } from "@dotfiles/runtime/process";
 import {
   ChildProcess,
   ChildProcessSpawner,
   Effect,
-  exitCode,
   Option,
   Schema,
   Stdio,
@@ -15,8 +16,8 @@ const LF_BYTE = 0x0a;
 const CONTENT_LENGTH_HEADER = "content-length";
 const FORCE_KILL_AFTER_MS = 3000;
 const SHUTDOWN_GRACE_MS = 3000;
-const SIGINT_EXIT_STATUS = 130;
-const SIGTERM_EXIT_STATUS = 143;
+const SIGINT_EXIT_STATUS = convertProcessSignalToExitCode("SIGINT");
+const SIGTERM_EXIT_STATUS = convertProcessSignalToExitCode("SIGTERM");
 
 const JsonObject = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown));
 const decodeObject = Schema.decodeUnknownOption(JsonObject);

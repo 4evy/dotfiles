@@ -1,7 +1,7 @@
 import { join } from "node:path";
-import { output } from "@dotfiles/core/commands";
 import { writeIfChanged, writeJson } from "@dotfiles/core/files";
 import { download } from "@dotfiles/core/http";
+import { output } from "@dotfiles/runtime/process";
 import { Effect, FileSystem, Schema } from "effect";
 import { root } from "./paths.ts";
 import { browserPin, misePins } from "./pins.ts";

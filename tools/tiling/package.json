@@ -27,6 +27,6 @@
     "@girs/gjs": "5.6.0",
     "@girs/gnome-shell": "51.0.1",
     "@types/bun": "1.5.0",
-    "typescript": "7.2.0-dev.20261217.1"
+    "typescript": "catalog:"
   }
 }

@@ -2,18 +2,19 @@
 
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
+import { run } from "@dotfiles/runtime/process";
 import {
   ChildProcess,
   ChildProcessSpawner,
   Config,
   Console,
+  cliArgs,
   Effect,
   FileSystem,
   HttpClient,
   runMain,
   Schedule,
   Schema,
-  Stream,
 } from "@dotfiles/runtime/runtime";
 import { object } from "@optique/core/constructs";
 import { runParser } from "@optique/core/facade";
@@ -48,37 +49,22 @@ const BrowserMetadata = Schema.Struct({ "User-Agent": Schema.String });
 const decodeBrowserMetadata = HttpClientResponse.schemaBodyJson(BrowserMetadata);
 
 const readBrowserVersion = Effect.fn(function* (launcher: string) {
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  return yield* Effect.scoped(
-    Effect.gen(function* () {
-      const child = yield* spawner.spawn(
-        ChildProcess.make(launcher, ["--version"], {
-          stdin: "ignore",
-          stderr: "pipe",
-          stdout: "pipe",
-          forceKillAfter: FORCE_KILL_AFTER_MS,
-        }),
-      );
-      const [code, stderr, stdout] = yield* Effect.all(
-        [
-          child.exitCode,
-          Stream.mkString(Stream.decodeText(child.stderr)),
-          Stream.mkString(Stream.decodeText(child.stdout)),
-        ],
-        { concurrency: "unbounded" },
-      );
-      if (code !== 0)
-        return yield* Effect.fail(
-          new Error(
-            `Helium version check failed${stderr.trim() ? `: ${stderr.trim()}` : ""}`,
-          ),
-        );
-      const version = stdout.trim();
-      if (!version)
-        return yield* Effect.fail(new Error("Helium version check returned no output"));
-      return version;
-    }),
-  );
+  const { code, stderr, stdout } = yield* run([launcher, "--version"], {
+    capture: true,
+    check: false,
+    forceKillAfter: FORCE_KILL_AFTER_MS,
+    stdin: "ignore",
+  });
+  if (code !== 0) {
+    const detail = stderr.trim();
+    return yield* Effect.fail(
+      new Error(`Helium version check failed${detail ? `: ${detail}` : ""}`),
+    );
+  }
+  const version = stdout.trim();
+  if (!version)
+    return yield* Effect.fail(new Error("Helium version check returned no output"));
+  return version;
 });
 
 const readCachedUserAgent = Effect.fn(function* (path: string, browserVersion: string) {
@@ -213,13 +199,7 @@ runMain(
   Effect.gen(function* () {
     const options = runParser(
       object({ refresh: withDefault(flag("--refresh"), false) }),
-      "helium-user-agent",
-      Bun.argv.slice(2),
-      {
-        help: { option: { names: ["-h", "--help"] }, onShow: process.exit },
-        stdout: console.error,
-        onError: process.exit,
-      },
+      ...cliArgs("helium-user-agent", console.error),
     );
     const launcher = Bun.which("helium-browser");
     if (!launcher)
@@ -242,7 +222,7 @@ runMain(
     Effect.catch((error) =>
       Effect.gen(function* () {
         yield* Console.error(
-          `helium-user-agent: ${error instanceof Error ? error.message : String(error)}`,
+          `helium-user-agent: ${Error.isError(error) ? error.message : String(error)}`,
         );
         process.exitCode = 1;
       }),

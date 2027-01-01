@@ -1,7 +1,8 @@
 import { homedir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import { output as commandOutput, run as runCommand } from "@dotfiles/core/commands";
-import { cliArgs, runMain } from "@dotfiles/core/runtime";
+import { readJsonFile } from "@dotfiles/core/files/read";
+import { output as commandOutput, run as runCommand } from "@dotfiles/runtime/process";
+import { cliArgs, runMain } from "@dotfiles/runtime/runtime";
 import { object, or } from "@optique/core/constructs";
 import { runParser } from "@optique/core/facade";
 import { multiple, withDefault } from "@optique/core/modifiers";
@@ -15,7 +16,6 @@ import {
   type Manifest,
   ManifestSchema,
   PreparedAiManifestSchema,
-  readJsonFile,
 } from "./schema.ts";
 
 const PRIVATE_DIRECTORY_MODE = 0o700;

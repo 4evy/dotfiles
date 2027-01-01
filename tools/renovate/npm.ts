@@ -1,14 +1,11 @@
+import { readJsonFile } from "@dotfiles/core/files/read";
 import { download } from "@dotfiles/core/http";
-import { Effect, FileSystem, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 const archiveIntegrityAlgorithm = "sha512";
+const packageManifest = Schema.Record(Schema.String, Schema.Unknown);
 
-export const readManifest = Effect.fn(function* (path: string) {
-  const fs = yield* FileSystem.FileSystem;
-  return yield* Schema.decodeUnknownEffect(
-    Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
-  )(yield* fs.readFileString(path));
-});
+export const readManifest = (path: string) => readJsonFile(path, packageManifest);
 
 export const downloadArchive = Effect.fn(function* (
   dist: { readonly tarball: string; readonly integrity: string },

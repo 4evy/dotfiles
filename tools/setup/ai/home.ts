@@ -1,5 +1,6 @@
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
+import { readJsonFile } from "@dotfiles/core/files/read";
 import { safeRelativePath } from "@dotfiles/core/paths";
 import ompConfig from "@dotfiles/home/data/omp/config";
 import keybindings from "@dotfiles/home/data/omp/keybindings";
@@ -8,7 +9,6 @@ import quotaToast from "@dotfiles/home/data/opencode/quota-toast";
 import {
   type PreparedAiManifest,
   PreparedAiManifestSchema,
-  readJsonFile,
 } from "@dotfiles/home/schema";
 import { Effect, FileSystem, Predicate, Schema } from "effect";
 

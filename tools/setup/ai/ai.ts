@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { output } from "@dotfiles/core/commands";
-import { cliArgs, runMain } from "@dotfiles/core/runtime";
+import { output } from "@dotfiles/runtime/process";
+import { cliArgs, runMain } from "@dotfiles/runtime/runtime";
 import { object, or } from "@optique/core/constructs";
 import { runParser } from "@optique/core/facade";
 import { map, withDefault } from "@optique/core/modifiers";

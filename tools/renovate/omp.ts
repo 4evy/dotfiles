@@ -1,8 +1,9 @@
 import { join } from "node:path";
-import { output, run } from "@dotfiles/core/commands";
 import { writeJson } from "@dotfiles/core/files";
-import { runMain } from "@dotfiles/core/runtime";
-import { Effect, FileSystem, Schema } from "effect";
+import { readJsonFile } from "@dotfiles/core/files/read";
+import { output, run } from "@dotfiles/runtime/process";
+import { runMain } from "@dotfiles/runtime/runtime";
+import { Effect, Schema } from "effect";
 import { readManifest } from "./npm.ts";
 import { root } from "./paths.ts";
 
@@ -15,7 +16,6 @@ const manifestSchema = Schema.Struct({
 // Workspace OMP versions follow the pinned AI release, not independent npm updates
 // Run `bun run sync:omp` after manually updating that release
 export const updateOmpDependencies = Effect.fn(function* () {
-  const fs = yield* FileSystem.FileSystem;
   const storePath = yield* output(
     [
       "nix",
@@ -27,10 +27,9 @@ export const updateOmpDependencies = Effect.fn(function* () {
     ],
     { cwd: root },
   );
-  const { dependencies } = yield* Schema.decodeUnknownEffect(
-    Schema.fromJsonString(Schema.Struct({ dependencies: dependencyMap })),
-  )(
-    yield* fs.readFileString(join(storePath, "apps/omp/runtime/upstream/package.json")),
+  const { dependencies } = yield* readJsonFile(
+    join(storePath, "apps/omp/runtime/upstream/package.json"),
+    Schema.Struct({ dependencies: dependencyMap }),
   );
   const path = join(root, "package.json");
   const raw = yield* readManifest(path);

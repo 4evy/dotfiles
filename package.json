@@ -15,7 +15,7 @@
     ],
     "catalog": {
       "@types/bun": "1.5.0",
-      "typescript": "7.2.0-dev.20261217.1"
+      "typescript": "7.1.2"
     }
   },
   "scripts": {
@@ -42,6 +42,7 @@
   "dependencies": {
     "@dotfiles/core": "workspace:*",
     "@dotfiles/home": "workspace:*",
+    "@dotfiles/runtime": "workspace:*",
     "@optique/core": "1.4.0",
     "drizzle-orm": "0.45.4",
     "effect": "4.2.2",
