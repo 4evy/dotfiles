@@ -1,55 +1,68 @@
-import { Cause, Duration, Effect, PlatformError } from "effect";
-import { execute, type ProcessOptions } from "./process.ts";
-import { shellQuote } from "./shell.ts";
+import { exitCode } from "@dotfiles/runtime/process";
+import { Effect, PlatformError, Stream } from "effect";
+import { ChildProcess } from "effect/process";
 
-export type RunOptions = ProcessOptions & {
+export type RunOptions = {
+  capture?: boolean;
   check?: boolean;
-  timeout?: number;
+  cwd?: string;
+  env?: NodeJS.ProcessEnv;
+  stdin?: "inherit" | "ignore";
+  stderr?: "inherit" | "pipe" | "ignore";
 };
 
-type CommandResult = { code: number; stdout: string; stderr: string };
-
-function commandFailure(argv: readonly string[], result: CommandResult): Error {
-  const command = argv.values().map(shellQuote).join(" ");
-  const details = result.stderr.trim() || result.stdout.trim();
-  return new Error(
-    `Command failed (${result.code}): ${command}${details ? `\n${details}` : ""}`,
-  );
-}
-
-export function run(argv: readonly string[], options: RunOptions = {}) {
-  const program = Effect.scoped(
-    Effect.gen(function* () {
-      const [command, ...args] = argv;
-      if (!command) return yield* Effect.fail(new Error("run requires a command"));
-      const completed = yield* execute(command, args, options);
-      if (options.check !== false && completed.code !== 0)
-        return yield* Effect.fail(commandFailure(argv, completed));
-      return completed;
-    }),
-  );
-  const timed =
-    options.timeout === undefined
-      ? program
-      : program.pipe(
-          Effect.timeoutOrElse({
-            duration: Duration.seconds(options.timeout),
-            orElse: () =>
-              Effect.fail(
-                new Cause.TimeoutError(
-                  `Command timed out after ${options.timeout} seconds: ${argv[0]}`,
-                ),
-              ),
-          }),
-        );
-  return timed.pipe(
+export const run = Effect.fn("run")(function* (
+  argv: readonly string[],
+  options: RunOptions = {},
+) {
+  const [command, ...args] = argv;
+  if (!command) return yield* Effect.fail(new Error("run requires a command"));
+  const stderr = options.stderr ?? (options.capture ? "pipe" : "inherit");
+  const child = yield* ChildProcess.make(command, args, {
+    cwd: options.cwd,
+    env: options.env,
+    extendEnv: true,
+    // Keep the controlling terminal even when standard streams are redirected
+    detached: false,
+    stdin: options.stdin ?? "inherit",
+    stdout: options.capture ? "pipe" : "inherit",
+    stderr,
+  }).pipe(
+    // Bun may throw before the platform establishes its native error channel
+    Effect.catchDefect((cause) =>
+      Effect.fail(new Error(`Could not run ${command}`, { cause })),
+    ),
     Effect.mapError((cause) =>
       PlatformError.isPlatformError(cause)
-        ? new Error(`Could not run ${argv[0]}: ${cause.message}`, { cause })
+        ? new Error(`Could not run ${command}: ${cause.message}`, { cause })
         : cause,
     ),
   );
-}
+  // Drain both pipes while waiting so neither can block the child
+  const result = yield* Effect.all(
+    {
+      code: exitCode(child),
+      stdout: options.capture
+        ? Stream.mkString(Stream.decodeText(child.stdout))
+        : Effect.succeed(""),
+      stderr:
+        stderr === "pipe"
+          ? Stream.mkString(Stream.decodeText(child.stderr))
+          : Effect.succeed(""),
+    },
+    { concurrency: "unbounded" },
+  );
+  if (options.check !== false && result.code !== 0) {
+    const display = argv.values().map(Bun.$.escape).join(" ");
+    const details = result.stderr.trim() || result.stdout.trim();
+    return yield* Effect.fail(
+      new Error(
+        `Command failed (${result.code}): ${display}${details ? `\n${details}` : ""}`,
+      ),
+    );
+  }
+  return result;
+}, Effect.scoped);
 
 export function output(
   argv: readonly string[],
