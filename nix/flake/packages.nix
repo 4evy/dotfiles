@@ -93,7 +93,14 @@
           farstep-service
           ;
         ai-configs = dotfilesPackageUpdaters.withInputs [ "ai" ] (
-          inputs.self.lib.aiConfigs (lib.strings.toJSON { inherit system; })
+          let
+            hostFile = builtins.getEnv "HJEM_AI_HOST_FILE";
+          in
+          inputs.ai.lib.mkConfigs {
+            inherit system;
+            host = lib.attrsets.optionalAttrs (hostFile != "") (lib.trivial.importJSON hostFile);
+            overrides.".codex/config.toml" = lib.trivial.importJSON ../../home/data/codex/config.json;
+          }
         );
         # Keep the proprietary runtime local without recompiling Farstep
         farstep-with-sky = pkgs.symlinkJoin {

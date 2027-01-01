@@ -7,31 +7,6 @@
 {
   _class = "flake";
 
-  flake.lib = {
-    /**
-      Build public Hjem files and hooks for the host described by `runtimeJSON`
-
-      # Type
-      `hjemHome :: String -> Derivation`
-
-      # Examples
-      `(hjemHome ''{"system":"aarch64-darwin","environment":{}}'').name`
-      returns `"hjem-home"`
-    */
-    hjemHome =
-      runtimeJSON:
-      let
-        runtime = lib.strings.fromJSON runtimeJSON;
-      in
-      withSystem runtime.system (
-        { pkgs, ... }:
-        import ../../home/deploy/nix/home.nix {
-          inherit pkgs inputs;
-          inherit (runtime) environment;
-        }
-      );
-  };
-
   # Standalone realizes the package and manifest dependencies from this value
   flake.hjemConfigurations.fedora = withSystem "x86_64-linux" (
     {
@@ -65,6 +40,21 @@
 
   perSystem = { inputs', pkgs, ... }: {
     packages.hjem = pkgs.dotfilesPackageUpdaters.withInputs [ "hjem" ] inputs'.hjem.packages.hjem;
-    packages.hjem-files = import ../../home/deploy/nix/home.nix { inherit pkgs inputs; };
+    # Pure builds use the renderer defaults; --impure reads only public host paths
+    packages.hjem-files = import ../../home/deploy/nix/home.nix {
+      inherit pkgs inputs;
+      environment = lib.attrsets.genAttrs [
+        "HOME"
+        "PATH"
+        "HOMEBREW_PREFIX"
+        "HJEM_WORKING_TREE"
+        "HJEM_PLATFORM"
+        "XDG_CONFIG_HOME"
+        "XDG_DATA_HOME"
+        "XDG_STATE_HOME"
+        "PHOENIX_HOME"
+        "LIBDISCORD_DATA_DIR"
+      ] builtins.getEnv;
+    };
   };
 }

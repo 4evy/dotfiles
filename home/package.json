@@ -11,7 +11,6 @@
   "exports": {
     "./package.json": "./package.json",
     "./schema": "./deploy/schema.ts",
-    "./nix": "./deploy/nix.ts",
     "./data/*": "./data/*.json"
   },
   "scripts": {
@@ -20,8 +19,6 @@
   },
   "dependencies": {
     "@dotfiles/core": "workspace:*",
-    "@dotfiles/runtime": "workspace:*",
-    "@effect/platform-bun": "4.2.2",
     "@optique/core": "1.4.0",
     "effect": "4.2.2"
   }

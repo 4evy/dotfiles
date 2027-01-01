@@ -5,18 +5,7 @@ _lint-nix: (_run-files 'deadnix' ['*.nix', ':(exclude)systems/hosts/linux/hardwa
     done
     statix check .
 
-_lint-xml: (_run-files 'bun' ['*.plist', '*.xml'] ['home/deploy/check/xml.ts'])
-
-# These substitution templates are build inputs, outside the managed home tree
-_lint-input-templates:
-    temporary_dir="${0%/*}/rendered"
-    for file in {{ quote(git_files(['*.plist.in', '*.xml.in'])) }}; do
-      [[ -f $file && ! -L $file ]] || continue
-      rendered_file="$temporary_dir/${file%.in}"
-      mkdir -p "${rendered_file%/*}"
-      sed -E 's/@[A-Za-z_][A-Za-z0-9_]*@/template_value/g' "$file" > "$rendered_file"
-      bun home/deploy/check/xml.ts "$rendered_file"
-    done
+_lint-xml: (_run-files 'uv' ['*.plist', '*.xml', '*.plist.in', '*.xml.in'] ['run', '--no-project', '--script', 'home/deploy/check/validate_xml.py'])
 
 _lint-shell-files:
     shell_files=()

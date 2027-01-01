@@ -1,4 +1,3 @@
-import { createHash, type Hash } from "node:crypto";
 import { homedir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { output as commandOutput, run as runCommand } from "@dotfiles/core/commands";
@@ -8,8 +7,7 @@ import { runParser } from "@optique/core/facade";
 import { multiple, withDefault } from "@optique/core/modifiers";
 import { argument, command, constant } from "@optique/core/primitives";
 import { string } from "@optique/core/valueparser";
-import { Effect, FileSystem, Option, type PlatformError, Schema } from "effect";
-import { buildHjemOutput } from "./nix.ts";
+import { Effect, FileSystem, Schema } from "effect";
 import {
   type Entry,
   GeneratorsSchema,
@@ -30,7 +28,6 @@ const HOOKS_FILE = "hooks.json";
 const GENERATORS_FILE = "generators.json";
 const GENERATION_PREFIX = "generation-";
 const KEEP_GENERATIONS = 10;
-const FINGERPRINT_IGNORED_DIRECTORIES = ["node_modules", "__pycache__", ".git", ".jj"];
 
 const repository = resolve(import.meta.dir, "../..");
 const home = homedir();
@@ -104,15 +101,9 @@ const homeTarget = Effect.fn("homeTarget")(function* (path: string) {
 
 const publicFiles = Effect.fn("publicFiles")(function* (output: string) {
   const fs = yield* FileSystem.FileSystem;
-  const built = yield* buildHjemOutput(repository, environment, join(output, "public"));
-  if (!built)
-    return yield* Effect.fail(new Error("Nix did not return a Hjem home output"));
-  yield* fs.copyFile(join(built, HOOKS_FILE), join(output, HOOKS_FILE));
+  const built = join(output, "public");
+  yield* run(["nix", "build", ".#hjem-files", "--impure", "--out-link", built]);
   const manifest = yield* readJsonFile(join(built, MANIFEST_FILE), ManifestSchema);
-  manifest.files = manifest.files.filter(
-    (entry) => !entry.requireCommand || Bun.which(entry.requireCommand),
-  );
-  for (const entry of manifest.files) delete entry.requireCommand;
   const generators = yield* readJsonFile(
     join(built, GENERATORS_FILE),
     GeneratorsSchema,
@@ -311,57 +302,28 @@ const same = Effect.fn("same")(
   }),
 );
 
-function fingerprintInput(
-  fingerprint: Hash,
-  path: string,
-  visited = new Set<string>(),
-): Effect.Effect<void, PlatformError.PlatformError, FileSystem.FileSystem> {
-  return Effect.gen(function* () {
-    const fs = yield* FileSystem.FileSystem;
-    fingerprint.update(path);
-    const link = yield* linkInfo(path);
-    if (!link) {
-      fingerprint.update("missing");
-      return;
-    }
-    if (link.type === "SymbolicLink") fingerprint.update(yield* fs.readLink(path));
-    const info = link.type === "SymbolicLink" ? yield* fs.stat(path) : link;
-    fingerprint.update(String(info.mode & ACCESS_PERMISSION_BITS));
-    if (info.type !== "Directory") {
-      fingerprint.update(yield* fs.readFile(path));
-      return;
-    }
-    const identity = `${info.dev}:${Option.getOrUndefined(info.ino)}`;
-    if (visited.has(identity)) return;
-    visited.add(identity);
-    for (const name of (yield* fs.readDirectory(path)).sort()) {
-      if (FINGERPRINT_IGNORED_DIRECTORIES.includes(name)) continue;
-      yield* fingerprintInput(fingerprint, join(path, name), visited);
-    }
-  });
-}
-
 const hooks = Effect.fn("hooks")(function* (output: string) {
   const fs = yield* FileSystem.FileSystem;
-  const entries = yield* readJsonFile(join(output, HOOKS_FILE), HooksSchema);
+  const entries = yield* readJsonFile(join(output, "public", HOOKS_FILE), HooksSchema);
   const hashes = join(state, "hook-state");
+  const deferred = new Set(process.env.HJEM_DEFER_HOOKS?.split(","));
   yield* fs.makeDirectory(hashes, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
-  for (const hook of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-    const marker = join(hashes, createHash("sha256").update(hook.name).digest("hex"));
-    const previous = (yield* exists(marker)) ? yield* fs.readFileString(marker) : "";
-    // Script hooks use immutable store paths, argv hooks declare mutable inputs
-    const fingerprint = createHash("sha256").update(JSON.stringify(hook.command));
-    for (const input of hook.inputs || [])
-      yield* fingerprintInput(fingerprint, resolve(repository, input));
-    const hash = fingerprint.digest("hex");
-    if (hook.onchange && previous === hash) continue;
-    if ((process.env.HJEM_DEFER_HOOKS || "").split(",").includes(hook.name)) {
+  for (const hook of entries.toSorted((a, b) => a.name.localeCompare(b.name))) {
+    const marker = join(hashes, Bun.SHA256.hash(hook.name, "hex"));
+    if (
+      hook.fingerprint !== null &&
+      (yield* exists(marker)) &&
+      (yield* fs.readFileString(marker)) === hook.fingerprint
+    )
+      continue;
+    if (deferred.has(hook.name)) {
       console.error(`Deferred ${hook.name}, leaving its activation pending`);
       continue;
     }
     console.error(`Applying ${hook.name}`);
     yield* run(hook.command);
-    yield* fs.writeFileString(marker, hash, { mode: PRIVATE_FILE_MODE });
+    if (hook.fingerprint !== null)
+      yield* fs.writeFileString(marker, hook.fingerprint, { mode: PRIVATE_FILE_MODE });
   }
 });
 

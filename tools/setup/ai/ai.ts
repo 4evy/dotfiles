@@ -3,7 +3,6 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { output } from "@dotfiles/core/commands";
 import { cliArgs, runMain } from "@dotfiles/core/runtime";
-import { buildHomeOutput } from "@dotfiles/home/nix";
 import { object, or } from "@optique/core/constructs";
 import { runParser } from "@optique/core/facade";
 import { map, withDefault } from "@optique/core/modifiers";
@@ -155,14 +154,10 @@ const generateAiConfigs = Effect.fn(function* (destination: string) {
       source,
     );
   yield* fs.writeFileString(hostFile, JSON.stringify(host));
-  const exported = yield* buildHomeOutput(
-    "aiConfigs",
-    { hostFile },
-    {
-      cwd: root,
-      stderr: "inherit",
-      stdin: "ignore",
-    },
+  const exported = yield* run(
+    ["nix", "build", ".#ai-configs", "--impure", "--no-link", "--print-out-paths"],
+    root,
+    { ...process.env, HJEM_AI_HOST_FILE: hostFile },
   );
   yield* prepareAiHome(runtime, exported, destination, host.codexCli ?? "", farstep);
 }, Effect.scoped);

@@ -1,14 +1,12 @@
 #!/usr/bin/env bun
 import { basename, extname, isAbsolute, join, resolve } from "node:path";
-import { run } from "@dotfiles/core/commands";
+import { output, run } from "@dotfiles/core/commands";
 import { cliArgs, type RuntimeServices, runMain } from "@dotfiles/core/runtime";
-import { buildHjemOutput } from "@dotfiles/home/nix";
 import { HooksSchema, ManifestSchema, readJsonFile } from "@dotfiles/home/schema";
 import { runParser } from "@optique/core/facade";
 import { argument } from "@optique/core/primitives";
 import { choice } from "@optique/core/valueparser";
 import { Effect, FileSystem } from "effect";
-import { validateXML } from "./xml.ts";
 
 const repository = resolve(import.meta.dir, "../../..");
 const SHEBANG_PREFIX = "#!";
@@ -51,9 +49,6 @@ const validators: Record<string, Validator> = {
   ...scripts,
   ".json": syntax(JSON.parse),
   ".toml": syntax(Bun.TOML.parse),
-  ".plist": syntax(validateXML),
-  ".xml": syntax(validateXML),
-  ".tmTheme": syntax(validateXML),
   ".zshenv": zsh,
   ".zshrc": zsh,
   ".zprofile": zsh,
@@ -87,6 +82,7 @@ const checkGeneratedFile = Effect.fn("checkGeneratedFile")(function* (
   source: string,
   target: string,
   platform: string,
+  xml: string[],
 ) {
   const fs = yield* FileSystem.FileSystem;
   const info = yield* fs
@@ -95,6 +91,10 @@ const checkGeneratedFile = Effect.fn("checkGeneratedFile")(function* (
       Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed(undefined)),
     );
   if (info?.type !== "File") return false;
+  if (/\.(plist|xml|tmTheme)$/.test(target)) {
+    xml.push(source);
+    return true;
+  }
   const contents = yield* fs.readFileString(source);
   const validate = targetValidator(contents, target);
   if (!validate) return false;
@@ -115,13 +115,16 @@ runMain(
       argument(choice(["darwin", "linux", "nixos"])),
       ...cliArgs("home/deploy/check/home.ts"),
     );
-    const output = yield* buildHjemOutput(repository, {
-      ...process.env,
-      HJEM_WORKING_TREE: repository,
-      HJEM_PLATFORM: platform,
-    });
-    const manifest = yield* readJsonFile(join(output, "manifest.json"), ManifestSchema);
-    const hooks = yield* readJsonFile(join(output, "hooks.json"), HooksSchema);
+    const built = yield* output(
+      ["nix", "build", ".#hjem-files", "--impure", "--no-link", "--print-out-paths"],
+      {
+        cwd: repository,
+        env: { HJEM_WORKING_TREE: repository, HJEM_PLATFORM: platform },
+        stderr: "inherit",
+      },
+    );
+    const manifest = yield* readJsonFile(join(built, "manifest.json"), ManifestSchema);
+    const hooks = yield* readJsonFile(join(built, "hooks.json"), HooksSchema);
     const paths = [
       // Only Nix-generated home sources need this check, not external packages
       ...manifest.files.filter(({ source }) => HJEM_SOURCE_NAME.test(basename(source))),
@@ -136,8 +139,21 @@ runMain(
       ),
     ];
     let checked = 0;
+    const xml: string[] = [];
     for (const { source, target } of paths)
-      if (yield* checkGeneratedFile(source, target, platform)) checked++;
+      if (yield* checkGeneratedFile(source, target, platform, xml)) checked++;
+    if (xml.length)
+      yield* run(
+        [
+          "uv",
+          "run",
+          "--no-project",
+          "--script",
+          "home/deploy/check/validate_xml.py",
+          ...xml,
+        ],
+        { cwd: repository },
+      );
     console.log(`${platform}: checked ${checked} generated home files and hooks`);
   }),
 );

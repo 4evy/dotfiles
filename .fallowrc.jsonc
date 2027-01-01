@@ -15,9 +15,8 @@
     "home/files/.omp/agent/extensions/**/*.ts",
     "home/files/.local/lib/{helium,just,mitos,solaar}/*.ts"
   ],
-  // Shell entrypoints use these outside the TypeScript import graph
-  // tools/setup/workstation.sh imports platform-bun and tsrs.sh launches tsrs
-  "ignoreDependencies": ["@effect/platform-bun", "tsrs"],
+  // tsrs.sh launches tsrs outside the TypeScript import graph
+  "ignoreDependencies": ["tsrs"],
   "ignoreBinaries": ["just"],
   "ignorePatterns": [
     "!home/files/.local/**",

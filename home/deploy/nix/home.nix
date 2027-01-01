@@ -8,7 +8,15 @@ let
   passthru.updateScript = pkgs.dotfilesPackageUpdaters.localWorkspace;
   # Empty environment values use the same defaults as missing ones
   env = lib.attrsets.filterAttrs (_: value: value != "") environment;
-  platform = env.HJEM_PLATFORM or (if pkgs.stdenv.hostPlatform.isDarwin then "darwin" else "linux");
+  platform =
+    env.HJEM_PLATFORM or (
+      if pkgs.stdenv.hostPlatform.isDarwin then
+        "darwin"
+      else if builtins ? currentSystem && lib.trivial.pathExists /etc/NIXOS then
+        "nixos"
+      else
+        "linux"
+    );
   os = if platform == "nixos" then "linux" else platform;
   home = env.HOME or (if os == "darwin" then "/Users/evy" else "/var/home/evy");
   repository =
@@ -134,16 +142,23 @@ let
         }
         // shellHooks.${name}
       );
-    in
-    {
-      inherit name;
       command =
         if entry ? command then
           lib.lists.map substitute entry.command
         else
           [ (lib.meta.getExe application) ];
-      onchange = entry.onChange or false;
-      inputs = lib.lists.map substitute (entry.inputs or [ ]);
+      # Fingerprint the same checkout snapshot that produced the managed files
+      files = lib.attrsets.genAttrs (entry.inputs or [ ]) (
+        path: lib.filesystem.hashFile "sha256" (../../.. + "/${path}")
+      );
+    in
+    {
+      inherit name command;
+      fingerprint =
+        if entry.onChange or false then
+          builtins.hashString "sha256" (lib.strings.toJSON { inherit command files; })
+        else
+          null;
     }
   ) (lib.lists.filter enabled metadata.hooks);
   manifest = import ./manifest.nix {

@@ -42,11 +42,9 @@
   "dependencies": {
     "@dotfiles/core": "workspace:*",
     "@dotfiles/home": "workspace:*",
-    "@effect/platform-bun": "4.2.2",
     "@optique/core": "1.4.0",
     "drizzle-orm": "0.45.4",
     "effect": "4.2.2",
-    "fast-xml-validator": "1.4.4",
     "magic-string": "1.5.4",
     "toml-eslint-parser": "1.0.3",
     "yaml": "2.9.1"
