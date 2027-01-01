@@ -19,6 +19,9 @@ diagnostics.end-of-line.severity = "hint"
 border-style = "rounded"
 rainbow-brackets.enable = true
 
+[editor.workspace-trust]
+level = "insecure"
+
 # Keep messages in the bottom statusline rather than a separate command row
 [editor.command-line]
 show = "auto"
