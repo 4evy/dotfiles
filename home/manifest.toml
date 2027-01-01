@@ -3,13 +3,13 @@ version = 1
 # A path by itself is installed at the same path relative to HOME
 # Application tags select Fedora files and hooks via data/nix/applications.nix
 files = [
-  { source = "Library/Application Support/sh.cider.genten/themes/catppuccin-custom/catppuccin-custom.scss", target = "Library/Application Support/sh.cider.genten/themes/catppuccin-custom/catppuccin-custom-dark.scss", nixGenerated = true, systems = [
+  { source = "Library/Application Support/cider/themes/catppuccin-custom/catppuccin-custom.scss", target = "Library/Application Support/cider/themes/catppuccin-custom/catppuccin-custom-dark.scss", nixGenerated = true, systems = [
     "darwin",
   ], variant = "dark" },
-  { source = "Library/Application Support/sh.cider.genten/themes/catppuccin-custom/catppuccin-custom.scss", target = "Library/Application Support/sh.cider.genten/themes/catppuccin-custom/catppuccin-custom-light.scss", nixGenerated = true, systems = [
+  { source = "Library/Application Support/cider/themes/catppuccin-custom/catppuccin-custom.scss", target = "Library/Application Support/cider/themes/catppuccin-custom/catppuccin-custom-light.scss", nixGenerated = true, systems = [
     "darwin",
   ], variant = "light" },
-  { source = "Library/Application Support/sh.cider.genten/themes/catppuccin-custom/theme.yml", systems = [
+  { source = "Library/Application Support/cider/themes/catppuccin-custom/theme.yml", systems = [
     "darwin",
   ] },
   { source = "Library/LaunchAgents/com.carriez.RustDesk.plist", systems = [

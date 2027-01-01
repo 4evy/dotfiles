@@ -10,7 +10,7 @@
     "systems/modules/darwin/**/*.ts",
     "home/{deploy,theme}/**/*.ts",
     "home/applications/discord/equicord/exceptions.css",
-    "home/files/Library/Application Support/sh.cider.genten/themes/**/*.scss",
+    "home/files/Library/Application Support/cider/themes/**/*.scss",
     "home/files/.local/lib/typescript/compiler.mts",
     "home/files/.omp/agent/extensions/**/*.ts",
     "home/files/.local/lib/{helium,just,mitos,solaar}/*.ts"

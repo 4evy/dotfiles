@@ -209,7 +209,7 @@ body.body--@THEME_VARIANT@ {
   }
 
   /* Tooltips */
-  .q-tooltip {
+  .c-tooltip {
     background-color: var(--mantle);
     color: var(--text);
   }
@@ -1000,10 +1000,11 @@ body.body--@THEME_VARIANT@ {
   /* Modes */
 
   /* Miniplayer */
-  [sfc-name="MiniPlayerLayout"]
-    [sfc-name="MiniPlayerControls"]
-    .overlay-progress-bar {
-    --progressColor: var(--accent);
+  [sfc-name="MiniPlayerControls"] .cider-progress-bar {
+    &::after,
+    .progress-current {
+      background-color: var(--accent);
+    }
   }
 
   /* Coverflow Mode */

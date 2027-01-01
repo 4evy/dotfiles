@@ -13,7 +13,7 @@
       "!!**/*.md",
       "!!**/*.yaml",
       "!!**/*.yml",
-      "!!home/files/Library/Application Support/sh.cider.genten/themes/**/*.scss"
+      "!!home/files/Library/Application Support/cider/themes/**/*.scss"
     ]
   },
   "formatter": {
