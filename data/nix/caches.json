@@ -12,6 +12,10 @@
     "key": "flox-cache-public-1:7F4OyH7ZCnFhcze3fJdfyXYLQw/aV7GEed86nQ7IsOs="
   },
   {
+    "url": "https://github.com/4evy/nixcord/releases/download/nix-cache",
+    "key": "nixcord-1:2M3lfHjqW+WLhAko6Gf36XPixO4BkMf/4cyytAHnIgA="
+  },
+  {
     "url": "https://vicinae.cachix.org",
     "key": "vicinae.cachix.org-1:1kDrfienkGHPYbkpNj1mWTr7Fm1+zcenzgTizIcI3oc=",
     "platforms": ["nixos"]
