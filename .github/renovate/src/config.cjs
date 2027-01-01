@@ -4,6 +4,9 @@
 // branches local; retain those guards when upgrading Renovate
 // The no-PR result must retain Renovate's typed outcome, including blocked updates
 module.exports = {
+  // Identify the platform before the first authenticated GitHub request
+  endpoint: "https://api.github.com/",
+  internalHostAccess: "block",
   // Attribute commits to the Actions bot independently of the push token owner
   gitAuthor:
     "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>",
