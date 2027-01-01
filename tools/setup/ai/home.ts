@@ -57,6 +57,35 @@ const readConfiguration = Effect.fn("readAiConfiguration")(function* (
   );
 });
 
+// ChatGPT only creates these local marketplaces when its plugin sync runs
+const codexConfiguration = Effect.fn("codexConfiguration")(function* (
+  current: string,
+  source: string,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const config = (yield* fs.exists(current))
+    ? yield* readConfiguration(current, Bun.TOML.parse, true)
+    : {};
+  const { marketplaces } = merge(
+    config,
+    yield* readConfiguration(source, Bun.TOML.parse),
+  );
+  if (Predicate.isObject(marketplaces)) {
+    for (const name of ["ai-chatgpt-bundled", "dotfiles-chatgpt-bundled"]) {
+      const entry = marketplaces[name];
+      const root = join(dirname(current), ".tmp/compatibility-marketplaces", name);
+      if (
+        Predicate.isObject(entry) &&
+        entry.source_type === "local" &&
+        entry.source === root &&
+        !(yield* fs.exists(join(root, ".agents/plugins/marketplace.json")))
+      )
+        delete marketplaces[name];
+    }
+  }
+  return config;
+});
+
 // Only rewrite exports with a local policy; copy all other files byte for byte
 const renderConfiguration = Effect.fn("renderAiConfiguration")(function* (
   path: string,
@@ -73,10 +102,8 @@ const renderConfiguration = Effect.fn("renderAiConfiguration")(function* (
 
   switch (path) {
     case ".codex/config.toml": {
-      if (!(yield* fs.exists(current))) return;
-      const config = yield* readConfiguration(current, Bun.TOML.parse, true);
-      const managed = yield* readConfiguration(source, Bun.TOML.parse);
-      return yield* render(() => Bun.TOML.stringify(merge(config, managed)));
+      const config = yield* codexConfiguration(current, source);
+      return yield* render(() => Bun.TOML.stringify(config));
     }
     case ".omp/agent/config.yml":
     case ".omp/agent/keybindings.yml": {
