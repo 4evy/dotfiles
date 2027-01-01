@@ -1,0 +1,28 @@
+--- a/crates/nib-config/src/editor.rs
++++ b/crates/nib-config/src/editor.rs
+@@ -57,18 +57,21 @@
+ impl EditorSettings {
+   /// Reads and validates settings from `initializationOptions` or
+   /// `workspace/didChangeConfiguration`. They may be wrapped in an object
+-  /// under `nib`.
++  /// under `nib` or under `nil` when Zed's Nix extension launches nib.
+   ///
+-  /// Returns `Ok(None)` when the payload is absent (`null`, `{}`, or a `nib`
+-  /// wrapper holding `null` or `{}`).
++  /// Returns `Ok(None)` when the payload is absent (`null`, `{}`, or a
++  /// wrapper holding `null` or `{}`).
+   ///
+   /// # Errors
+   ///
+   /// Returns an error for unknown keys or values of the wrong type,
+   /// including inside inline configuration.
+   pub fn from_value(value: Value) -> Result<Option<Self>, serde_json::Error> {
+     let value = match value {
+-      Value::Object(mut map) => map.remove("nib").unwrap_or_else(|| Value::Object(map)),
++      Value::Object(mut map) => map
++        .remove("nib")
++        .or_else(|| map.remove("nil"))
++        .unwrap_or(Value::Object(map)),
+       value => value,
+     };
+     if value.is_null() || value.as_object().is_some_and(Map::is_empty) {

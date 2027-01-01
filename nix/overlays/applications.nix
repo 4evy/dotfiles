@@ -188,7 +188,11 @@ in
   );
   # The main channel still ships Kanata 1.12 and its older driver protocol
   kanata = withInputs [ "nixpkgs-unstable" ] unstable.kanata;
-  nib = withInputs [ "source-nib" ] (callPackage (inputs.source-nib + "/nix/package.nix") { });
+  nib = withInputs [ "source-nib" ] (
+    (callPackage (inputs.source-nib + "/nix/package.nix") { }).overrideAttrs (previous: {
+      patches = (previous.patches or [ ]) ++ [ ../../packages/nib/zed-nil-settings.patch ];
+    })
+  );
   tweezle = withInputs [ "tweezle" ] (callPackage (inputs.tweezle + "/nix/package.nix") { });
   yt-dlp-script = withInputs [ "eupkgs" ] yt-dlp-script;
 }
