@@ -36,22 +36,22 @@
   },
   "ai-cache": {
     "type": "fixed",
-    "url": "https://github.com/4evy/ai/releases/download/2026-12-30-a319/cache.json",
-    "sha256": "sha256-ISimbqmPfnFqCD5DtgBPYx4ya7E7wu6CDIDcdjm3y30=",
+    "url": "https://github.com/4evy/ai/releases/download/2026-12-31-bd79/cache.json",
+    "sha256": "sha256-mTW26ornSvZiBtpBaOG8Hfk9a4AANb1/OVhh5Ba+hFk=",
     "unpack": "file",
-    "tag": "2026-12-30-a319",
-    "version": "2026-12-30"
+    "tag": "2026-12-31-bd79",
+    "version": "2026-12-31"
   },
   "ai-source": {
     "type": "github",
     "owner": "4evy",
     "repo": "ai",
-    "rev": "a319c865a8b5d486bf78567828f76a814c4a32cc",
-    "narHash": "sha256-UxYVKRCh95EelZjXM9+tf2GeJRSggdRnvAwsZJ/lc9w=",
-    "lastModified": 1798632451,
+    "rev": "bd79847d5f726508f98bd9e8396e10dc47201d67",
+    "narHash": "sha256-Kd9lduOUXCITcGc61AfMFqGvJIrfV6QNKYTLyHk2rxw=",
+    "lastModified": 1798720477,
     "public": true,
-    "tag": "2026-12-30-a319",
-    "version": "2026-12-30"
+    "tag": "2026-12-31-bd79",
+    "version": "2026-12-31"
   },
   "bun2nix": {
     "type": "github",
@@ -66,9 +66,9 @@
     "type": "github",
     "owner": "catppuccin",
     "repo": "nix",
-    "rev": "866d2ed4c1f72c0ace53edfbfbc970971c635c70",
-    "narHash": "sha256-jUxMUQjLVcKN42dlJ9asKGbQRe0zuuQEWRxLEMNJtic=",
-    "lastModified": 1798302968,
+    "rev": "b9174b048a91eee53d52152fbaefefe5d848b9ed",
+    "narHash": "sha256-nOab6LX/H3hYwskVGQIEakJQzsm3ireaIyEuC2o6Uvw=",
+    "lastModified": 1798810726,
     "public": true
   },
   "darwin": {
@@ -126,9 +126,9 @@
     "type": "github",
     "owner": "4evy",
     "repo": "nixcord",
-    "rev": "0f94bfd45ef3106413278a1265c42159e806f367",
-    "narHash": "sha256-Eu+nTRTxQPQL10Ru7kn0M8ES/le4E5Ak1eL6xxMhNCw=",
-    "lastModified": 1798803000,
+    "rev": "22c656634fe67a63c2e8febcb25435e7e6886e11",
+    "narHash": "sha256-YcktLfgJVLcG1iKqYsuD5PZviP5UHWbTgg13E5iVyrw=",
+    "lastModified": 1798812600,
     "public": true
   },
   "nixpkgs": {
@@ -177,12 +177,12 @@
     "type": "github",
     "owner": "Aloxaf",
     "repo": "fzf-tab",
-    "rev": "68d000154e90836ca43212ad7138c02f859d78a1",
-    "narHash": "sha256-F6t2M256yY7yv9OpZqew8UXe4l/mTdabXefzUcuhxfk=",
-    "lastModified": 1798802693,
+    "rev": "81ebdc5cf4d6630c25b9f5e8710a558f82f61f93",
+    "narHash": "sha256-RIoyBUG3E0ynvz+OdjkPsKLLzKjEmQhX5tOGvQ/MJ14=",
+    "lastModified": 1798811272,
     "archive": {
-      "hash": "sha256-DMxIN8mV8jwSBZvPOyK+g/1TgnXCi6PuAv8dk7H6J2c=",
-      "outHash": "sha256-TkyRQ9b7i8qM+VxAz5pB81XTLENfxLiIqDpGbtghIXg="
+      "hash": "sha256-fiUEaVKnA/R1FgJ1w0qjSAB4QWwElrUlkxqhuX4Dvew=",
+      "outHash": "sha256-o2bmTL5EnPN+V285W6otMUWNvQNGB90B7SZySPKuRVY="
     },
     "public": true
   },
