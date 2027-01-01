@@ -1,4 +1,5 @@
 diff --git a/dist/modules/manager/bun/extract.js b/dist/modules/manager/bun/extract.js
+index 7c220df..113803f 100644
 --- a/dist/modules/manager/bun/extract.js
 +++ b/dist/modules/manager/bun/extract.js
 @@ -43,6 +43,13 @@ async function processPackageFile(packageFile, config) {
@@ -16,6 +17,7 @@ diff --git a/dist/modules/manager/bun/extract.js b/dist/modules/manager/bun/extr
  	const packageFiles = [];
  	const allLockFiles = matchedFiles.filter((file) => matchesFileName(file, "bun.lock") || matchesFileName(file, "bun.lockb"));
 diff --git a/dist/modules/manager/bun/index.js b/dist/modules/manager/bun/index.js
+index de7955a..76881ef 100644
 --- a/dist/modules/manager/bun/index.js
 +++ b/dist/modules/manager/bun/index.js
 @@ -5,6 +5,7 @@ import { getRangeStrategy } from "../npm/range.js";
