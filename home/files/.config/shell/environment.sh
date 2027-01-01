@@ -250,6 +250,8 @@ if [[ "$_dotfiles_os" == Darwin ]]; then
 fi
 
 export BASH_ENV="${BASH_ENV:-$HOME/.bashenv}"
+# Let Tack use the GitHub credential Hjem already supplies to Nix
+export TACK_NIX_CONF_TOKENS="${TACK_NIX_CONF_TOKENS-1}"
 export UV_PYTHON="${UV_PYTHON:-3.15}"
 export UV_PYTHON_PREFERENCE="${UV_PYTHON_PREFERENCE:-only-managed}"
 export RUMDL_CACHE_DIR="${RUMDL_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/rumdl}"
