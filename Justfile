@@ -10,8 +10,6 @@ set default-list
 mod bun 'just/bun/bun.just'
 # Run repository validation and formatting checks
 mod check 'just/check/check.just'
-# Inspect and maintain installer-managed Determinate Nix
-mod determinate 'just/determinate/determinate.just'
 # Format the checkout or rerun a recipe on changes
 mod dev 'just/dev/dev.just'
 # Preview home changes and reconcile individual applications
@@ -34,7 +32,7 @@ mod renovate 'just/renovate/renovate.just'
 mod sops 'just/sops/sops.just'
 # Generate, build, and stage Linux boot images
 mod spectrum 'just/spectrum/spectrum.just'
-# Check workflow prerequisites and maintain the host
+# Check workflow prerequisites and reclaim disk space on Linux
 mod system 'just/system/system.just'
 
 # Apply the host, packages, and home files (--plan to preview, --upgrade for Brew)
@@ -52,8 +50,6 @@ alias diff := dotfiles::diff
 alias f := dev::fmt
 alias l := check::lint
 alias nx := nix
-[linux]
-alias r := system::reboot
 [linux]
 alias validate := spectrum::validate
 alias w := dev::watch

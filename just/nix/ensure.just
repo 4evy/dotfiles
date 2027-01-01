@@ -1,4 +1,4 @@
-# Shared installer prerequisite for Nix and Determinate commands
+# Determinate installer sources and macOS signing identity
 determinate_nix_installer_url := "https://install.determinate.systems/nix"
 determinate_nix_pkg_url := "https://install.determinate.systems/determinate-pkg/stable/Universal"
 determinate_nix_team_id := "X3JQ4VPJZ6"
