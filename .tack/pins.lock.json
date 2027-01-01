@@ -126,9 +126,9 @@
     "type": "github",
     "owner": "4evy",
     "repo": "nixcord",
-    "rev": "045beb5ad2417e3d1b5a65b6f7500ff857ff4650",
-    "narHash": "sha256-plXASAqTFT3xEGICe5JjvRAxyu4qqiw9/+OfoH6KszU=",
-    "lastModified": 1798798200,
+    "rev": "0f94bfd45ef3106413278a1265c42159e806f367",
+    "narHash": "sha256-Eu+nTRTxQPQL10Ru7kn0M8ES/le4E5Ak1eL6xxMhNCw=",
+    "lastModified": 1798803000,
     "public": true
   },
   "nixpkgs": {
@@ -177,12 +177,12 @@
     "type": "github",
     "owner": "Aloxaf",
     "repo": "fzf-tab",
-    "rev": "62e540188b0e9ef2c98f4f9fa228fb0fb24a55d0",
-    "narHash": "sha256-ABTER5lGe9GJto2flWzBlkINogUrYYUqi6ik1WgOWtE=",
-    "lastModified": 1798725103,
+    "rev": "68d000154e90836ca43212ad7138c02f859d78a1",
+    "narHash": "sha256-F6t2M256yY7yv9OpZqew8UXe4l/mTdabXefzUcuhxfk=",
+    "lastModified": 1798802693,
     "archive": {
-      "hash": "sha256-n2ss5RUB5/gy0ppMppGP46WXkyo2J39x03ydDbmW1uA=",
-      "outHash": "sha256-tjQzhMhJYt2WgYIqah5R6tOlc1eu//sA5jQjdVtV9Mo="
+      "hash": "sha256-DMxIN8mV8jwSBZvPOyK+g/1TgnXCi6PuAv8dk7H6J2c=",
+      "outHash": "sha256-TkyRQ9b7i8qM+VxAz5pB81XTLENfxLiIqDpGbtghIXg="
     },
     "public": true
   },
