@@ -59,6 +59,7 @@
   "jq": { "home": "pkgs" },
   "just": { "home": "unstable", "nixos": "pkgs" },
   "just-lsp": { "nixos": "unstable" },
+  "kitty": { "home": "unstable", "nixos": "unstable" },
   "less": { "home": "pkgs", "nixos": "unstable" },
   "libtool": { "native": "unstable" },
   "lld": { "native": "unstable" },

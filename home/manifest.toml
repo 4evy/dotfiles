@@ -84,6 +84,9 @@ files = [
   { source = ".config/kanata/macos.kbd", target = ".config/kanata/kanata-macos.kbd", systems = [
     "linux",
   ] },
+  { source = ".config/kitty/copy-mode.toml", systems = ["linux"] },
+  { source = ".config/kitty/kitty.conf", systems = ["linux"] },
+  { source = ".config/kitty/workflow.py", systems = ["linux"] },
   { source = ".config/nix/nix.conf", nixGenerated = true },
   { source = ".config/opencode/themes/catppuccin-custom.json", nixGenerated = true },
   { source = ".config/raycast/config.json", private = true, systems = [

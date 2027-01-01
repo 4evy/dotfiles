@@ -1,0 +1,22 @@
+# Keep these actions separate from the editable Mitos scrollback overlay
+[keys.normal]
+y = ["yank_to_clipboard", ":quit!"]
+ret = ["yank_to_clipboard", ":quit!"]
+D = ["extend_to_line_end", "yank_to_clipboard", ":quit!"]
+V = ["extend_line_below", "select_mode"]
+C-v = "copy_selection_on_next_line"
+G = "goto_file_end"
+g = { g = "goto_file_start" }
+q = ":quit!"
+esc = ":quit!"
+
+[keys.select]
+y = ["yank_to_clipboard", ":quit!"]
+ret = ["yank_to_clipboard", ":quit!"]
+D = ["extend_to_line_end", "yank_to_clipboard", ":quit!"]
+V = "extend_line_below"
+C-v = "copy_selection_on_next_line"
+G = "extend_to_file_end"
+g = { g = "extend_to_file_start" }
+q = ":quit!"
+esc = ":quit!"

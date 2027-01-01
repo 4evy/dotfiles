@@ -16,6 +16,7 @@ let
   inherit (pkgs) lib rex;
   inherit (import ../../theme/palette { inherit inputs lib; }) palette;
   variants = { inherit (palette) light dark; };
+  ansiRoles = lib.trivial.importJSON ../../theme/palette/ansi.json;
   ompDependencies =
     (lib.trivial.importJSON "${inputs.ai-source}/apps/omp/runtime/upstream/package.json").dependencies;
   normalizeFile = import ./entry.nix { inherit lib; };
@@ -216,6 +217,22 @@ lib.lists.map file entries
       }
     ]
 )
+++ lib.lists.optionals (os == "linux") (
+  lib.attrsets.mapAttrsToList (variant: colors: {
+    target = ".config/kitty/${variant}-theme.auto.conf";
+    text = lib.strings.concatLines (
+      [
+        "background ${colors.terminalBackground}"
+        "foreground ${colors.terminalForeground}"
+        "cursor ${colors.terminalCursor}"
+        "cursor_text_color ${colors.selectionForeground}"
+        "selection_background ${colors.terminalSelection}"
+        "selection_foreground ${colors.selectionForeground}"
+      ]
+      ++ lib.lists.imap0 (index: role: "color${toString index} ${colors.${role}}") ansiRoles
+    );
+  }) variants
+)
 ++ lib.lists.optionals (os == "darwin") (
   brewFiles
   ++ [
@@ -224,7 +241,7 @@ lib.lists.map file entries
       text = lib.strings.toJSON (
         variants
         // {
-          ansi = lib.trivial.importJSON ../../theme/palette/ansi.json;
+          ansi = ansiRoles;
         }
       );
     }
