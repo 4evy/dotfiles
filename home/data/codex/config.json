@@ -3,9 +3,12 @@
   "tool_output_token_limit": 16384,
   "tui": {
     "terminal_resize_reflow_max_rows": 1000,
+    "terminal_title": ["activity", "task-progress", "project-name", "thread-title"],
     "status_line": [
       "model-with-reasoning",
+      "hostname",
       "project-name",
+      "profile",
       "permissions",
       "approval-mode",
       "context-remaining",
