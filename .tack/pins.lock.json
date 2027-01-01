@@ -21,6 +21,7 @@
     "source-jj": "github:4evy/jj/patches",
     "source-kanata": "github:jtroo/kanata",
     "source-karabiner-vhid-package": "https://raw.githubusercontent.com/pqrs-org/Karabiner-DriverKit-VirtualHIDDevice/{tag}/dist/Karabiner-DriverKit-VirtualHIDDevice-{version}.pkg",
+    "source-nib": "github:manic-systems/nib",
     "source-nix-gl-host": "github:numtide/nix-gl-host",
     "source-noto-color-emoji": "https://raw.githubusercontent.com/googlefonts/noto-emoji/{tag}/2D/fonts/NotoColorEmoji.ttf",
     "source-oh-my-bash": "github:ohmybash/oh-my-bash",
@@ -233,6 +234,16 @@
     "unpack": "file",
     "tag": "v10.0.0",
     "version": "10.0.0"
+  },
+  "source-nib": {
+    "type": "github",
+    "owner": "manic-systems",
+    "repo": "nib",
+    "rev": "5a4fa6de6bab5d47ffa35b1379f5bf6237b8470c",
+    "narHash": "sha256-LxMK4VI5X5ecCoctEW6IdfDiTfT/nlkILKm9k/a6RUQ=",
+    "lastModified": 1798725720,
+    "archive": null,
+    "public": true
   },
   "source-nix-gl-host": {
     "type": "github",

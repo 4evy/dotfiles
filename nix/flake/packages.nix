@@ -41,6 +41,7 @@
           mitos
           jj-patched
           kanata
+          nib
           rex
           super-engineering
           tack
@@ -112,7 +113,10 @@
         dotfiles-nix-tools = buildEnv {
           name = "dotfiles-nix-tools";
           passthru.updateScript = dotfilesPackageUpdaters.pins (
-            [ "nixpkgs" ]
+            [
+              "nixpkgs"
+              "source-nib"
+            ]
             ++ lib.lists.optionals isDarwin [
               "nixpkgs-unstable"
               "raycast"
@@ -122,10 +126,9 @@
             lib.attrsets.attrValues {
               inherit (pkgs)
                 deadnix
-                nil
+                nib
                 nix-output-monitor
                 nix-tree
-                nixd
                 nixfmt
                 statix
                 tack

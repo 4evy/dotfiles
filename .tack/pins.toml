@@ -103,6 +103,10 @@ follows = { nixpkgs = "nixpkgs", systems = "bun2nix/systems" }
 url = "github:4evy/jj/patches"
 type = "fetch"
 
+[inputs.source-nib]
+url = "github:manic-systems/nib"
+type = "fetch"
+
 [inputs.source-nix-gl-host]
 url = "github:numtide/nix-gl-host"
 follows = { nixpkgs = "nixpkgs" }

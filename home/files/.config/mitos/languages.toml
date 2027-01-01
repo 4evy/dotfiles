@@ -131,7 +131,11 @@ language-servers = ["taplo"]
 name = "nix"
 auto-format = true
 formatter = { command = "nixfmt" }
-language-servers = ["nil"]
+language-servers = ["nib"]
+
+[language-server.nib]
+command = "nib"
+args = ["lsp"]
 
 [language-server.rumdl]
 command = "bun"

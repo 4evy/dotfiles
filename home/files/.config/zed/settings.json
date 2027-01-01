@@ -130,7 +130,7 @@
   },
   "languages": {
     "Nix": {
-      "language_servers": ["nixd", "!nil"],
+      "language_servers": ["nil", "!nixd"],
       "format_on_save": "on",
       "formatter": {
         "external": {
@@ -296,6 +296,12 @@
     }
   },
   "lsp": {
+    "nil": {
+      "binary": {
+        "path": "nib",
+        "arguments": ["lsp"]
+      }
+    },
     "just-lsp": {
       "binary": {
         "path": "~/.local/bin/dotfiles-just-lsp",
