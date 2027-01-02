@@ -150,7 +150,12 @@
         };
       }
       // lib.attrsets.optionalAttrs isDarwin {
-        inherit (pkgs) dotfiles-permissions nh;
+        inherit (pkgs)
+          arctis-volume-keys
+          dotfiles-keyboard
+          dotfiles-permissions
+          nh
+          ;
       }
       // lib.attrsets.optionalAttrs isLinux {
         dotfiles-user-tools = buildEnv {

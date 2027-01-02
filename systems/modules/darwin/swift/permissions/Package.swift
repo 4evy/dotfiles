@@ -6,43 +6,33 @@ let argumentParser = Target.Dependency.product(
 let jsonPath = Target.Dependency.product(name: "JSONPath", package: "swift-jsonpath")
 
 let package = Package(
-  name: "DotfilesDarwin",
+  name: "DotfilesPermissions",
   platforms: [.macOS(.v15)],
   products: [
-    .executable(name: "arctis-volume-keys", targets: ["Arctis"]),
-    .executable(name: "dotfiles-keyboard", targets: ["Keyboard"]),
     .executable(name: "dotfiles-logitech", targets: ["Logitech"]),
     .executable(name: "dotfiles-notifications", targets: ["Notifications"]),
     .executable(name: "dotfiles-permissions", targets: ["Permissions"]),
     .executable(name: "dotfiles-tcc-worker", targets: ["TCCWorker"]),
   ],
   dependencies: [
+    .package(path: "../hid"),
     .package(url: "https://github.com/apple/swift-algorithms.git", from: "1.2.1"),
     .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2"),
     .package(url: "https://github.com/apple/swift-collections.git", from: "1.7.8"),
     .package(url: "https://github.com/apple/swift-system", from: "1.9.1"),
     .package(url: "https://github.com/dduan/TOMLDecoder.git", .upToNextMinor(from: "0.4.5")),
     .package(url: "https://github.com/mackoj/swift-jsonpath.git", from: "1.2.1"),
-    .package(url: "https://github.com/sbooth/CAAudioHardware.git", .upToNextMinor(from: "0.9.1")),
     .package(
       url: "https://github.com/stephencelis/SQLite.swift.git", from: "0.18.0",
       traits: ["SQLiteSwiftCSQLite"]
     ),
     .package(url: "https://github.com/swiftlang/swift-subprocess.git", from: "1.0.3"),
-    .package(url: "https://github.com/thaw-app/AXSwift6.git", .upToNextMinor(from: "0.5.3")),
   ],
   targets: [
-    .target(name: "HID"),
-    .target(name: "SessionTap"),
     .executableTarget(
-      name: "Arctis",
-      dependencies: ["HID", .product(name: "CAAudioHardware", package: "CAAudioHardware")]
+      name: "Logitech",
+      dependencies: [argumentParser, .product(name: "HID", package: "hid")]
     ),
-    .executableTarget(
-      name: "Keyboard",
-      dependencies: ["SessionTap", .product(name: "AXSwift6", package: "AXSwift6")]
-    ),
-    .executableTarget(name: "Logitech", dependencies: [argumentParser, "HID"]),
     .target(name: "NotificationProtocol"),
     .target(name: "PrivateFiles"),
     .target(name: "TCCProtocol"),

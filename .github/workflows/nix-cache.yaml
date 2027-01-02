@@ -9,11 +9,16 @@ on:
       - .github/actions/setup/nix/**
       - .github/scripts/nix-cache.py
       - .tack/**
+      - Brewfile
+      - data/homebrew/**
+      - data/macos/permissions.toml
       - data/nix/caches.json
       - flake.nix
       - nix/flake/**
       - nix/overlays/**
       - packages/nib/**
+      - systems/modules/darwin/package.nix
+      - systems/modules/darwin/swift/**
   workflow_dispatch: null
 
 concurrency:

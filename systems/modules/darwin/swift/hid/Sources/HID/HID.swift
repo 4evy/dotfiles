@@ -7,11 +7,11 @@ private extension IOHIDDevice {
   }
 }
 
-package struct HIDInterface {
+public struct HIDInterface {
   fileprivate let device: IOHIDDevice
-  package let usagePage: Int
+  public let usagePage: Int
 
-  package static func matching(vendor: UInt16, product: UInt16, name: String = "") -> [Self] {
+  public static func matching(vendor: UInt16, product: UInt16, name: String = "") -> [Self] {
     var criteria: [String: UInt16] = [:]
     if vendor != 0 { criteria[kIOHIDVendorIDKey] = vendor }
     if product != 0 { criteria[kIOHIDProductIDKey] = product }
@@ -52,7 +52,7 @@ private struct HIDError: Error, CustomStringConvertible {
   }
 }
 
-package final class HIDDevice {
+public final class HIDDevice {
   private let device: IOHIDDevice
   private let queue = DispatchQueue(label: "dev.4evy.hid-input")
   private let cancelled = DispatchSemaphore(value: 0)
@@ -64,7 +64,7 @@ package final class HIDDevice {
   }
   private let input = Input()
 
-  package init(_ interface: HIDInterface) throws {
+  public init(_ interface: HIDInterface) throws {
     device = interface.device
     let status = IOHIDDeviceOpen(device, 0)
     guard status == kIOReturnSuccess else { throw HIDError(status: status) }
@@ -96,7 +96,7 @@ package final class HIDDevice {
     buffer.deallocate()
   }
 
-  package func write(size: Int, _ fill: (inout MutableSpan<UInt8>) -> Void) throws {
+  public func write(size: Int, _ fill: (inout MutableSpan<UInt8>) -> Void) throws {
     let status = withUnsafeTemporaryAllocation(of: UInt8.self, capacity: size) { bytes in
       bytes.initialize(repeating: 0)
       var report = bytes.mutableSpan
@@ -107,7 +107,7 @@ package final class HIDDevice {
     guard status == kIOReturnSuccess else { throw HIDError(status: status) }
   }
 
-  package func request<T>(
+  public func request<T>(
     until deadline: @autoclosure () -> DispatchTime, send: () throws -> Void,
     matching match: @escaping (Span<UInt8>) throws -> T?
   ) throws -> T? {

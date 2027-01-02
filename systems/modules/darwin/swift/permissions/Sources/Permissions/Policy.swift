@@ -112,7 +112,7 @@ func defaultRepoDirectory() -> String {
   if FileManager.default.fileExists(atPath: packaged.path) { return packaged.path }
   // SwiftPM's build directory layout depends on the selected build system
   return URL(filePath: #filePath).deletingLastPathComponent()
-    .appending(path: "../../../../..").standardizedFileURL.path
+    .appending(path: "../../../../../../..").standardizedFileURL.path
 }
 
 func loadPolicy() throws -> PermissionsPolicy {

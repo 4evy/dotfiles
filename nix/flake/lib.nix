@@ -43,6 +43,9 @@ in
             // lib.attrsets.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
               inherit (self'.packages) nix-gl-host;
             }
+            // lib.attrsets.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
+              inherit (self'.packages) arctis-volume-keys dotfiles-keyboard dotfiles-permissions;
+            }
           )
         );
         checkNames = lib.attrsets.mapAttrs (_: lib.attrsets.attrNames) inputs.self.checks;

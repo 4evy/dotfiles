@@ -1,0 +1,15 @@
+{
+  "originHash" : "00f9fc6c23f7a57e872a50bd0c4b19fc4ad62ca478ac430ffe92600f36119e0f",
+  "pins" : [
+    {
+      "identity" : "axswift6",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/thaw-app/AXSwift6.git",
+      "state" : {
+        "revision" : "16634f12b42967c582d8df569c1185946eaa8539",
+        "version" : "0.5.3"
+      }
+    }
+  ],
+  "version" : 3
+}

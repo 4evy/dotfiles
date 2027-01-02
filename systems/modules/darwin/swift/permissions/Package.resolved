@@ -1,33 +1,6 @@
 {
-  "originHash" : "22b648d0afb41f3479d53bcbdce60b390c5bea603b4fef9c5b8dd3debc1cfbfd",
+  "originHash" : "4b13042f511ebcae628c8108fb7202a9aab1d1898b4822a186db0a9a1434f76e",
   "pins" : [
-    {
-      "identity" : "axswift6",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/thaw-app/AXSwift6.git",
-      "state" : {
-        "revision" : "16634f12b42967c582d8df569c1185946eaa8539",
-        "version" : "0.5.3"
-      }
-    },
-    {
-      "identity" : "caaudiohardware",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/sbooth/CAAudioHardware.git",
-      "state" : {
-        "revision" : "6528c4c2077f07280f9642ff49c7c8d983b3a143",
-        "version" : "0.9.1"
-      }
-    },
-    {
-      "identity" : "coreaudioextensions",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/sbooth/CoreAudioExtensions",
-      "state" : {
-        "revision" : "632e715abbb22baa2cb5b939f1fd432045aa1c6a",
-        "version" : "0.4.0"
-      }
-    },
     {
       "identity" : "csqlite",
       "kind" : "remoteSourceControl",

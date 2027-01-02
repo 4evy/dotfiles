@@ -13,6 +13,7 @@ let
   inherit (hyper-window-tiling) gnome kde;
   aiPackages = inputs.ai.packages.${system};
   setupPackages = callPackage ../../tools/setup/package.nix { };
+  darwinTools = callPackage ../../systems/modules/darwin/package.nix { };
 in
 {
   dotfilesPackageUpdaters = callPackage ../lib/update { };
@@ -40,7 +41,7 @@ in
       text = builtins.readFile ../../systems/modules/darwin/codesign.sh;
     }
   );
-  dotfiles-permissions = callPackage ../../systems/modules/darwin/package.nix { };
+  inherit (darwinTools) arctis-volume-keys dotfiles-keyboard dotfiles-permissions;
   inherit (setupPackages) dotfiles-applications dotfiles-homebrew;
   hyper-window-tiling = callPackage ../../tools/tiling/package.nix { };
   rex = callPackage ../../packages/rex/package.nix { };

@@ -1,0 +1,24 @@
+{
+  "originHash" : "8e7f1b88fba5abd009bfa622ab6a4f9a7185320cdddb5e23a099fe1b03194734",
+  "pins" : [
+    {
+      "identity" : "caaudiohardware",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/sbooth/CAAudioHardware.git",
+      "state" : {
+        "revision" : "6528c4c2077f07280f9642ff49c7c8d983b3a143",
+        "version" : "0.9.1"
+      }
+    },
+    {
+      "identity" : "coreaudioextensions",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/sbooth/CoreAudioExtensions",
+      "state" : {
+        "revision" : "632e715abbb22baa2cb5b939f1fd432045aa1c6a",
+        "version" : "0.4.0"
+      }
+    }
+  ],
+  "version" : 3
+}

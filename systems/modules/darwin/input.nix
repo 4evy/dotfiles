@@ -5,7 +5,7 @@
   ...
 }:
 let
-  inherit (pkgs) dotfiles-permissions;
+  inherit (pkgs) arctis-volume-keys dotfiles-keyboard;
   directory = "/Library/Application Support/dev.4evy.input";
   driver = pkgs.callPackage ./arctis-driver.nix { source = inputs.source-proxy-audio-device; };
 in
@@ -16,7 +16,7 @@ in
     # resolve that alias instead of the granted path on a later check
     /usr/bin/install -d -o root -g wheel -m 755 ${lib.strings.escapeShellArg directory}
     /usr/bin/install -C -o root -g wheel -m 755 \
-      ${lib.meta.getExe' dotfiles-permissions "dotfiles-keyboard"} ${lib.strings.escapeShellArg directory}
+      ${lib.meta.getExe dotfiles-keyboard} ${lib.strings.escapeShellArg directory}
 
     (
       stage=$(/usr/bin/mktemp -d)
@@ -36,7 +36,7 @@ in
   launchd.agents = {
     dotfiles-keyboard = {
       enable = true;
-      restart.triggers = [ dotfiles-permissions ];
+      restart.triggers = [ dotfiles-keyboard ];
       config = {
         Label = "dev.4evy.dotfiles-keyboard";
         ProgramArguments = [ "${directory}/dotfiles-keyboard" ];
@@ -48,7 +48,7 @@ in
       enable = true;
       config = {
         Label = "dev.4evy.arctis-volume-keys";
-        ProgramArguments = [ (lib.meta.getExe' dotfiles-permissions "arctis-volume-keys") ];
+        ProgramArguments = [ (lib.meta.getExe arctis-volume-keys) ];
         KeepAlive = true;
         ProcessType = "Interactive";
       };
