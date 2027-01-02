@@ -8,20 +8,30 @@
 """Normalize text whitespace, including formats without a syntax formatter"""
 
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 
-for argument in sys.argv[1:]:
-    path = Path(argument)
+
+def normalize(path: Path) -> None:
     original = path.read_bytes()
     if not original or b"\0" in original:
-        continue
+        return
     try:
         text = original.decode("utf-8")
     except UnicodeDecodeError:
-        continue
-    lines = text.replace("\r\n", "\n").split("\n")
+        return
+    text = text.replace("\r\n", "\n")
     if path.suffix != ".md":
-        lines = [line.rstrip(" \t") for line in lines]
-    formatted = ("\n".join(lines).rstrip("\n") + "\n").encode()
+        text = "\n".join(line.rstrip(" \t") for line in text.split("\n"))
+    formatted = (text.rstrip("\n") + "\n").encode()
     if formatted != original:
         path.write_bytes(formatted)
+
+
+def main(paths: Iterable[Path]) -> None:
+    for path in paths:
+        normalize(path)
+
+
+if __name__ == "__main__":
+    main(map(Path, sys.argv[1:]))

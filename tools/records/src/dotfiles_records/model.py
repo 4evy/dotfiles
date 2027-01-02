@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 import msgspec
 
 from . import RecordsError, require
+from .codec import JsonObject, JsonValue
 
 COLLECTION = "t0"
 System = Literal["darwin", "linux"]
@@ -29,16 +30,17 @@ class Record(msgspec.Struct, forbid_unknown_fields=True, omit_defaults=True):
     def permissions(self) -> int:
         return 0o700 if self.executable else 0o600
 
-    def metadata(self) -> dict:
-        data = msgspec.to_builtins(self)
+    def metadata(self) -> JsonObject:
+        data: JsonObject = msgspec.to_builtins(self)
         del data["body"]
         return data
 
 
-def validate(items) -> list[Record]:
-    require(isinstance(items, list), f"{COLLECTION} manifest must be an array")
-    records = []
-    targets = set()
+def validate(items: JsonValue) -> list[Record]:
+    if not isinstance(items, list):
+        raise RecordsError(f"{COLLECTION} manifest must be an array")
+    records: list[Record] = []
+    targets: set[str] = set()
     for i, item in enumerate(items):
         label = f"{COLLECTION} record {i:03}"
         try:

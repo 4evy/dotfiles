@@ -13,23 +13,22 @@ import shutil
 import signal
 import subprocess
 import sys
+from collections.abc import Callable, Iterator
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
+from types import FrameType
+from typing import Never
 
 
 # jj gives us relative, disposable snapshot directories, never a checkout
-def safe(path):
-    return isinstance(path, str) and not {"", ".", ".."}.intersection(path.split("/"))
-
-
-def regular(path):
-    return not path.is_symlink() and path.is_file()
+def safe(path: str) -> bool:
+    return not {"", ".", ".."}.intersection(path.split("/"))
 
 
 @contextmanager
-def unpack(vault, repository):
+def unpack(vault: Path, repository: Path) -> Iterator[None]:
     encrypted = vault.with_name(".records.yaml.encrypted")
-    if os.path.lexists(encrypted):
+    if encrypted.exists(follow_symlinks=False):
         raise ValueError(f"Temporary encrypted vault already exists: {encrypted}")
     vault.rename(encrypted)
     try:
@@ -53,12 +52,20 @@ def unpack(vault, repository):
         encrypted.unlink()
         for metadata in vault.glob("*/*/metadata.json"):
             body = metadata.with_name("body")
-            if not regular(metadata) or not regular(body):
+            if not metadata.is_file(follow_symlinks=False) or not body.is_file(
+                follow_symlinks=False
+            ):
                 continue
-            paths = json.loads(metadata.read_bytes())["paths"]
-            if not isinstance(paths, list) or not paths or not safe(paths[0]):
+            record: object = json.loads(metadata.read_bytes())
+            paths: object = record.get("paths") if isinstance(record, dict) else None
+            if (
+                not isinstance(paths, list)
+                or not paths
+                or not isinstance(first := paths[0], str)
+                or not safe(first)
+            ):
                 raise ValueError(f"Invalid record target in {metadata}")
-            target = metadata.parent / "target" / paths[0]
+            target = metadata.parent / "target" / first
             target.parent.mkdir(parents=True, exist_ok=True)
             body.rename(target)
         yield
@@ -67,7 +74,7 @@ def unpack(vault, repository):
             shutil.rmtree(vault)
 
 
-def patch(left, right, color):
+def patch(left: str, right: str, color: bool) -> bytes:
     result = subprocess.run(
         [
             "git",
@@ -107,10 +114,10 @@ def patch(left, right, color):
     )
 
 
-def diffstat(data, width, color):
+def diffstat(data: bytes, width: str, color: bool) -> bytes:
     status = b"M"
 
-    def annotate(match):
+    def annotate(match: re.Match[bytes]) -> bytes:
         nonlocal status
         line = match[0]
         if line.startswith(b"diff --git "):
@@ -149,7 +156,7 @@ def diffstat(data, width, color):
     )
     styles = {b"A": b"\x1b[32m", b"D": b"\x1b[31m", b"M": b"\x1b[36m"}
 
-    def highlight(match):
+    def highlight(match: re.Match[bytes]) -> bytes:
         name = match[1]
         if not color:
             return name
@@ -158,11 +165,11 @@ def diffstat(data, width, color):
     return re.sub(rb"^ ([AMD] .*?)(?= \|)", highlight, result, flags=re.MULTILINE)
 
 
-def interrupted(signum, _frame):
+def interrupted(signum: int, _frame: FrameType | None) -> Never:
     raise SystemExit(128 + signum)
 
 
-def render(args, usage_error):
+def render(args: list[str], usage_error: Callable[[str], Never]) -> None:
     if len(args) != 5 or args[0] not in ("patch", "stat"):
         usage_error("Expected patch|stat LEFT RIGHT DOTFILES_REPOSITORY WIDTH")
     mode, left, right, repo, width = args
@@ -174,7 +181,7 @@ def render(args, usage_error):
     ):
         usage_error("Snapshot paths must be safe relative directories")
     repository = Path(repo).absolute()
-    if not repo or not regular(repository / "Justfile"):
+    if not repo or not (repository / "Justfile").is_file(follow_symlinks=False):
         usage_error("Dotfiles repository must contain a Justfile")
     if not re.fullmatch(r"[0-9]+", width) or not 1 <= int(width) < 2**53:
         usage_error(f"Invalid output width: {width}")
@@ -186,10 +193,10 @@ def render(args, usage_error):
     vaults = [
         vault
         for vault in (Path(path) / "secrets/records.yaml" for path in (left, right))
-        if not vault.parent.is_symlink() and regular(vault)
+        if not vault.parent.is_symlink() and vault.is_file(follow_symlinks=False)
     ]
     with ExitStack() as stack:
-        if len(vaults) != 2 or not filecmp.cmp(*vaults, shallow=False):
+        if len(vaults) != 2 or not filecmp.cmp(vaults[0], vaults[1], shallow=False):
             for vault in vaults:
                 stack.enter_context(unpack(vault, repository))
         data = patch(left, right, color and mode == "patch")

@@ -9,13 +9,13 @@ from .vault import Vault
 
 
 @click.group(context_settings={"help_option_names": ["-h", "--help"]})
-def cli():
+def cli() -> None:
     """Manage encrypted dotfile records."""
 
 
 @cli.command()
 @click.argument("path", required=False)
-def unpack(path):
+def unpack(path: str | None) -> None:
     """Materialize records or decrypt a protected workspace."""
     if path is None:
         source.unpack(Vault())
@@ -25,7 +25,7 @@ def unpack(path):
 
 @cli.command()
 @click.argument("path", required=False)
-def pack(path):
+def pack(path: str | None) -> None:
     """Re-encrypt materialized records or a protected workspace."""
     if path is None:
         source.pack(Vault())
@@ -35,7 +35,7 @@ def pack(path):
 
 @cli.command()
 @click.argument("path", required=False)
-def check(path):
+def check(path: str | None) -> None:
     """Validate the vault, records, or a protected workspace."""
     vault = Vault()
     items = workspace.read_workspace(vault, path) if path else source.check(vault)
@@ -44,7 +44,7 @@ def check(path):
 
 @cli.command()
 @click.argument("path", required=False)
-def edit(path):
+def edit(path: str | None) -> None:
     """Materialize and edit the source tree or one record."""
     source.edit_source(Vault(), path)
 
@@ -52,25 +52,25 @@ def edit(path):
 @cli.command()
 @click.argument("collection", default="")
 @click.argument("index", default="")
-def workspace_edit(collection, index):
+def workspace_edit(collection: str, index: str) -> None:
     """Edit a protected workspace, collection or record."""
     workspace.edit_workspace(Vault(), collection, index)
 
 
 @cli.command()
-def layout():
+def layout() -> None:
     """Show target-to-source mappings and attributes."""
     source.layout(Vault())
 
 
 @cli.command()
 @click.option("--directory", metavar="PATH")
-def deploy(directory):
+def deploy(directory: str | None) -> None:
     """Decrypt records into protected runtime files for Hjem."""
     deploy_records(Vault(), directory)
 
 
-def main():
+def main() -> None:
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     signal.signal(signal.SIGHUP, signal.default_int_handler)
     args = sys.argv[1:]

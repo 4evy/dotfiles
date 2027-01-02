@@ -2,14 +2,15 @@
 
 import os
 import stat
+from collections.abc import Iterator
 from contextlib import ExitStack
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import msgspec
 
 from . import RecordsError, require
-from .codec import encode, read_object
+from .codec import JsonObject, encode, read_object
 from .files import (
     absolute,
     directories,
@@ -24,8 +25,7 @@ from .ignore import IgnoreBlock, exclude, git_excludes, search_overlay, utf16
 from .model import COLLECTION, Record, Variant
 from .vault import Vault
 
-MARKER = {"version": 2}
-FLAGS = ("private", "executable", "render")
+MARKER: JsonObject = {"version": 2}
 
 
 @dataclass
@@ -35,16 +35,17 @@ class Source:
     record: Record
     index: int
     variant: int | None = None
-    observed: str | None = None
+    # Captured by merge_edits before any copies can be synchronized
+    observed: str = field(init=False, repr=False, compare=False)
 
     @property
     def entry(self) -> Record | Variant:
         return self.record if self.variant is None else self.record.variants[self.variant]
 
-    def matches(self, body):
+    def matches(self, body: str) -> bool:
         return stat.S_ISREG(mode(self.path)) and self.path.read_bytes() == body.encode()
 
-    def verify(self, vault, body):
+    def verify(self, vault: Vault, body: str) -> None:
         directories(self.path.parent, "plaintext")
         if not self.matches(body):
             raise RecordsError(
@@ -52,7 +53,7 @@ class Source:
             )
 
 
-def sources(vault: Vault, items: list[Record]):
+def sources(vault: Vault, items: list[Record]) -> Iterator[Source]:
     for i, item in enumerate(items):
         for target in item.paths:
             yield Source(vault.source / target, target, item, i)
@@ -64,7 +65,7 @@ def sources(vault: Vault, items: list[Record]):
 
 def source_plan(vault: Vault, items: list[Record]) -> list[Source]:
     files = list(sources(vault, items))
-    seen = set()
+    seen: set[Path] = set()
     for source in files:
         if source.path in seen:
             raise RecordsError(f"{COLLECTION} record {source.index:03} has a duplicate source path")
@@ -78,18 +79,24 @@ def source_plan(vault: Vault, items: list[Record]) -> list[Source]:
     return files
 
 
-def layout(vault: Vault):
-    rows = []
+def layout(vault: Vault) -> None:
+    rows: list[tuple[str, str, str, str, str]] = []
     for source in sources(vault, vault.decrypt()):
         name = f"{COLLECTION}/{source.index:03}"
-        item = source.entry
-        if isinstance(item, Record):
+        if source.variant is None:
+            item = source.record
             systems = ",".join(item.systems) or "all"
-            flags = ",".join(key for key in FLAGS if getattr(item, key)) or "-"
+            attributes = (
+                ("private", item.private),
+                ("executable", item.executable),
+                ("render", item.render),
+            )
+            flags = ",".join(key for key, enabled in attributes if enabled) or "-"
         else:
+            variant = source.record.variants[source.variant]
             name += f".{source.variant:03}"
-            systems = item.system
-            flags = "variant,host-specific" if item.hostname is not msgspec.UNSET else "variant"
+            systems = variant.system
+            flags = "variant,host-specific" if variant.hostname is not msgspec.UNSET else "variant"
         rows.append((name, systems, flags, source.target, vault.relative(source.path)))
     if not rows:
         return
@@ -100,7 +107,7 @@ def layout(vault: Vault):
         print(row[-1])
 
 
-def require_marker(vault: Vault):
+def require_marker(vault: Vault) -> None:
     directories(vault.marker.parent, "plaintext")
     require(
         stat.S_ISREG(mode(vault.marker)),
@@ -111,7 +118,7 @@ def require_marker(vault: Vault):
 
 def unpack(vault: Vault) -> list[Source]:
     files = source_plan(vault, vault.decrypt())
-    conflicts = []
+    conflicts: list[str] = []
     for source in files:
         directories(source.path.parent, "plaintext")
         if mode(source.path) and not source.matches(source.entry.body):
@@ -152,7 +159,7 @@ def unpack(vault: Vault) -> list[Source]:
 
 def merge_edits(vault: Vault, files: list[Source]) -> bool:
     # Each base or variant owns all its copies. Only agreeing edits can merge
-    edits = {}
+    edits: dict[tuple[int, int | None], tuple[Record | Variant, str]] = {}
     for source in files:
         directories(source.path.parent, "plaintext")
         label = vault.relative(source.path)
@@ -172,7 +179,7 @@ def merge_edits(vault: Vault, files: list[Source]) -> bool:
     return bool(edits)
 
 
-def sync_copies(vault: Vault, files: list[Source]):
+def sync_copies(vault: Vault, files: list[Source]) -> None:
     # Never let a stale sibling look like a new edit after a failed pack
     for source in files:
         source.verify(vault, source.observed)
@@ -182,7 +189,7 @@ def sync_copies(vault: Vault, files: list[Source]):
             replace(source.path, source.entry.body, source.record.permissions)
 
 
-def pack(vault: Vault):
+def pack(vault: Vault) -> None:
     require_marker(vault)
     items = vault.decrypt()
     files = source_plan(vault, items)
@@ -211,7 +218,7 @@ def pack(vault: Vault):
     print(f"concealed {len(files)} plaintext files in the encrypted vault")
 
 
-def edit_source(vault: Vault, target: str | None):
+def edit_source(vault: Vault, target: str | None) -> None:
     files = unpack(vault)
     path = vault.source
     if target:

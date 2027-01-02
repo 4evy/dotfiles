@@ -2,15 +2,23 @@
 
 import re
 import stat
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from pathlib import Path
+from subprocess import CompletedProcess
+from typing import TYPE_CHECKING, Literal
 
 from . import require
 from .files import absolute, directories, mode, read_text, replace
 from .vault import Vault, run
 
+if TYPE_CHECKING:
+    from .source import Source
 
-def git(vault: Vault, *args, data=None, allowed=(0,)):
+
+def git(
+    vault: Vault, *args: str, data: bytes | None = None, allowed: Collection[int] = (0,)
+) -> CompletedProcess[bytes]:
     return run("git", ["git", "-C", vault.repo, *args], data=data, allowed=allowed)
 
 
@@ -19,7 +27,7 @@ def exclude(vault: Vault) -> Path:
     return absolute(vault.repo / path)
 
 
-def utf16(value):
+def utf16(value: str) -> bytes:
     # Preserve the vault CLI's UTF-16 sort order and column widths
     return value.encode("utf-16-be")
 
@@ -27,37 +35,37 @@ def utf16(value):
 @dataclass
 class IgnoreBlock:
     path: Path
-    kind: str
+    kind: Literal["decrypted", "encrypted"]
     entries: list[str]
 
-    def __post_init__(self):
-        self.begin = f"# BEGIN dotfiles {self.kind} records"
-        self.end = f"# END dotfiles {self.kind} records"
-        self.bits = mode(self.path)
-        self.content = read_text(self.path, "ignore file") if self.bits else ""
-        self.retained = re.sub(
-            f"^{self.begin}\n.*?^{self.end}\n?",
+    def __post_init__(self) -> None:
+        begin = f"# BEGIN dotfiles {self.kind} records"
+        end = f"# END dotfiles {self.kind} records"
+        self.bits: int = mode(self.path)
+        self.content: str = read_text(self.path, "ignore file") if self.bits else ""
+        self.retained: str = re.sub(
+            f"^{begin}\n.*?^{end}\n?",
             "",
             self.content,
             count=1,
             flags=re.MULTILINE | re.DOTALL,
         ).rstrip()
-        lines = [self.retained, self.begin, *sorted(self.entries, key=utf16), self.end]
-        self.updated = "\n".join(filter(None, lines))
+        lines = [self.retained, begin, *sorted(self.entries, key=utf16), end]
+        self.updated: str = "\n".join(filter(None, lines))
         if self.kind == "decrypted":
             self.updated += "\n"
 
-    def check(self, label):
+    def check(self, label: str) -> None:
         require(self.updated == self.content, f"{label} is stale, run `just records unpack`")
 
-    def clear(self):
+    def clear(self) -> None:
         if not self.retained and self.kind == "decrypted":
             self.path.unlink()
         else:
             replace(self.path, self.retained + "\n" if self.retained else "", self.bits)
 
 
-def search_overlay(vault: Vault, files, *, unpack=False):
+def search_overlay(vault: Vault, files: Iterable[Source], *, unpack: bool = False) -> IgnoreBlock:
     path = vault.ignore
     label = vault.relative(path)
     directories(path.parent, "plaintext")
@@ -82,7 +90,7 @@ def search_overlay(vault: Vault, files, *, unpack=False):
     return block
 
 
-def git_excludes(vault: Vault, files, *, unpack=False):
+def git_excludes(vault: Vault, files: Iterable[Source], *, unpack: bool = False) -> None:
     path = exclude(vault)
     if unpack:
         require(

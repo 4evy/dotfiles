@@ -5,7 +5,7 @@ import stat
 import subprocess
 import sys
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Collection, Mapping, Sequence
 from pathlib import Path
 
 from . import RecordsError, require
@@ -17,7 +17,14 @@ VAULT = "secrets/records.yaml"
 ITEMS = '["items"]'
 
 
-def run(name, command, *, data=None, env=None, allowed=(0,)):
+def run(
+    name: str,
+    command: Sequence[str | Path],
+    *,
+    data: bytes | None = None,
+    env: Mapping[str, str] | None = None,
+    allowed: Collection[int] = (0,),
+) -> subprocess.CompletedProcess[bytes]:
     # Keep the controlling terminal for key helpers, never echo private errors
     try:
         result = subprocess.run(
@@ -44,7 +51,7 @@ def default_repository() -> Path:
 
 
 class Vault:
-    def __init__(self):
+    def __init__(self) -> None:
         configured = os.getenv("RECORDS_REPOSITORY")
         try:
             root = default_repository() if configured is None else Path(configured)
@@ -59,7 +66,7 @@ class Vault:
     def relative(self, path: Path) -> str:
         return os.path.relpath(path, self.repo)
 
-    def sops(self, *args, data=None) -> str:
+    def sops(self, *args: str | Path, data: bytes | None = None) -> str:
         env = os.environ.copy()
         config = self.repo / ".sops.yaml"
         helper = self.repo / "home/files/.local/lib/sops/sops.sh"
@@ -83,15 +90,16 @@ class Vault:
             path or self.file,
         )
         manifest = parse_json(output, "encrypted manifest")
-        require(
-            isinstance(manifest, dict) and manifest.keys() == {COLLECTION},
-            f"manifest must contain exactly {COLLECTION}",
-        )
+        if not isinstance(manifest, dict) or manifest.keys() != {COLLECTION}:
+            raise RecordsError(f"manifest must contain exactly {COLLECTION}")
         payload = manifest[COLLECTION]
-        require(isinstance(payload, str), f"encrypted {COLLECTION} manifest must be a string")
+        if not isinstance(payload, str):
+            raise RecordsError(f"encrypted {COLLECTION} manifest must be a string")
         return validate(parse_json(payload, "encrypted manifest"))
 
-    def pack(self, items: list[Record], *, before_publish: Callable[[], None] | None = None):
+    def pack(
+        self, items: list[Record], *, before_publish: Callable[[], None] | None = None
+    ) -> None:
         encoded = encode({COLLECTION: encode(items)}).encode()
         bits = mode(self.file)
         require(stat.S_ISREG(bits), "encrypted vault must be a regular file")

@@ -11,10 +11,12 @@ let
 
   jaq = lib.meta.getExe pkgs.jaq;
   pythonSource = import ../../../nix/lib/python-source.nix { inherit lib; };
+  # The pinned MCP dependency tree includes Jedi, which Nixpkgs disables on 3.15
   affinity = pkgs.writers.writePython3Bin "affinity-mcp" {
     libraries = [
-      pkgs.python3Packages.mcp
+      pkgs.python3Packages.anyio
       pkgs.python3Packages.jsonschema
+      pkgs.python3Packages.mcp
     ];
     # Keep the source's 88-column formatting while checking other diagnostics
     flakeIgnore = [ "E501" ];

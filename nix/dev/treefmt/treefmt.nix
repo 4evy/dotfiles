@@ -7,8 +7,11 @@
     { config, pkgs, ... }:
     let
       pythonSource = import ../../lib/python-source.nix { inherit lib; };
+      pythonWriter =
+        pkgs.writers.makePythonWriter pkgs.python315 pkgs.python315Packages
+          pkgs.buildPackages.python315Packages;
       templateFormatter = import ./template.nix {
-        inherit lib pkgs;
+        inherit lib pkgs pythonWriter;
       };
 
     in
@@ -69,7 +72,7 @@
           formatter = {
             whitespace = {
               command = lib.meta.getExe (
-                pkgs.writers.writePython3Bin "whitespace-format" { } (pythonSource ./whitespace.py)
+                pythonWriter "/bin/whitespace-format" { } (pythonSource ./whitespace.py)
               );
               includes = [ "*" ];
               # Run after syntax formatters and preserve Markdown hard breaks

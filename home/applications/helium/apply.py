@@ -5,6 +5,7 @@
 # ///
 
 import argparse
+import filecmp
 import http.client
 import os
 import subprocess
@@ -13,11 +14,20 @@ import tempfile
 import tomllib
 import urllib.request
 from pathlib import Path
+from string import Template
+from typing import Literal, TypedDict
 
 import msgspec
 
 AVATAR_SIZE_PX = 256
 AVATAR_GEOMETRY = f"{AVATAR_SIZE_PX}x{AVATAR_SIZE_PX}"
+
+type Platform = Literal["macos", "linux"]
+
+
+class PrivatePayload(TypedDict, total=False):
+    cookie_allowlist: list[str]
+    extension_values: dict[str, str]
 
 
 # Validate only the settings this reconciler reads
@@ -69,11 +79,11 @@ def update_avatar(profile: Path) -> None:
             check=True,
         )
         target = profile / "Custom Avatar Picture.png"
-        if not target.exists() or target.read_bytes() != png.read_bytes():
+        if not target.exists() or not filecmp.cmp(target, png, shallow=False):
             png.replace(target)
 
 
-def private_payload(root: Path, platform: str) -> bytes:
+def private_payload(root: Path, platform: Platform) -> bytes:
     env = None
     if platform == "macos":
         env = dict(
@@ -92,7 +102,7 @@ def private_payload(root: Path, platform: str) -> bytes:
         # Decoder errors can contain private values or field names
         raise RuntimeError("Invalid Helium private configuration") from None
 
-    payload: dict[str, object] = {}
+    payload: PrivatePayload = {}
     if private.allowlist:
         payload["cookie_allowlist"] = private.allowlist
     if os.environ.get("OP_ACCOUNT"):
@@ -110,14 +120,14 @@ def private_payload(root: Path, platform: str) -> bytes:
     return msgspec.json.encode(payload)
 
 
-def profile_template(config: Path, platform: str) -> str | None:
+def profile_template(config: Path, platform: Platform) -> str | None:
     with config.open("rb") as file:
         settings = msgspec.convert(tomllib.load(file), type=WrapperConfig)
     entry = settings.browser.paths.get(platform)
     return entry.profile_dir if entry is not None else None
 
 
-def profile_available(platform: str) -> bool:
+def profile_available(platform: Platform) -> bool:
     process = (
         [
             "-f",
@@ -143,7 +153,7 @@ def profile_available(platform: str) -> bool:
 def apply() -> None:
     app_dir = Path(__file__).resolve().parent
     config = app_dir / "config.toml"
-    platform = "macos" if sys.platform == "darwin" else "linux"
+    platform: Platform = "macos" if sys.platform == "darwin" else "linux"
     template = profile_template(config, platform)
     if not template:
         raise RuntimeError(f"Missing Helium {platform} profile path")
@@ -151,6 +161,14 @@ def apply() -> None:
     config_home = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
     data_home = Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share")
     install_dir = data_home / "dotfiles/helium"
+    try:
+        profile = Path(
+            Template(template).substitute(
+                home=home, config_home=config_home, data_home=data_home
+            )
+        )
+    except (KeyError, ValueError) as error:
+        raise RuntimeError(f"Invalid Helium profile path template: {error}") from error
 
     # Tweezle needs its previous ownership record to update existing definitions
     ledger = Path("dotfiles/helium/extensions/external-definitions.json")
@@ -160,13 +178,6 @@ def apply() -> None:
         current.parent.mkdir(parents=True, exist_ok=True)
         previous.copy(current)
 
-    for name, value in (
-        ("home", home),
-        ("config_home", config_home),
-        ("data_home", data_home),
-    ):
-        template = template.replace("${" + name + "}", str(value))
-    profile = Path(template)
     profile.mkdir(parents=True, exist_ok=True)
     # Chromium can keep reading the old image while we replace it atomically
     update_avatar(profile)
@@ -198,8 +209,6 @@ def apply() -> None:
 
 
 def main() -> None:
-    if sys.version_info[:2] != (3, 15):
-        raise SystemExit("Helium reconciliation requires Python 3.15")
     parser = argparse.ArgumentParser(
         description="Apply Helium launcher and profile settings",
         suggest_on_error=True,

@@ -6,18 +6,19 @@ import shutil
 import stat
 import sys
 import tempfile
+from collections.abc import Set
 from pathlib import Path
 
 from . import require
-from .codec import encode, read_object
+from .codec import JsonObject, JsonValue, encode, read_object
 from .files import absolute, edit, mode, read_text, write_private
 from .model import COLLECTION, Record, validate
 from .vault import Vault
 
-WORKSPACE_FORMAT = {"collections": [COLLECTION], "version": 1}
+WORKSPACE_FORMAT: JsonObject = {"collections": [COLLECTION], "version": 1}
 
 
-def workspace(vault: Vault, path, *, unpack=False) -> Path:
+def workspace(vault: Vault, path: str | Path, *, unpack: bool = False) -> Path:
     path = absolute(path)
     bits = mode(path)
     if unpack and not bits:
@@ -37,7 +38,7 @@ def workspace(vault: Vault, path, *, unpack=False) -> Path:
     return root
 
 
-def write_workspace(root: Path, items: list[Record]):
+def write_workspace(root: Path, items: list[Record]) -> None:
     write_private(root / "format.json", encode(WORKSPACE_FORMAT, pretty=True) + "\n")
     collection = root / COLLECTION
     collection.mkdir(0o700)
@@ -48,7 +49,7 @@ def write_workspace(root: Path, items: list[Record]):
         write_private(directory / "body", item.body)
 
 
-def unpack(vault: Vault, path):
+def unpack(vault: Vault, path: str | Path) -> None:
     root = workspace(vault, path, unpack=True)
     created = not mode(root)
     items = vault.decrypt()
@@ -67,14 +68,14 @@ def unpack(vault: Vault, path):
         raise
 
 
-def entries(directory, expected):
+def entries(directory: Path, expected: Set[str]) -> None:
     require(
         set(os.listdir(directory)) == expected,
         f"unexpected files in protected workspace: {directory}",
     )
 
 
-def read_workspace(vault: Vault, path) -> list[Record]:
+def read_workspace(vault: Vault, path: str | Path) -> list[Record]:
     root = workspace(vault, path)
     entries(root, {"format.json", COLLECTION})
     header = read_object(root / "format.json", "workspace format")
@@ -84,7 +85,7 @@ def read_workspace(vault: Vault, path) -> list[Record]:
     )
     collection = root / COLLECTION
     require(stat.S_ISDIR(mode(collection)), f"missing collection directory: {COLLECTION}")
-    items = []
+    items: list[JsonValue] = []
     for i in range(len(os.listdir(collection))):
         directory = collection / f"{i:03}"
         require(
@@ -101,7 +102,7 @@ def read_workspace(vault: Vault, path) -> list[Record]:
     return validate(items)
 
 
-def pack(vault: Vault, path):
+def pack(vault: Vault, path: str | Path) -> None:
     items = read_workspace(vault, path)
     if items == vault.decrypt():
         print("records unchanged")
@@ -109,7 +110,7 @@ def pack(vault: Vault, path):
         vault.pack(items)
 
 
-def edit_workspace(vault: Vault, collection: str, index: str):
+def edit_workspace(vault: Vault, collection: str, index: str) -> None:
     require(collection or not index, "an index requires a collection")
     require(collection in ("", COLLECTION), f"unknown collection: {collection}")
     if index:

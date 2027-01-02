@@ -29,7 +29,7 @@ class Manifest(msgspec.Struct, forbid_unknown_fields=True):
     files: list[Link] | None = None
 
 
-def runtime_file(root, path):
+def runtime_file(root: Path, path: Path) -> int:
     require(
         path != root and path.is_relative_to(root),
         "runtime record path escapes its root",
@@ -54,7 +54,7 @@ def previous_sources(manifest: Path) -> set[Path]:
         previous.version == DEPLOY_VERSION,
         "unsupported previous runtime records manifest",
     )
-    seen = set()
+    seen: set[Path] = set()
     for link in previous.files or ():
         source = link.source
         path = Path(source)
@@ -86,7 +86,7 @@ def runtime_body(item: Record, home: Path, host: str) -> str:
     return body
 
 
-def deploy(vault: Vault, directory: str | None):
+def deploy(vault: Vault, directory: str | None) -> None:
     home, host = Path.home(), socket.gethostname()
     state = Path(os.getenv("XDG_STATE_HOME", home / ".local/state"))
     root = absolute(directory or state / "hjem/records")
@@ -95,8 +95,8 @@ def deploy(vault: Vault, directory: str | None):
         "runtime records must stay outside the repository and Nix store",
     )
     manifest = root / ".manifest.json"
-    files = {}
-    links = []
+    files: dict[Path, tuple[str, int]] = {}
+    links: list[Link] = []
     for item in vault.decrypt():
         if item.systems and sys.platform not in item.systems:
             continue

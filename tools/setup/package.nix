@@ -7,6 +7,7 @@
 }:
 let
   homebrewSource = import ../../data/homebrew/source.nix { inherit lib; };
+  pythonSource = import ../../nix/lib/python-source.nix { inherit lib; };
   inherit (dotfilesPackageUpdaters) withInputs;
 in
 {
@@ -22,11 +23,7 @@ in
           "${../../data/rustdesk/options.json}"
         ];
       }
-      (
-        lib.strings.removePrefix "#!/usr/bin/env -S uv run --no-project --script\n" (
-          lib.trivial.readFile ./applications.py
-        )
-      )
+      (pythonSource ./applications.py)
   );
 
   dotfiles-homebrew = withInputs [ "nixpkgs" ] (writeShellApplication {

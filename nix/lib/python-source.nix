@@ -1,10 +1,10 @@
 { lib }:
 /**
-  Read a Python script without its two-line Nix launcher. The Nixpkgs Python
-  writer supplies its own interpreter before running Flake8
+  Strip a Python script's Nix or uv launcher so the Nixpkgs Python writer can
+  supply its own interpreter before running Flake8
 
   # Inputs
-  `path`: Python source starting with a Nix shell shebang
+  `path`: Python source starting with a Nix shell or uv script shebang
 
   # Type
   `pythonSource :: Path -> String`
@@ -16,7 +16,7 @@
 path:
 let
   source = lib.trivial.readFile path;
-  body = builtins.match "#!/usr/bin/env nix\n#! nix shell [^\n]*\n(.*)" source;
+  body = builtins.match "(#!/usr/bin/env nix\n#! nix shell [^\n]*|#!/usr/bin/env -S uv run --no-project --script)\n(.*)" source;
 in
 assert body != null;
-lib.lists.head body
+lib.lists.last body

@@ -10,8 +10,9 @@ import os
 import stat
 import sys
 import tempfile
-from collections.abc import MutableMapping
+from collections.abc import Mapping, MutableMapping
 from pathlib import Path
+from typing import cast
 
 import tomlkit
 from tomlkit.exceptions import TOMLKitError
@@ -28,9 +29,10 @@ def update_options(path: Path, values: dict[str, str]) -> None:
 
     if "options" not in config:
         config["options"] = tomlkit.table()
-    options = config["options"]
-    if not isinstance(options, MutableMapping):
+    table: object = config["options"]
+    if not isinstance(table, MutableMapping):
         raise TypeError(f"{path}: expected an options table")
+    options = cast("MutableMapping[str, object]", table)
 
     changes = {k: v for k, v in values.items() if options.get(k) != v}
     if not changes:
@@ -50,6 +52,15 @@ def update_options(path: Path, values: dict[str, str]) -> None:
         staged.replace(path)
 
 
+def _policy_options(policy: Mapping[str, object], name: str) -> dict[str, str]:
+    section = policy.get(name)
+    if not isinstance(section, dict) or not all(
+        isinstance(value, str) for value in section.values()
+    ):
+        raise TypeError(f"{name!r} policy must map keys to strings")
+    return cast("dict[str, str]", section)
+
+
 def rustdesk() -> None:
     configured = os.environ.get("DOTFILES_RUSTDESK_OPTIONS")
     source = (
@@ -57,16 +68,19 @@ def rustdesk() -> None:
         if configured
         else Path(__file__).resolve().parents[2] / "data/rustdesk/options.json"
     )
-    policy = json.loads(source.read_text(encoding="utf-8"))
+    policy: object = json.loads(source.read_text(encoding="utf-8"))
+    if not isinstance(policy, dict):
+        raise TypeError(f"{source}: expected an options policy object")
+
     home = Path.home()
     macos = sys.platform == "darwin"
+    values = _policy_options(policy, "common")
     if macos:
         directory = home / "Library/Preferences/com.carriez.RustDesk"
-        values = policy["common"]
     else:
         config_home = os.environ.get("XDG_CONFIG_HOME") or home / ".config"
         directory = Path(config_home) / "rustdesk"
-        values = policy["common"] | policy["linux"]
+        values |= _policy_options(policy, "linux")
     directory.mkdir(parents=True, exist_ok=True)
     update_options(directory / "RustDesk2.toml", values)
 

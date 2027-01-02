@@ -80,7 +80,9 @@ def names(path: str) -> tuple[str, str]:
 def build(temp: Path, system: str, public_key: str) -> None:
     prefix = f".#lib.cachePackages.{system}"
     packages = string_list(
-        json.loads(output("nix", "eval", "--json", prefix, "--apply", "builtins.attrNames")),
+        json.loads(
+            output("nix", "eval", "--json", prefix, "--apply", "builtins.attrNames")
+        ),
         prefix,
     )
     roots = output(
@@ -92,7 +94,9 @@ def build(temp: Path, system: str, public_key: str) -> None:
     ).splitlines()
     closure = cast(
         "dict[str, PathInfo]",
-        json.loads(output("nix", "path-info", "-r", "--json", "--json-format", "1", *roots)),
+        json.loads(
+            output("nix", "path-info", "-r", "--json", "--json-format", "1", *roots)
+        ),
     )
     signer = public_key.partition(":")[0] + ":"
     hits = {
@@ -129,8 +133,12 @@ def build(temp: Path, system: str, public_key: str) -> None:
                 if not url:
                     raise ValueError(f"Unexpected NAR URL in {info}")
                 (directory / archive).hardlink_to(cache / url[1])
-                (directory / info).write_text(text.replace(url[1], archive), encoding="utf-8")
-    (directory / "paths.json").write_text(json.dumps(sorted(hits | pending)), encoding="utf-8")
+                (directory / info).write_text(
+                    text.replace(url[1], archive), encoding="utf-8"
+                )
+    (directory / "paths.json").write_text(
+        json.dumps(sorted(hits | pending)), encoding="utf-8"
+    )
     print(f"Reused {len(hits)} paths, staged {len(pending)}")
 
 
@@ -154,7 +162,11 @@ def assets() -> dict[str, Asset] | None:
         "--slurp",
         f"repos/{{owner}}/{{repo}}/releases/{release['id']}/assets?per_page=100",
     )
-    return {asset["name"]: asset for page in cast("list[list[Asset]]", json.loads(pages)) for asset in page}
+    return {
+        asset["name"]: asset
+        for page in cast("list[list[Asset]]", json.loads(pages))
+        for asset in page
+    }
 
 
 def uploaded(index: Mapping[str, Asset], name: str) -> bool:
@@ -185,7 +197,11 @@ def prune(index: Mapping[str, Asset], current: str, paths: Iterable[str]) -> Non
     live = {name for path in paths for name in names(path)}
     for name in history[:2]:
         manifest = output("gh", "release", "download", TAG, "-p", name, "-O", "-")
-        live.update(file for path in string_list(json.loads(manifest), name) for file in names(path))
+        live.update(
+            file
+            for path in string_list(json.loads(manifest), name)
+            for file in names(path)
+        )
     for name in history[2:]:
         remove(index, name)
     for name in index:

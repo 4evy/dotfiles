@@ -19,6 +19,8 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from types import FrameType
+from typing import Literal, Never
 
 CACHE_TTL = 600
 MAX_IDENTITY_BYTES = 16 * 1024
@@ -39,6 +41,8 @@ ITEM_REFERENCE = "op://Personal/SOPS-age-identity/password"
 RUNTIME_DIR = Path(tempfile.gettempdir()) / f"sops-records-key-{os.getuid()}"
 SOCKET_PATH = RUNTIME_DIR / "cache.sock"
 LOCK_PATH = RUNTIME_DIR / "cache.lock"
+
+type CacheRequest = Literal["read", "status", "clear"]
 
 
 def valid_identity(identity: bytes | bytearray) -> bool:
@@ -72,7 +76,7 @@ def secure_socket() -> bool:
     return True
 
 
-def request_cache(request: str) -> bytes:
+def request_cache(request: CacheRequest) -> bytes:
     if not secure_socket():
         return b""
     try:
@@ -140,7 +144,7 @@ def serve_client(client: socket.socket, identity: bytearray, deadline: float) ->
             return False
 
 
-def stop_server(_signum: int, _frame: object) -> None:
+def stop_server(_signum: int, _frame: FrameType | None) -> Never:
     raise SystemExit
 
 
