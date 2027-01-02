@@ -1,4 +1,5 @@
 import AudioToolbox
+import CAAudioHardware
 import CoreAudio
 import Foundation
 import HID
@@ -71,37 +72,9 @@ private struct Headset {
   }
 }
 
-private func check(_ status: OSStatus) throws {
-  guard status == noErr else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
-}
-
-private struct OutputProperty<Value: BitwiseCopyable & AdditiveArithmetic> {
-  let address: AudioObjectPropertyAddress
-
-  init(_ selector: AudioObjectPropertySelector) {
-    address = AudioObjectPropertyAddress(
-      mSelector: selector, mScope: kAudioObjectPropertyScopeOutput,
-      mElement: kAudioObjectPropertyElementMain)
-  }
-
-  func read(from device: AudioHardwareDevice) throws -> Value {
-    var address = address
-    var size = UInt32(MemoryLayout<Value>.size)
-    var value = Value.zero
-    try check(AudioObjectGetPropertyData(device.id, &address, 0, nil, &size, &value))
-    return value
-  }
-
-  func write(_ value: Value, to device: AudioHardwareDevice) throws {
-    var address = address
-    var value = value
-    let size = UInt32(MemoryLayout<Value>.size)
-    try check(AudioObjectSetPropertyData(device.id, &address, 0, nil, size, &value))
-  }
-}
-
-private let volume = OutputProperty<Float32>(kAudioHardwareServiceDeviceProperty_VirtualMainVolume)
-private let mute = OutputProperty<UInt32>(kAudioDevicePropertyMute)
+private let volume = PropertyAddress(
+  PropertySelector(kAudioHardwareServiceDeviceProperty_VirtualMainVolume), scope: .output)
+private let mute = PropertyAddress(PropertySelector(kAudioDevicePropertyMute), scope: .output)
 
 private func scalar(_ attenuation: UInt8) -> Float32 {
   Float32(maxAttenuation - attenuation) / Float32(maxAttenuation)
@@ -109,12 +82,13 @@ private func scalar(_ attenuation: UInt8) -> Float32 {
 
 @MainActor
 private struct Connection {
-  let proxy: AudioHardwareDevice
+  let proxyID: AudioObjectID
   let headset: Headset
+  let volumeObservation: PropertyObservation
   var lastAttenuation: UInt8
 
   mutating func synchronize(poll: Bool) throws {
-    let level = try volume.read(from: proxy)
+    let level: Float32 = try AudioObject.getPropertyData(objectID: proxyID, property: volume)
     let requested = UInt8((Float32(maxAttenuation) * (1 - level)).rounded())
     if requested != lastAttenuation {
       try headset.setAttenuation(requested)
@@ -124,7 +98,7 @@ private struct Connection {
     guard poll else { return }
     let actual = try headset.attenuation()
     guard actual != lastAttenuation else { return }
-    try volume.write(scalar(actual), to: proxy)
+    try AudioObject.setPropertyData(objectID: proxyID, property: volume, value: scalar(actual))
     lastAttenuation = actual
   }
 }
@@ -133,20 +107,18 @@ private struct Connection {
 private final class VolumeSync {
   private let system = AudioHardwareSystem.shared
   private var connection: Connection?
-  private var volumeAddress = volume.address
-  private lazy var changed: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+  private var systemObservations: [PropertyObservation] = []
+  private lazy var changed: AudioObject.PropertyChangeNotificationBlock = { [weak self] _ in
     MainActor.assumeIsolated { self?.synchronize() }
   }
 
   func start() throws {
-    for selector in [
+    systemObservations = try [
       kAudioHardwarePropertyDefaultOutputDevice, kAudioHardwarePropertyDevices,
       kAudioHardwarePropertyServiceRestarted,
-    ] {
-      var address = AudioObjectPropertyAddress(
-        mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal,
-        mElement: kAudioObjectPropertyElementMain)
-      try check(AudioObjectAddPropertyListenerBlock(system.id, &address, .main, changed))
+    ].map { selector in
+      try PropertyObservation(
+        objectID: system.id, property: PropertyAddress(selector), queue: .main, perform: changed)
     }
     // The station doesn't publish wheel changes through Core Audio
     let timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [self] _ in
@@ -154,12 +126,6 @@ private final class VolumeSync {
     }
     timer.tolerance = 0.1
     synchronize()
-  }
-
-  private func disconnect() {
-    guard let connection else { return }
-    AudioObjectRemovePropertyListenerBlock(connection.proxy.id, &volumeAddress, .main, changed)
-    self.connection = nil
   }
 
   private func connect(_ output: AudioHardwareDevice) throws {
@@ -177,32 +143,34 @@ private final class VolumeSync {
     let station = try Headset()
     let current = try station.attenuation()
     guard try system.defaultOutputDevice?.id == output.id else { return }
-    try volume.write(scalar(current), to: bridge)
-    let muted = try mute.read(from: physical)
+    try AudioObject.setPropertyData(objectID: bridge.id, property: volume, value: scalar(current))
+    let muted: UInt32 = try AudioObject.getPropertyData(objectID: physical.id, property: mute)
     if muted != 0 {
-      try mute.write(muted, to: bridge)
-      try mute.write(0, to: physical)
+      try AudioObject.setPropertyData(objectID: bridge.id, property: mute, value: muted)
+      try AudioObject.setPropertyData(objectID: physical.id, property: mute, value: UInt32(0))
     }
-    try check(AudioObjectAddPropertyListenerBlock(bridge.id, &volumeAddress, .main, changed))
-    connection = Connection(proxy: bridge, headset: station, lastAttenuation: current)
+    let observation = try PropertyObservation(
+      objectID: bridge.id, property: volume, queue: .main, perform: changed)
+    connection = Connection(
+      proxyID: bridge.id, headset: station, volumeObservation: observation, lastAttenuation: current)
     if output.id != bridge.id { try system.setDefaultOutputDevice(bridge) }
   }
 
   func synchronize(poll: Bool = false) {
     do {
       guard let output = try system.defaultOutputDevice else {
-        disconnect()
+        connection = nil
         return
       }
-      guard connection?.proxy.id == output.id else {
-        disconnect()
+      guard connection?.proxyID == output.id else {
+        connection = nil
         try connect(output)
         return
       }
       try connection?.synchronize(poll: poll)
     } catch {
       NSLog("Arctis volume sync: \(error)")
-      disconnect()
+      connection = nil
     }
   }
 }

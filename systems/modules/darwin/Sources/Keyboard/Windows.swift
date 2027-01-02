@@ -1,4 +1,5 @@
 import AppKit
+import AXSwift6
 
 private let frameTolerance: CGFloat = 1
 
@@ -15,55 +16,33 @@ extension CGRect {
   }
 }
 
-extension AXUIElement {
-  fileprivate func attribute(_ name: String) -> CFTypeRef? {
-    var result: CFTypeRef?
-    guard AXUIElementCopyAttributeValue(self, name as CFString, &result) == .success else {
-      return nil
-    }
-    return result
-  }
-
-  fileprivate static func focusedWindow(pid: pid_t) -> AXUIElement? {
+extension UIElement {
+  fileprivate static func focusedWindow(pid: pid_t) -> UIElement? {
     let timeout: Float = 1
-    let app = AXUIElementCreateApplication(pid)
-    AXUIElementSetMessagingTimeout(app, timeout)
-    guard let value = app.attribute(kAXFocusedWindowAttribute),
-      CFGetTypeID(value) == AXUIElementGetTypeID()
-    else { return nil }
-    let window = value as! AXUIElement
-    AXUIElementSetMessagingTimeout(window, timeout)
+    let app = UIElement(AXUIElementCreateApplication(pid))
+    try? app.setMessagingTimeout(timeout)
+    guard let window: UIElement = try? app.attribute(.focusedWindow) else { return nil }
+    try? window.setMessagingTimeout(timeout)
     return window
   }
 
   fileprivate var frame: CGRect? {
-    var result = CGRect.zero
-    guard let position = attribute(kAXPositionAttribute), let size = attribute(kAXSizeAttribute),
-      CFGetTypeID(position) == AXValueGetTypeID(), CFGetTypeID(size) == AXValueGetTypeID(),
-      AXValueGetValue(position as! AXValue, .cgPoint, &result.origin),
-      AXValueGetValue(size as! AXValue, .cgSize, &result.size)
+    guard let position: CGPoint = try? attribute(.position),
+      let size: CGSize = try? attribute(.size)
     else { return nil }
-    return result
+    return CGRect(origin: position, size: size)
   }
 
-  fileprivate func apply(_ target: CGRect, from current: CGRect) -> Bool {
-    var target = target
+  fileprivate func apply(_ target: CGRect, from current: CGRect) throws {
     let resize = !current.size.matches(target.size)
-    guard let position = AXValueCreate(.cgPoint, &target.origin),
-      let size = AXValueCreate(.cgSize, &target.size)
-    else { return false }
-    func setSize() -> Bool {
-      !resize || AXUIElementSetAttributeValue(self, kAXSizeAttribute as CFString, size) == .success
-    }
     // Apps can constrain size based on position and vice versa
-    func setFrame() -> Bool {
-      setSize()
-        && AXUIElementSetAttributeValue(self, kAXPositionAttribute as CFString, position) == .success
-        && setSize()
+    func setFrame() throws {
+      if resize { try setAttribute(.size, value: target.size) }
+      try setAttribute(.position, value: target.origin)
+      if resize { try setAttribute(.size, value: target.size) }
     }
-    guard setFrame() else { return false }
-    if let actual = frame, !actual.matches(target) { return setFrame() }
-    return true
+    try setFrame()
+    if let actual = frame, !actual.matches(target) { try setFrame() }
   }
 }
 
@@ -78,19 +57,19 @@ private struct Cycle {
   private static let maxRequestAge: Duration = .seconds(2)
   private static let repeatInterval: Duration = .milliseconds(900)
 
-  let window: AXUIElement
+  let window: UIElement
   let layout: Layout
   let time: ContinuousClock.Instant
   let step: Int
 
   static func apply(_ request: Request, after previous: Cycle?) -> Cycle? {
     guard request.time.duration(to: .now) < maxRequestAge,
-      let window = AXUIElement.focusedWindow(pid: request.pid), let current = window.frame,
+      let window = UIElement.focusedWindow(pid: request.pid), let current = window.frame,
       let display = request.displays.max(by: { $0.score(for: current) < $1.score(for: current) })
     else { return nil }
     // The app can still be animating the last resize, so don't use its frame to track the cycle
     let step =
-      if let previous, previous.layout == request.layout, CFEqual(previous.window, window),
+      if let previous, previous.layout == request.layout, previous.window == window,
         previous.time.duration(to: request.time) <= repeatInterval
       {
         previous.step + 1
@@ -98,7 +77,7 @@ private struct Cycle {
         0
       }
     let target = request.layout.frame(step: step, in: display.workArea, current: current)
-    guard window.apply(target, from: current) else { return nil }
+    guard (try? window.apply(target, from: current)) != nil else { return nil }
     return Cycle(window: window, layout: request.layout, time: request.time, step: step)
   }
 }

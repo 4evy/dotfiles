@@ -24,7 +24,7 @@ stdenv.mkDerivation (finalAttrs: {
   };
   swiftpmDeps = fetchSwiftPMDeps {
     inherit (finalAttrs) name src;
-    hash = "sha256-2pnuwQvv1WVKgixSVZ8Lcm5pz1kyJVSu/paf76kjN18=";
+    hash = "sha256-VegRQ3yFF4KuD+Nkzd+9v5VnO1uiqrXHyevLoxbdtto=";
   };
   nativeBuildInputs = [
     swift

@@ -23,17 +23,25 @@ let package = Package(
     .package(url: "https://github.com/apple/swift-system", from: "1.9.1"),
     .package(url: "https://github.com/dduan/TOMLDecoder.git", .upToNextMinor(from: "0.4.5")),
     .package(url: "https://github.com/mackoj/swift-jsonpath.git", from: "1.2.1"),
+    .package(url: "https://github.com/sbooth/CAAudioHardware.git", .upToNextMinor(from: "0.9.1")),
     .package(
       url: "https://github.com/stephencelis/SQLite.swift.git", from: "0.18.0",
       traits: ["SQLiteSwiftCSQLite"]
     ),
     .package(url: "https://github.com/swiftlang/swift-subprocess.git", from: "1.0.3"),
+    .package(url: "https://github.com/thaw-app/AXSwift6.git", .upToNextMinor(from: "0.5.3")),
   ],
   targets: [
     .target(name: "HID"),
     .target(name: "SessionTap"),
-    .executableTarget(name: "Arctis", dependencies: ["HID"]),
-    .executableTarget(name: "Keyboard", dependencies: ["SessionTap"]),
+    .executableTarget(
+      name: "Arctis",
+      dependencies: ["HID", .product(name: "CAAudioHardware", package: "CAAudioHardware")]
+    ),
+    .executableTarget(
+      name: "Keyboard",
+      dependencies: ["SessionTap", .product(name: "AXSwift6", package: "AXSwift6")]
+    ),
     .executableTarget(name: "Logitech", dependencies: [argumentParser, "HID"]),
     .target(name: "NotificationProtocol"),
     .target(name: "PrivateFiles"),
