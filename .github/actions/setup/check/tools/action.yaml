@@ -23,14 +23,14 @@ runs:
         set -euo pipefail
         case "$RUNNER_OS-$RUNNER_ARCH" in
           Linux-X64)
-            platform=linux-x64; version=v2026.12.23
-            checksum=de056bf64d652e1c35b1454f1ac17f4eea1ca03338aa05ec25aaba031509291b ;;
+            platform=linux-x64; version=v2027.1.1
+            checksum=34df67525830803a131a28ea1ea360ed02c2ce38d7c24b7a4d3388fa36783d2a ;;
           macOS-ARM64)
-            platform=macos-arm64; version=v2026.12.23
-            checksum=144b5238e8a40674f4044ee95d4587fbb35f4b551c11f7656b7cd29071803ac3 ;;
+            platform=macos-arm64; version=v2027.1.1
+            checksum=8a03df461e6a39b716d9e87dd1dd82b4de5b1d4ae4cc74e161cee7195be6211b ;;
           macOS-X64)
-            platform=macos-x64; version=v2026.12.23
-            checksum=20793c039ea14de7db75f6c54431d35f3ca742268e86133d9816e1b597459969 ;;
+            platform=macos-x64; version=v2027.1.1
+            checksum=5f9de723010d64ce4426fa3737687748908d98e8d0a807031b26936d86c1ea43 ;;
           *) echo 'Unsupported runner platform' >&2; exit 1 ;;
         esac
         bin="$RUNNER_TEMP/check-tools/bin"
