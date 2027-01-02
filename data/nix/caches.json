@@ -12,6 +12,10 @@
     "key": "flox-cache-public-1:7F4OyH7ZCnFhcze3fJdfyXYLQw/aV7GEed86nQ7IsOs="
   },
   {
+    "url": "https://github.com/4evy/dotfiles/releases/download/nix-cache",
+    "key": "dotfiles-1:1ITSkkz1ruYxiTh/4mZLdv3EVGe5W/oEQ1WlO9XIGZw="
+  },
+  {
     "url": "https://github.com/4evy/nixcord/releases/download/nix-cache",
     "key": "nixcord-1:2M3lfHjqW+WLhAko6Gf36XPixO4BkMf/4cyytAHnIgA="
   },

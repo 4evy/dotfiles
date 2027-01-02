@@ -1,0 +1,102 @@
+---
+name: Nix binary cache
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - .github/workflows/nix-cache.yaml
+      - .github/actions/setup/nix/**
+      - .github/scripts/nix-cache.py
+      - .tack/**
+      - data/nix/caches.json
+      - flake.nix
+      - nix/flake/**
+      - nix/overlays/**
+      - packages/nib/**
+  workflow_dispatch: null
+
+concurrency:
+  group: nix-cache-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  build:
+    name: Build ${{ matrix.system }} packages
+    if: github.repository == '4evy/dotfiles' && github.ref == 'refs/heads/master'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: aarch64-darwin
+            runner: macos-26
+          - system: x86_64-linux
+            runner: ubuntu-latest
+    steps:
+      - &checkout
+        name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - &nix
+        name: Set Up Nix
+        uses: ./.github/actions/setup/nix # zizmor: ignore[self-repository]
+
+      - &uv
+        name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: .tool-versions
+          enable-cache: false
+
+      - name: Stage Native Outputs
+        env:
+          SYSTEM: ${{ matrix.system }}
+        run: uv run --no-project --script .github/scripts/nix-cache.py build "$SYSTEM"
+
+      - name: Upload Cache Entries
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cache-${{ matrix.system }}
+          path: ${{ runner.temp }}/cache-${{ matrix.system }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  publish:
+    name: Sign and publish native packages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # Manage the dedicated binary cache prerelease
+    steps:
+      - *checkout
+      - *nix
+      - *uv
+
+      - name: Download Native Outputs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: cache-*
+          path: ${{ runner.temp }}
+
+      - name: Sign and Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NIX_CACHE_SIGNING_KEY: ${{ secrets.NIX_CACHE_SIGNING_KEY }}
+        run: |-
+          set -euo pipefail
+          umask 077
+          key=$(mktemp "$RUNNER_TEMP/nix-cache-key.XXXXXXXX")
+          trap 'rm -f -- "$key"' EXIT
+          printf '%s\n' "${NIX_CACHE_SIGNING_KEY:?Missing cache signing key}" > "$key"
+          unset NIX_CACHE_SIGNING_KEY
+          uv run --no-project --script .github/scripts/nix-cache.py publish "$key"

@@ -2,6 +2,7 @@
   config,
   inputs,
   lib,
+  withSystem,
   ...
 }:
 let
@@ -20,9 +21,30 @@ in
     flake = {
       lib = {
         aiCache = inputs.ai.lib.binaryCache;
-        darwinBinaries = {
-          inherit (inputs.self.packages.aarch64-darwin) jj-patched kanata tweezle;
-        };
+        # Public runtime closures only, never host generations or Discord clients
+        cachePackages = lib.attrsets.genAttrs config.systems (
+          system:
+          withSystem system (
+            { pkgs, self', ... }:
+            let
+              inherit (inputs.nixcord.overlays.default pkgs pkgs) nixcord;
+            in
+            {
+              inherit (self'.packages)
+                hjem
+                jj-patched
+                kanata
+                nib
+                tweezle
+                ;
+              # Match the modules' host Nixpkgs rather than Nixcord's CI pin
+              inherit (nixcord) equicord sunbird;
+            }
+            // lib.attrsets.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+              inherit (self'.packages) nix-gl-host;
+            }
+          )
+        );
         checkNames = lib.attrsets.mapAttrs (_: lib.attrsets.attrNames) inputs.self.checks;
         equicordQuickCss = equicord.quickCss;
         # Read Nixcord's JSON input directly, without building the Fedora files

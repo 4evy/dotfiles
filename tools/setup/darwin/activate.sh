@@ -35,9 +35,22 @@ if ! substitute_ai "$url"; then
 		/usr/bin/perl -pe 's{[^A-Za-z0-9._~/-]}{sprintf "%%%02X", ord($&)}ge')
 	substitute_ai "file://$cache_path"
 fi
-# Fresh installs may not have GitHub CLI or a matching archive yet
-if command -v gh >/dev/null && ! tools/setup/darwin/binaries.sh restore; then
-	echo 'No verified Darwin archive available, continuing with Nix.' >&2
+# Bootstrap only until the daemon has the release key. As above, pass paths
+# rather than derivations so that misses build as the user below
+cache=$(jq -er '.[] | select(.key | startswith("dotfiles-")) | [.url, .key] | @tsv' data/nix/caches.json)
+read -r url key <<<"$cache"
+if [[ " $(nix config show trusted-public-keys) " != *" $key "* ]]; then
+	outputs=$(nix eval --raw .#lib.cachePackages.aarch64-darwin --apply '
+	  packages: builtins.concatStringsSep "\n" (map toString (builtins.attrValues packages))')
+	missing=()
+	while read -r path; do
+		[[ -e $path ]] || missing+=("$path")
+	done <<<"$outputs"
+	if ((${#missing[@]})); then
+		sudo -H /nix/var/nix/profiles/default/bin/nix build --no-link --keep-going \
+			--extra-substituters "$url" --extra-trusted-public-keys "$key" "${missing[@]}" ||
+			echo 'Some cache entries unavailable, continuing with Nix.' >&2
+	fi
 fi
 # Keep the candidate rooted until its own ndw wrapper takes over
 build_args=(--out-link "$build_root/system" --print-out-paths)

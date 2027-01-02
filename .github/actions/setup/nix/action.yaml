@@ -20,15 +20,26 @@ outputs:
 runs:
   using: composite
   steps:
+    - name: Resolve Signed Package Cache
+      id: release
+      shell: bash
+      run: |
+        cache=$(jq -er '.[] | select(.key | startswith("dotfiles-")) | [.url, .key] | @tsv' data/nix/caches.json)
+        read -r url key <<< "$cache"
+        if curl -fsIL --max-time 10 "$url/nix-cache-info" >/dev/null; then
+          printf 'url=%s\nkey=%s\n' "$url" "$key" >> "$GITHUB_OUTPUT"
+        fi
+
     - name: Install Nix
       uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
       with:
         # Do not use the image signer's OIDC permissions to log in to FlakeHub
         determinate: false
         source-tag: v3.25.0
-        extra-conf: >-
-          ${{ inputs.cache-scope != '' &&
-          format('extra-substituters = file://{0}/nix-build-cache?trusted=true', runner.temp) || '' }}
+        extra-conf: |
+          extra-substituters = ${{ steps.release.outputs.url }} ${{ inputs.cache-scope != '' && format('file://{0}/nix-build-cache?trusted=true', runner.temp) || '' }}
+          extra-trusted-public-keys = ${{ steps.release.outputs.key }}
+          fallback = true
 
     - name: Initialize Nix Build Cache
       if: inputs.cache-scope != ''
