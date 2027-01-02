@@ -52,13 +52,14 @@ if [[ " $(nix config show trusted-public-keys) " != *" $key "* ]]; then
 			echo 'Some cache entries unavailable, continuing with Nix.' >&2
 	fi
 fi
-# Keep the candidate rooted until its own ndw wrapper takes over
-build_args=(--out-link "$build_root/system" --print-out-paths)
+# Use upstream nh for build progress and keep the result rooted for ndw
+build_args=(--out-link "$build_root/system" --hostname evy)
 # Tack resolves external path pins outside the flake's store snapshot
 if [[ $darwin_source == path:* ]]; then
 	build_args+=(--impure)
 fi
-system=$(nix build '.#darwin.configurations.evy.system' "${build_args[@]}")
+nix shell .#nh --command nh darwin build "${build_args[@]}" .
+system=$(readlink "$build_root/system")
 
 brew_mode=no-upgrade
 if [[ ${DOTFILES_HOMEBREW_UPGRADE-} == 1 ]]; then
@@ -72,4 +73,4 @@ sudo --preserve-env=DOTFILES_SUDO_PASSWORD,SUDO_ASKPASS /bin/bash -p -c '
 		printf "%s\n" dotfiles-homebrew-v1 "$brew_mode"
 		printf "%s\0" "${SUDO_ASKPASS-}" "${DOTFILES_SUDO_PASSWORD-}"
 	)
-' dotfiles-activate "$brew_mode" "$system/sw/bin/nh" darwin switch --store-path "$system"
+' dotfiles-activate "$brew_mode" "$system/sw/bin/darwin" switch --store-path "$system"

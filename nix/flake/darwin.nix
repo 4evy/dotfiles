@@ -25,5 +25,7 @@
         ../../systems/hosts/macos/configuration.nix
       ];
     };
+    # Upstream nh looks up the build through the nix-darwin namespace
+    darwinConfigurations.evy = config.flake.darwin.configurations.evy;
   };
 }

@@ -20,6 +20,7 @@
     devShells = "dev";
     formatter = "dev";
     darwin = "darwin";
+    darwinConfigurations = "darwin";
     nixosConfigurations = "nixos";
     nixosModules = "nixos";
   };
