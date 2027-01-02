@@ -90,9 +90,9 @@
     "type": "github",
     "owner": "euvlok",
     "repo": "pkgs",
-    "rev": "d7ab819693b49cbd4e6a456eaebf09789c867604",
-    "narHash": "sha256-tDWOfEMGh8Dfe6UtlgzMgs9uVHMik8o/5s0nXZwbE3k=",
-    "lastModified": 1798785931,
+    "rev": "c9dff41de86381dc3c818756cf6b43ec2f8acd72",
+    "narHash": "sha256-fmk+ptUBUuyRkh+E83bkRFe3ZCGhIk9lV/2WYV1hbBQ=",
+    "lastModified": 1798869666,
     "public": true
   },
   "flake-parts": {
@@ -126,24 +126,24 @@
     "type": "github",
     "owner": "4evy",
     "repo": "nixcord",
-    "rev": "22c656634fe67a63c2e8febcb25435e7e6886e11",
-    "narHash": "sha256-YcktLfgJVLcG1iKqYsuD5PZviP5UHWbTgg13E5iVyrw=",
-    "lastModified": 1798812600,
+    "rev": "8cee91bbd43e4e282d1c839b7b412af96f6cc37f",
+    "narHash": "sha256-LtunY008KIqRbewAzSBtxDxtb1ggqAlvi6kA3tTnhTg=",
+    "lastModified": 1798888585,
     "public": true
   },
   "nixpkgs": {
     "type": "tarball",
-    "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1155246.0a961f2ba865/nixexprs.tar.zst?lastModified=1798585937&rev=0a961f2ba865a8881a7689536f72d7a37a9b0c9b",
-    "rev": "0a961f2ba865a8881a7689536f72d7a37a9b0c9b",
-    "narHash": "sha256-LNNNUudYrY2Rjkjh9I+2lI4ZL5zYsYkN26Wcy152fX0=",
-    "lastModified": 1798585937
+    "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1156132.11059ad89cac/nixexprs.tar.zst?lastModified=1798707818&rev=11059ad89cac3bcc4be50a035eeceb52e0545eec",
+    "rev": "11059ad89cac3bcc4be50a035eeceb52e0545eec",
+    "narHash": "sha256-wDYkOXinAmxiP+XXK+yBhn0Yn+BRPeLc7QjO4YCl/7E=",
+    "lastModified": 1798707818
   },
   "nixpkgs-unstable": {
     "type": "tarball",
-    "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1156581.1e83e8e5becc/nixexprs.tar.zst?lastModified=1798783776&rev=1e83e8e5beccf2eef383524261d1558225a3d083",
-    "rev": "1e83e8e5beccf2eef383524261d1558225a3d083",
-    "narHash": "sha256-TORLmkVhUOQOUdGdQryEQkRasBgbuIb8MEbUbhv76N8=",
-    "lastModified": 1798783776
+    "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1157223.cd8c0b4687ed/nixexprs.tar.zst?lastModified=1798866067&rev=cd8c0b4687ed11c8b0a613c0cef35741bb7c62b5",
+    "rev": "cd8c0b4687ed11c8b0a613c0cef35741bb7c62b5",
+    "narHash": "sha256-7oj9zlsOX6RDH0XBVBqSe2neLUtCTO7MzOkJy7rpDhM=",
+    "lastModified": 1798866067
   },
   "raycast": {
     "type": "github",
