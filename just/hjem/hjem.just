@@ -71,6 +71,6 @@ switch: (_packages 'switch') _files && _refresh
 _files: (_doctor 'home')
     bun {{ quote(repo_dir / 'home/deploy/apply.ts') }} apply
 
-# Prepare the Hjem home environment without activating it
+# Build packages and validate home files without installing them
 build: (_packages 'build')
     bun {{ quote(repo_dir / 'home/deploy/apply.ts') }} build

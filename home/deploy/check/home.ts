@@ -124,7 +124,15 @@ runMain(
         stderr: "inherit",
       },
     );
-    const manifest = yield* readJsonFile(join(built, "manifest.json"), ManifestSchema);
+    const manifestPath = join(built, "manifest.json");
+    yield* run([
+      join(built, "bin/hjem"),
+      "manifest",
+      "validate",
+      "--manifest",
+      manifestPath,
+    ]);
+    const manifest = yield* readJsonFile(manifestPath, ManifestSchema);
     const hooks = yield* readJsonFile(join(built, "hooks.json"), HooksSchema);
     const paths = [
       // Only Nix-generated home sources need this check, not external packages

@@ -208,6 +208,7 @@ const recordedRenders = Effect.fn("recordedRenders")(function* () {
       const path = join(generations, name, MANIFEST_FILE);
       rememberFiles(yield* readJsonFile(path, ManifestSchema));
     }
+  // Older builds recorded manifests that may still refer to local renders
   const builds = join(hjemState, "builds");
   if (yield* exists(builds))
     for (const name of yield* fs.readDirectory(builds)) {
@@ -448,9 +449,7 @@ const showChanges = Effect.fn("showChanges")(function* (
   console.error(`${changed} managed files differ`);
 });
 
-const hjemExecutable = Effect.fn("hjemExecutable")(function* () {
-  const installed = Bun.which("hjem");
-  if (installed) return installed;
+const buildHjem = Effect.fn("buildHjem")(function* () {
   const fs = yield* FileSystem.FileSystem;
   yield* fs.makeDirectory(join(state, "bootstrap"), {
     recursive: true,
@@ -499,7 +498,7 @@ const main = Effect.fn("applyHome")(function* () {
     () => fs.remove(lock, { recursive: true, force: true }).pipe(Effect.orDie),
   );
   if (action === "prune") {
-    yield* pruneGenerations(yield* hjemExecutable());
+    yield* pruneGenerations(yield* buildHjem());
     return;
   }
   const pins =
@@ -521,35 +520,39 @@ const main = Effect.fn("applyHome")(function* () {
   );
   const manifest = yield* prepareManifest(output, managesAi);
   const targets = yield* prepareTargets(manifest.files);
-  const manifestPath = join(output, MANIFEST_FILE);
-  yield* fs.writeFileString(manifestPath, JSON.stringify(manifest, null, 2), {
-    mode: PRIVATE_FILE_MODE,
-  });
   if (action === "diff" || action === "status") {
     yield* showChanges(targets, output);
     return;
   }
-  const hjem = yield* hjemExecutable();
+  const manifestPath = join(output, MANIFEST_FILE);
+  yield* fs.writeFileString(manifestPath, JSON.stringify(manifest, null, 2), {
+    mode: PRIVATE_FILE_MODE,
+  });
+  const hjem = join(output, "public/bin/hjem");
+  if (action === "build") {
+    // Standalone builds record manifests that generation expiry never removes
+    yield* run([hjem, "manifest", "validate", "--manifest", manifestPath, "--impure"]);
+    return;
+  }
+  // Even a failed switch may leave live links to this render
   handedToHjem = true;
   yield* run([
     hjem,
     "standalone",
-    action === "apply" ? "switch" : "build",
+    "switch",
     "--manifest",
     manifestPath,
     "--state-dir",
     hjemState,
     "--impure",
   ]);
-  if (action === "apply") {
-    yield* completeActivation(output, managesAi);
-    yield* pruneGenerations(hjem).pipe(
-      Effect.tapError((error) =>
-        Effect.sync(() => console.error("Hjem activated, but cleanup failed:", error)),
-      ),
-      Effect.ignore,
-    );
-  }
+  yield* completeActivation(output, managesAi);
+  yield* pruneGenerations(hjem).pipe(
+    Effect.tapError((error) =>
+      Effect.sync(() => console.error("Hjem activated, but cleanup failed:", error)),
+    ),
+    Effect.ignore,
+  );
 }, Effect.scoped);
 
 runMain(main());

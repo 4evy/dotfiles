@@ -175,6 +175,7 @@ assert lib.asserts.assertMsg (missingShellHooks == [ ])
 assert lib.asserts.assertMsg (unusedShellHooks == [ ])
   "Hjem shellHooks entries have no matching commandless manifest hook: ${lib.strings.concatStringsSep ", " unusedShellHooks}";
 (pkgs.linkFarm "hjem-home" {
+  "bin/hjem" = lib.meta.getExe inputs.hjem.packages.${pkgs.stdenv.hostPlatform.system}.hjem;
   "manifest.json" = writeText "hjem-manifest.json" (lib.strings.toJSON manifest);
   "hooks.json" = writeText "hjem-hooks.json" (lib.strings.toJSON hooks);
   "generators.json" = ../../generators.json;
