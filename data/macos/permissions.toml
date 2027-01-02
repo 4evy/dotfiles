@@ -134,6 +134,7 @@ bundles = [
   "/Applications/Nix Apps/Ghidra.app",
   "/Applications/Nix Apps/Helium.app",
   "/Applications/Nix Apps/Raycast.app",
+  "/Applications/ChatGPT.app",
   "/Applications/Kanata.app",
   "/Applications/.Karabiner-VirtualHIDDevice-Manager.app",
   "/Applications/Rex.app",
@@ -174,6 +175,7 @@ receipt = "complete.json"
 "com.discord.DesktopGpui" = {}
 "com.hnc.Discord" = {}
 "com.lwouis.alt-tab-macos" = { reminderKey = "com.lwouis.alt-tab-macos" }
+"com.openai.codex" = { reminderKey = "com.openai.codex" }
 "com.openai.sky.CUAService" = { reminderKey = "com.openai.sky.CUAService" }
 "com.raycast.macos" = {}
 "dev.4evy.DiscordElectron" = {}
