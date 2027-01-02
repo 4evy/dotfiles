@@ -22,7 +22,7 @@ let package = Package(
     .package(url: "https://github.com/apple/swift-collections.git", from: "1.7.8"),
     .package(url: "https://github.com/apple/swift-system", from: "1.9.1"),
     .package(url: "https://github.com/dduan/TOMLDecoder.git", .upToNextMinor(from: "0.4.5")),
-    .package(url: "https://github.com/mackoj/swift-jsonpath.git", from: "1.0.1"),
+    .package(url: "https://github.com/mackoj/swift-jsonpath.git", from: "1.2.1"),
     .package(
       url: "https://github.com/stephencelis/SQLite.swift.git", from: "0.18.0",
       traits: ["SQLiteSwiftCSQLite"]

@@ -21,6 +21,6 @@
     "@dotfiles/core": "workspace:*",
     "@dotfiles/runtime": "workspace:*",
     "@optique/core": "1.4.0",
-    "effect": "4.2.2"
+    "effect": "4.2.3"
   }
 }

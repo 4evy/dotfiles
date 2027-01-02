@@ -45,9 +45,9 @@
     "@dotfiles/runtime": "workspace:*",
     "@optique/core": "1.4.0",
     "drizzle-orm": "0.45.4",
-    "effect": "4.2.2"
+    "effect": "4.2.3"
   },
   "overrides": {
-    "@effect/platform-node-shared": "4.2.2"
+    "@effect/platform-node-shared": "4.2.3"
   }
 }

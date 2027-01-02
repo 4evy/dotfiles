@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/mackoj/swift-jsonpath.git",
       "state" : {
-        "revision" : "47d16e9ce0d4994f02626ca55cc9ad713b2bc048",
-        "version" : "1.0.1"
+        "revision" : "c22dc6b5695da165184c73b61248dd06c284c711",
+        "version" : "1.2.1"
       }
     },
     {
