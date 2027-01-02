@@ -66,9 +66,9 @@
     "type": "github",
     "owner": "catppuccin",
     "repo": "nix",
-    "rev": "b9174b048a91eee53d52152fbaefefe5d848b9ed",
-    "narHash": "sha256-nOab6LX/H3hYwskVGQIEakJQzsm3ireaIyEuC2o6Uvw=",
-    "lastModified": 1798810726,
+    "rev": "5cb45628114818aa794fb97845b880338ff2aaa3",
+    "narHash": "sha256-oRR453PKv2vxeFdYPgGKMZos7Va7514anPlFQu/rV/8=",
+    "lastModified": 1798888680,
     "public": true
   },
   "darwin": {
@@ -355,9 +355,9 @@
     "type": "github",
     "owner": "4evy",
     "repo": "tweezle",
-    "rev": "945a79989c07f04b5f09b1d4516aead258f19eab",
-    "narHash": "sha256-zhxwrTH3KZ4V4mxGiUdazZVO7a0eCbWBvrp5/aB6d9o=",
-    "lastModified": 1798628023,
+    "rev": "8405ca33c9d3efae01283c8ea5be7c62e65b9cae",
+    "narHash": "sha256-Q7+ynTS2YKfYedkVM2uVmGjpwPaCGmBSnVkdTUkLx4w=",
+    "lastModified": 1798888500,
     "public": true
   },
   "vicinae": {
